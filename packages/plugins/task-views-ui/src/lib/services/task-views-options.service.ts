@@ -12,6 +12,8 @@ export interface TaskViewOption {
 	label: string;
 	/** The platform's name of a status, priority or size (`in-progress`): what a bulk change sends beside the id. */
 	value?: string;
+	/** Where a status, priority or size stands in the organization's own order (the columns of a board follow it). */
+	order?: number | null;
 	color?: string | null;
 	imageUrl?: string | null;
 }
@@ -49,6 +51,7 @@ type Named = {
 	id?: ID;
 	name?: string | null;
 	value?: string | null;
+	order?: number | null;
 	color?: string | null;
 	imageUrl?: string | null;
 	fullName?: string | null;
@@ -139,6 +142,7 @@ export class TaskViewsOptionsService {
 					id: record.id as ID,
 					label: humanize(record.name) || String(record.value ?? ''),
 					...(withValue ? { value: String(record.value ?? record.name ?? '') } : {}),
+					...(withValue && typeof record.order === 'number' ? { order: record.order } : {}),
 					color: record.color ?? null
 				}))
 				.sort(byLabel);

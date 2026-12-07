@@ -1,0 +1,228 @@
+import { type CSSProperties, type FC, useMemo, useRef } from 'react';
+import {
+	Kanban,
+	Willow,
+	type ColumnConfig,
+	type KanbanCard,
+	type KanbanInstanceApi,
+	type StoreActions
+} from '@svar-ui/react-kanban';
+import { ID } from '@gauzy/contracts';
+import { BoardPerson } from '../../models/board';
+
+/** A card as the board draws it: the model's card with its due date in words. */
+export interface TaskBoardCard {
+	id: string;
+	taskId: ID;
+	column: string;
+	title: string;
+	reference: string | null;
+	project: string | null;
+	due: string | null;
+	overdue: boolean;
+	people: BoardPerson[];
+}
+
+export interface TaskBoardColumn {
+	id: string;
+	label: string;
+	color: string | null;
+	count: number | null;
+}
+
+export interface TaskBoardProps {
+	columns: TaskBoardColumn[];
+	cards: TaskBoardCard[];
+	/** Cards drag between the columns (the reader may edit tasks, and the columns are a field a drop can set). */
+	editable: boolean;
+	/** Whether a card may be dropped into a column (the column of no status takes none). */
+	canDrop: (column: string) => boolean;
+	onMove: (taskId: ID, column: string) => void;
+	onOpen: (taskId: ID) => void;
+}
+
+/** The most people a card shows before `+N`. */
+const PEOPLE_SHOWN = 3;
+
+const styles: Record<string, CSSProperties> = {
+	head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minWidth: 0 },
+	reference: { fontSize: '0.75rem', color: 'var(--text-hint-color)', whiteSpace: 'nowrap' },
+	project: {
+		fontSize: '0.6875rem',
+		padding: '1px 6px',
+		borderRadius: 4,
+		background: 'var(--background-basic-color-3)',
+		color: 'var(--text-hint-color)',
+		overflow: 'hidden',
+		textOverflow: 'ellipsis',
+		whiteSpace: 'nowrap',
+		minWidth: 0
+	},
+	title: {
+		cursor: 'pointer',
+		textDecoration: 'none',
+		fontWeight: 600,
+		lineHeight: 1.35,
+		overflowWrap: 'anywhere',
+		color: 'var(--text-basic-color)'
+	},
+	foot: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 },
+	due: { fontSize: '0.75rem', color: 'var(--text-hint-color)', whiteSpace: 'nowrap' },
+	overdue: { color: 'var(--color-danger-default)' },
+	people: { display: 'inline-flex', alignItems: 'center', marginLeft: 'auto' },
+	person: {
+		width: 22,
+		height: 22,
+		marginLeft: -5,
+		borderRadius: '50%',
+		border: '2px solid var(--background-basic-color-1)',
+		background: 'var(--background-basic-color-4)',
+		color: 'var(--text-basic-color)',
+		fontSize: '0.5625rem',
+		fontWeight: 600,
+		display: 'inline-flex',
+		alignItems: 'center',
+		justifyContent: 'center',
+		objectFit: 'cover',
+		boxSizing: 'content-box',
+		textTransform: 'uppercase'
+	}
+};
+
+function initialsOf(name: string): string {
+	const words = name.trim().split(/\s+/).filter(Boolean);
+	return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '?').slice(0, 2)).toUpperCase();
+}
+
+const Person: FC<{ person: BoardPerson }> = ({ person }) =>
+	person.imageUrl ? (
+		<img style={styles.person} src={person.imageUrl} alt={person.name} title={person.name} draggable={false} />
+	) : (
+		<span style={styles.person} title={person.name}>
+			{initialsOf(person.name)}
+		</span>
+	);
+
+/**
+ * The board layout of a view, drawn by SVAR Kanban (its MIT edition): one column per status (or per value of the
+ * view's grouping), each task a card with its reference, title, project, due date and assignees. A card dragged to
+ * another column asks the page to set that column's value; a drop the page would not send (the same column, a column
+ * that is no record) is refused here, so the card goes back. The title opens the task.
+ */
+export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDrop, onMove, onOpen }) => {
+	// The handlers SVAR keeps are registered once: they read the latest props through this.
+	const latest = useRef({ cards, canDrop, onMove, onOpen });
+	latest.current = { cards, canDrop, onMove, onOpen };
+
+	const kanbanColumns = useMemo<ColumnConfig[]>(
+		() =>
+			columns.map((column) => ({
+				id: column.id,
+				label: column.label,
+				metadata: { count: column.count },
+				summaries: [
+					{
+						id: 'count',
+						calculate: (list: readonly KanbanCard[]) => list.length,
+						// The platform's count where more tasks are in the column than the page has read.
+						format: (shown: number) =>
+							column.count !== null && column.count > shown ? `${shown} / ${column.count}` : String(shown)
+					}
+				]
+			})),
+		[columns]
+	);
+	const kanbanCards = useMemo<KanbanCard[]>(() => cards.map((card) => ({ ...card, label: card.title })), [cards]);
+
+	const init = useMemo(
+		() => (api: KanbanInstanceApi) => {
+			api.intercept('move-card', (move: StoreActions['move-card']) => {
+				const { cards: current, canDrop: allowed, onMove: moved } = latest.current;
+				const card = current.find((candidate) => candidate.id === String(move.id));
+				const column = move.column === undefined ? undefined : String(move.column);
+				// A drop in the card's own column would only reorder it, and the view orders its tasks.
+				if (!card || column === undefined || column === card.column || !allowed(column)) return false;
+				moved(card.taskId, column);
+				return true;
+			});
+		},
+		[]
+	);
+
+	const CardContent = useMemo<FC<{ card: KanbanCard }>>(
+		() =>
+			function TaskBoardCardContent({ card }) {
+				const task = card as unknown as TaskBoardCard;
+				const open = () => latest.current.onOpen(task.taskId);
+				return (
+					<>
+						{(task.reference || task.project) && (
+							<div style={styles.head}>
+								<span style={styles.reference}>{task.reference}</span>
+								{task.project && (
+									<span style={styles.project} title={task.project}>
+										{task.project}
+									</span>
+								)}
+							</div>
+						)}
+						<a
+							role="link"
+							tabIndex={0}
+							style={styles.title}
+							data-test="board-card-title"
+							onClick={open}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter') open();
+							}}
+						>
+							{task.title}
+						</a>
+						{(task.due || task.people.length > 0) && (
+							<div style={styles.foot}>
+								{task.due && (
+									<span style={{ ...styles.due, ...(task.overdue ? styles.overdue : {}) }}>
+										{task.due}
+									</span>
+								)}
+								{task.people.length > 0 && (
+									<span style={styles.people}>
+										{task.people.slice(0, PEOPLE_SHOWN).map((person) => (
+											<Person key={person.id} person={person} />
+										))}
+										{task.people.length > PEOPLE_SHOWN && (
+											<span
+												style={styles.person}
+												title={task.people
+													.slice(PEOPLE_SHOWN)
+													.map((person) => person.name)
+													.join(', ')}
+											>
+												+{task.people.length - PEOPLE_SHOWN}
+											</span>
+										)}
+									</span>
+								)}
+							</div>
+						)}
+					</>
+				);
+			},
+		[]
+	);
+
+	return (
+		<Willow fonts={false}>
+			{/* Themed by the host component's styles (SVAR's variables, from the Nebular theme in use). */}
+			<div className="gz-task-board" data-test="task-board">
+				<Kanban
+					cards={kanbanCards}
+					columns={kanbanColumns}
+					readonly={!editable}
+					cardContent={CardContent}
+					init={init}
+				/>
+			</div>
+		</Willow>
+	);
+};

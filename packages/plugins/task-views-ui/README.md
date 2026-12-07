@@ -53,6 +53,20 @@ The UI has no switch of its own. It follows the API:
   the page shows the conflict with **Reload** (their version, the edit
   dropped) and **Overwrite** (the edit again, on their version). Saving keeps
   the keys another client stores in the view's columns.
+- **Layouts:** a saved view draws its tasks as the list, as a **board** or as
+  a timeline; the layout is saved with the view (`displayOptions.layout`, the
+  key Ever Teams writes too). The board is drawn by
+  [SVAR Kanban](https://svar.dev/react/kanban/) (`@svar-ui/react-kanban`, MIT
+  edition only: no swimlanes, no export) through the React bridge
+  (`@gauzy/ui-react`), loaded when a view first shows one. Its columns are the
+  view's **Group by** (statuses when it names none): every status, priority or
+  size in the organization's order, or the projects, sprints, assignees, teams
+  and labels in use. A card shows the reference, the title (it opens the
+  task), the project, the due date and the assignees. Dragging a card to
+  another column of a status, priority, size, project or sprint board sets
+  that value through `POST /tasks/bulk-update`, with the same Undo as the
+  toolbar; boards of assignees, teams and labels are read only (a task shows
+  under each). A board reads 200 tasks a page.
 - **Manual order:** a saved view ordered by hand, ungrouped, takes drag and
   drop; the drop sends the whole order with the version read.
 - **Bulk actions:** checkboxes, Shift-click for a range, the page checkbox
@@ -99,6 +113,6 @@ device and to Ever Teams. Ids this client does not know are kept on save.
 ## Tests
 
 Jest specs beside the models (`filter-tree`, `selection`, `bulk-undo`,
-`view-conflict`, `view-definition`, rows and references), the registry
+`view-conflict`, `view-definition`, `board`, rows and references), the registry
 (`shortcut-registry`, `shortcut-recorder`, `shortcut-registry.service`) and
 the plugin's entry points.
