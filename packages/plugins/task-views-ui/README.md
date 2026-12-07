@@ -40,6 +40,8 @@ The UI has no switch of its own. It follows the API:
 - **Views switcher:** the four built-in views the platform computes in the
   caller's time zone (my tasks, this week, overdue, due soon), then the saved
   views by where they belong: mine (personal), team, project, organization.
+  The Tasks → Views entry opens the view the person opened last in the
+  organization (kept in the browser), my tasks the first time.
 - **A saved view:** its tasks from `GET /task-views/:id/tasks`, a page of 50
   at a time (Load more follows the cursor). The **filter-tree editor** edits
   conditions on status, priority, size, labels, assignees, project, team,
@@ -113,6 +115,6 @@ device and to Ever Teams. Ids this client does not know are kept on save.
 ## Tests
 
 Jest specs beside the models (`filter-tree`, `selection`, `bulk-undo`,
-`view-conflict`, `view-definition`, `board`, rows and references), the registry
+`view-conflict`, `view-definition`, `board`, `last-view`, rows and references), the registry
 (`shortcut-registry`, `shortcut-recorder`, `shortcut-registry.service`) and
 the plugin's entry points.

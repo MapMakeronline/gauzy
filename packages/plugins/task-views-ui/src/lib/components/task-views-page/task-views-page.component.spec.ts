@@ -307,6 +307,18 @@ describe('TaskViewsPageComponent', () => {
 		expect(api.viewTasks.mock.calls.at(-1)[2]).toMatchObject({ groupBy: 'assignee' });
 	});
 
+	it('remembers the view opened as the last one of the person in the organization, and forgets one that is gone', async () => {
+		localStorage.clear();
+		await create();
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBe('saved:v1');
+
+		api.getView.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+		await openRoute('v2');
+		await flush();
+		expect(component.gone()).toBe(true);
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBeNull();
+	});
+
 	it('keeps the row keys to the list: on a timeline only a selection takes the task keys', async () => {
 		await create(savedView({ displayOptions: { layout: 'timeline' } }));
 		const keys = (TestBed.inject(ShortcutRegistryService).registerAll as jest.Mock).mock.calls[0][0];

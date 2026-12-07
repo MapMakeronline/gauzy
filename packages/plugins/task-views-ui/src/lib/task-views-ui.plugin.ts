@@ -1,4 +1,4 @@
-import { Injector } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Routes } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PermissionsEnum } from '@gauzy/contracts';
@@ -8,7 +8,7 @@ import {
 	PluginRouteInput,
 	PluginUiDefinition
 } from '@gauzy/plugin-ui';
-import { NavMenuBuilderService, PermissionsGuard } from '@gauzy/ui-core/core';
+import { NavMenuBuilderService, PermissionsGuard, Store } from '@gauzy/ui-core/core';
 import {
 	KEYBOARD_SETTINGS_LINK,
 	KEYBOARD_SETTINGS_NAV_ID,
@@ -24,6 +24,7 @@ import {
 	TASK_VIEWS_SECTIONS_LOCATION
 } from './task-views-ui.constants';
 import { registerGlobalShortcuts } from './keyboard/global-shortcuts';
+import { browserStorage, DEFAULT_VIEW, readLastView, viewPath } from './models/last-view';
 import { ShortcutRegistryService } from './keyboard/shortcut-registry.service';
 import { TaskViewsAvailabilityService } from './services/task-views-availability.service';
 import en from '../i18n/en.json';
@@ -31,9 +32,29 @@ import en from '../i18n/en.json';
 const loadPage = () =>
 	import('./components/task-views-page/task-views-page.component').then((m) => m.TaskViewsPageComponent);
 
+/**
+ * Where the Views entry lands: the view the signed-in person opened last in the selected organization (a saved board
+ * of the sprint opens ready, without picking it again), my tasks when none is remembered.
+ */
+export function lastViewRedirect(): string {
+	const store = inject(Store, { optional: true });
+	let ref = null;
+	try {
+		// On a first load the route is read before the user is: the ids the store keeps across reloads answer then.
+		const userId = store?.user?.id ?? store?.userId;
+		ref = readLastView(browserStorage(), {
+			userId: userId ? String(userId) : null,
+			organizationId: store?.selectedOrganization?.id ?? store?.organizationId ?? null
+		});
+	} catch {
+		// The store cannot be read yet: the default view.
+	}
+	return viewPath(ref ?? DEFAULT_VIEW);
+}
+
 /** The page (standalone, loaded on first visit): a built-in view by key, or a saved view by id. */
 export const TASK_VIEWS_CHILD_ROUTES: Routes = [
-	{ path: '', pathMatch: 'full', redirectTo: `${TASK_VIEWS_BUILT_IN_SEGMENT}/mine` },
+	{ path: '', pathMatch: 'full', redirectTo: lastViewRedirect },
 	{ path: `${TASK_VIEWS_BUILT_IN_SEGMENT}/:key`, loadComponent: loadPage },
 	{ path: ':viewId', loadComponent: loadPage }
 ];

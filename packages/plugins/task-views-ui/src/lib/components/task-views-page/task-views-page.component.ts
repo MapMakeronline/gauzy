@@ -62,6 +62,7 @@ import {
 } from '../../task-views-ui.constants';
 import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../models/board';
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
+import { browserStorage, ViewRef, writeLastView } from '../../models/last-view';
 import {
 	BulkAction,
 	bulkRequest,
@@ -128,7 +129,7 @@ import {
 import { RowDrop, RowToggle, TaskListComponent } from '../task-list/task-list.component';
 import { TimelineComponent } from '../timeline/timeline.component';
 
-export type ViewRef = { kind: 'built-in'; key: TaskBuiltInViewEnum } | { kind: 'saved'; id: ID };
+export type { ViewRef } from '../../models/last-view';
 
 /** The i18n key of a built-in view's name (`this-week` → `TASK_VIEWS.BUILT_IN.THIS_WEEK`). */
 export function builtInKey(key: string): string {
@@ -452,6 +453,17 @@ export class TaskViewsPageComponent implements OnInit {
 
 	// ---------------------------------------------------------------- opening a view
 
+	/**
+	 * Remembers the view opened as the signed-in person's last in this organization (null forgets a view that is
+	 * gone): the Views entry opens it next time.
+	 */
+	private remember(ref: ViewRef | null): void {
+		const scope = this.scope();
+		const userId = (this.store.user as IUser | undefined)?.id;
+		if (!scope || !userId) return;
+		writeLastView(browserStorage(), { userId: String(userId), organizationId: scope.organizationId }, ref);
+	}
+
 	private refOf(key: string | null, viewId: string | null): ViewRef {
 		if (viewId) return { kind: 'saved', id: viewId as ID };
 		return { kind: 'built-in', key: isBuiltInViewKey(key) ? key : TaskBuiltInViewEnum.MINE };
@@ -499,6 +511,7 @@ export class TaskViewsPageComponent implements OnInit {
 		if (ref.kind === 'built-in') {
 			this.savedView.set(null);
 			this.draft.set({ ...DEFAULT_DEFINITION, properties: {} });
+			this.remember(ref);
 			await this.reload();
 			return;
 		}
@@ -514,6 +527,7 @@ export class TaskViewsPageComponent implements OnInit {
 			if (opening !== this.opening) return;
 			this.savedView.set(view);
 			this.draft.set(definitionOf(view));
+			this.remember(ref);
 			await this.reload();
 		} catch (error) {
 			if (opening !== this.opening) return;
@@ -524,6 +538,7 @@ export class TaskViewsPageComponent implements OnInit {
 			if (isViewGone(error)) {
 				this.gone.set(true);
 				// A view that is gone is not opened again by the Views entry.
+				this.remember(null);
 			} else this.error.set(true);
 		}
 	}

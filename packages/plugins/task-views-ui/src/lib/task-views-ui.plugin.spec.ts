@@ -9,12 +9,13 @@ jest.mock('@gauzy/ui-core/core', () => ({
 	QuickActionsPreferencesService: class QuickActionsPreferencesService {}
 }));
 
+import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
 import { Subject } from 'rxjs';
 import { PermissionsEnum } from '@gauzy/contracts';
 import { PAGE_EXTENSION_SLOTS } from '@gauzy/plugin-ui';
-import { NavMenuBuilderService } from '@gauzy/ui-core/core';
+import { NavMenuBuilderService, Store } from '@gauzy/ui-core/core';
 import { GO_TO_LINKS } from './keyboard/global-shortcuts';
 import { SHORTCUT_COMMANDS } from './keyboard/shortcut-registry';
 import { ShortcutRegistryService } from './keyboard/shortcut-registry.service';
@@ -28,6 +29,7 @@ import {
 } from './task-views-ui.constants';
 import {
 	KEYBOARD_SETTINGS_ROUTE,
+	lastViewRedirect,
 	registerTaskViewsEntryPoints,
 	TASK_REFERENCE_EXTENSION,
 	TASK_VIEWS_CHILD_ROUTES,
@@ -60,9 +62,28 @@ describe('TaskViewsUiPlugin', () => {
 			PermissionsEnum.ORG_TASK_VIEW
 		]);
 		expect(TASK_VIEWS_CHILD_ROUTES.map((route) => route.path)).toEqual(['', 'built-in/:key', ':viewId']);
+		// The entry lands on the view opened last (my tasks when none is remembered).
+		expect(TASK_VIEWS_CHILD_ROUTES[0].redirectTo).toBe(lastViewRedirect);
 		expect(KEYBOARD_SETTINGS_ROUTE).toMatchObject({ location: 'settings-sections', path: 'keyboard-shortcuts' });
 		expect(TaskViewsUiPlugin.extensions).toEqual([TASK_REFERENCE_EXTENSION]);
 		expect(TASK_VIEW_ACTIONS_SLOT).toBe(PAGE_EXTENSION_SLOTS.TASK_VIEW_ACTIONS);
+	});
+
+	it('lands the Views entry on the view the person opened last in the organization, else on my tasks', () => {
+		const VIEW = '11111111-1111-4111-8111-111111111111';
+		const land = (store: object) => {
+			TestBed.resetTestingModule();
+			TestBed.configureTestingModule({ providers: [{ provide: Store, useValue: store }] });
+			return TestBed.runInInjectionContext(lastViewRedirect);
+		};
+		localStorage.clear();
+		expect(land({ user: { id: 'u1' }, selectedOrganization: { id: 'org' } })).toBe('built-in/mine');
+		localStorage.setItem('gauzy_task_views_last_u1_org', `saved:${VIEW}`);
+		expect(land({ user: { id: 'u1' }, selectedOrganization: { id: 'org' } })).toBe(VIEW);
+		// A first load: the user is not read yet, the ids the store keeps are.
+		expect(land({ userId: 'u1', organizationId: 'org' })).toBe(VIEW);
+		expect(land({ user: { id: 'u2' }, selectedOrganization: { id: 'org' } })).toBe('built-in/mine');
+		localStorage.clear();
 	});
 
 	it('shows nothing and listens to no key until the API serves the task views', () => {
