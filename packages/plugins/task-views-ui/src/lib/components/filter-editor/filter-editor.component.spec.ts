@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { runInThisContext } from 'node:vm';
 import { ID, ITaskViewFilterGroup, ITaskViewInvalidFilter } from '@gauzy/contracts';
-import { FilterEditorComponent, fieldKey, invalidKey, operatorKey } from './filter-editor.component';
+import { EMPTY_OPTIONS } from '../../services/task-views-options.service';
+import { FilterEditorComponent, fieldKey, invalidKey, namedValuesKey, operatorKey } from './filter-editor.component';
 
 /**
  * Runs `body` with the clock in `zone`, as a browser there would be. Jest hands each test file a copy of
@@ -147,5 +148,24 @@ describe('FilterEditorComponent', () => {
 		fixture.componentRef.setInput('disabled', true);
 		render(tree);
 		expect(host().querySelector('[data-test="remove-condition"]')).toBeNull();
+	});
+
+	it('draws the values of a condition anew once the records that name them are read', () => {
+		expect(namedValuesKey([LABEL, GONE], [])).toBe('');
+		expect(namedValuesKey([LABEL, GONE], [{ id: LABEL, label: 'bug' }])).toBe(LABEL);
+		expect(namedValuesKey(null, [{ id: LABEL, label: 'bug' }])).toBe('');
+
+		// The view is read before the organization's labels: the picked ids have no name yet.
+		render(tree);
+		const before = host().querySelector('nb-select.values');
+		expect(before).toBeTruthy();
+		fixture.detectChanges();
+		expect(host().querySelector('nb-select.values')).toBe(before);
+		// The labels arrive: the select is another one, made with the names in place.
+		fixture.componentRef.setInput('options', { ...EMPTY_OPTIONS, labels: [{ id: LABEL, label: 'bug' }] });
+		fixture.detectChanges();
+		const after = host().querySelector('nb-select.values');
+		expect(after).toBeTruthy();
+		expect(after).not.toBe(before);
 	});
 });
