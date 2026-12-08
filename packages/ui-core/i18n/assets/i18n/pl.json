@@ -8417,6 +8417,8 @@
 		},
 		"BOARD": "Tablica",
 		"COLUMN_EMPTY": "Brak zadań",
+		"QUICK_ADD": "Dodaj zadanie",
+		"QUICK_ADD_PLACEHOLDER": "Tytuł zadania, Enter dodaje, Esc zamyka",
 		"CANNOT_DROP": "Zadań nie można przenieść do „{{ column }}”, ponieważ nie jest to status tego projektu.",
 		"BOARD_FILTER": {
 			"TITLE": "Filtry tablicy",

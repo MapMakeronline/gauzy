@@ -8418,6 +8418,8 @@
 		},
 		"BOARD": "Bord",
 		"COLUMN_EMPTY": "Geen taken",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "Taken kunnen niet naar ‘{{ column }}’ worden verplaatst, omdat dit geen status van dit project is.",
 		"BOARD_FILTER": {
 			"TITLE": "Bordfilters",

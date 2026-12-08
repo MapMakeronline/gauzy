@@ -8414,6 +8414,8 @@
 		},
 		"BOARD": "Board",
 		"COLUMN_EMPTY": "Keine Aufgaben",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "Aufgaben können nicht nach „{{ column }}“ verschoben werden, da dies kein Status dieses Projekts ist.",
 		"BOARD_FILTER": {
 			"TITLE": "Board-Filter",

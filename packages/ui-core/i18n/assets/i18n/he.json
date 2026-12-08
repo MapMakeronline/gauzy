@@ -8426,6 +8426,8 @@
 		},
 		"BOARD": "לוח",
 		"COLUMN_EMPTY": "אין משימות",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "לא ניתן להעביר משימות אל ״{{ column }}״, כי זה אינו סטטוס של פרויקט זה.",
 		"BOARD_FILTER": {
 			"TITLE": "מסנני הלוח",
