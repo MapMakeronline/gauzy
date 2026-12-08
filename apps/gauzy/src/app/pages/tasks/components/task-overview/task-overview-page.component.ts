@@ -1,0 +1,207 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { RouterModule } from '@angular/router';
+import { NbButtonModule, NbCheckboxModule, NbIconModule, NbInputModule, NbSpinnerModule } from '@nebular/theme';
+import { TranslatePipe } from '@ngx-translate/core';
+import { combineLatest, firstValueFrom } from 'rxjs';
+import { distinctUntilChanged, filter, map } from 'rxjs/operators';
+import * as moment from 'moment-timezone';
+import { ID, IOrganization, IOrganizationProject, ITaskOverview, ITaskOverviewRow, PermissionsEnum } from '@gauzy/contracts';
+import { API_PREFIX, toParams } from '@gauzy/ui-core/common';
+import { Store, ToastrService } from '@gauzy/ui-core/core';
+import {
+	EMPTY_FILTERS,
+	IOverviewFilters,
+	IOverviewGroup,
+	IOverviewSummary,
+	IPersonLoad,
+	ITimeBar,
+	OverviewGroupBy,
+	WEEKLY_CAPACITY_HOURS,
+	filterOptions,
+	groupRows,
+	hoursLabel,
+	matchesFilters,
+	summarise,
+	timeBars,
+	timeScale,
+	toCsv,
+	workload
+} from './task-overview.utils';
+
+/**
+ * Tasks → Overview: every task of the organization (kept to the selected project) with who has it, its project's
+ * managers, the time estimated, logged and logged this week as bars, the due date and its document. Above the table:
+ * tiles for what needs attention and each person's load for the week.
+ */
+@Component({
+	selector: 'ga-task-overview-page',
+	standalone: true,
+	imports: [
+		CommonModule,
+		FormsModule,
+		RouterModule,
+		NbButtonModule,
+		NbCheckboxModule,
+		NbIconModule,
+		NbInputModule,
+		NbSpinnerModule,
+		TranslatePipe
+	],
+	templateUrl: './task-overview-page.component.html',
+	styleUrls: ['./task-overview-page.component.scss'],
+	changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class TaskOverviewPageComponent implements OnInit {
+	private readonly _http = inject(HttpClient);
+	private readonly _store = inject(Store);
+	private readonly _toastr = inject(ToastrService);
+	private readonly _cdr = inject(ChangeDetectorRef);
+	private readonly _destroyRef = inject(DestroyRef);
+
+	readonly capacity = WEEKLY_CAPACITY_HOURS;
+	readonly hoursLabel = hoursLabel;
+
+	loading = false;
+	rows: ITaskOverviewRow[] = [];
+	truncated = false;
+	weekStart = moment().startOf('isoWeek').toDate();
+	includeDone = false;
+
+	filters: IOverviewFilters = { ...EMPTY_FILTERS };
+	groupBy: OverviewGroupBy = 'none';
+
+	/** What the page draws, worked out once per change rather than on every check. */
+	view: {
+		groups: IOverviewGroup[];
+		shown: ITaskOverviewRow[];
+		summary: IOverviewSummary;
+		/** The sums of the rows shown, for the table's total line. */
+		totals: IOverviewSummary;
+		people: IPersonLoad[];
+		options: ReturnType<typeof filterOptions>;
+		bars: Map<ID, ITimeBar[]>;
+	} = this.compute();
+
+	private organization: IOrganization | null = null;
+	private projectId: ID | null = null;
+	private sequence = 0;
+
+	get canAdd(): boolean {
+		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_ADD);
+	}
+
+	ngOnInit(): void {
+		combineLatest([
+			this._store.selectedOrganization$.pipe(filter((organization) => !!organization)),
+			this._store.selectedProject$.pipe(
+				map((project: IOrganizationProject) => project?.id || null),
+				distinctUntilChanged()
+			)
+		])
+			.pipe(takeUntilDestroyed(this._destroyRef))
+			.subscribe(([organization, projectId]) => {
+				this.organization = organization;
+				this.projectId = projectId;
+				void this.load();
+			});
+	}
+
+	async load(): Promise<void> {
+		if (!this.organization) return;
+		const sequence = ++this.sequence;
+		this.loading = true;
+		this._cdr.markForCheck();
+		try {
+			const { id: organizationId, tenantId } = this.organization;
+			const overview = await firstValueFrom(
+				this._http.get<ITaskOverview>(`${API_PREFIX}/task-overview`, {
+					params: toParams({
+						organizationId,
+						tenantId,
+						weekStart: this.weekStart.toISOString(),
+						...(this.projectId ? { projectId: this.projectId } : {}),
+						...(this.includeDone ? { includeDone: true } : {})
+					})
+				})
+			);
+			if (sequence !== this.sequence) return;
+			this.rows = overview?.rows || [];
+			this.truncated = !!overview?.truncated;
+			this.refresh();
+		} catch (error) {
+			if (sequence === this.sequence) this._toastr.danger(error);
+		} finally {
+			if (sequence === this.sequence) {
+				this.loading = false;
+				this._cdr.markForCheck();
+			}
+		}
+	}
+
+	/** Called by every filter control. */
+	refresh(): void {
+		this.view = this.compute();
+		this._cdr.markForCheck();
+	}
+
+	toggleDone(value: boolean): void {
+		this.includeDone = value;
+		void this.load();
+	}
+
+	private compute() {
+		const shown = (this.rows || []).filter((row) => matchesFilters(row, this.filters || EMPTY_FILTERS));
+		const scale = timeScale(shown);
+		return {
+			shown,
+			groups: groupRows(shown, this.groupBy || 'none', '—'),
+			summary: summarise(this.rows || [], this.weekStart || new Date()),
+			totals: summarise(shown, this.weekStart || new Date()),
+			people: workload(this.rows || []),
+			options: filterOptions(this.rows || []),
+			bars: new Map(shown.map((row) => [row.id, timeBars(row, scale)] as [ID, ITimeBar[]]))
+		};
+	}
+
+	names(people: { name: string }[]): string {
+		return people.map((p) => p.name).join(', ');
+	}
+
+	dueLabel(row: ITaskOverviewRow): string {
+		return row.dueDate ? moment(row.dueDate).format('DD.MM.YYYY') : '';
+	}
+
+	loadWidth(person: IPersonLoad): string {
+		return `${Math.min(100, Math.round(person.share * 100))}%`;
+	}
+
+	get overdueKeys(): string {
+		return this.view.summary.overdue
+			.slice(0, 3)
+			.map((r) => r.key)
+			.join(', ');
+	}
+
+	get weekEndLabel(): string {
+		return moment(this.weekStart).add(6, 'days').format('DD.MM');
+	}
+
+	exportCsv(): void {
+		const csv = toCsv(this.view.shown, (row) => this.dueLabel(row));
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = `przeglad-zadan-${moment().format('YYYY-MM-DD')}.csv`;
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url));
+	}
+
+	trackRow(_index: number, row: ITaskOverviewRow): ID {
+		return row.id;
+	}
+}

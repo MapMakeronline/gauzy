@@ -350,6 +350,9 @@
 						</section>
 					}
 
+					<!-- Links to the task's documents; the first is the one the task overview shows. -->
+					<ga-task-documents [taskId]="task.id" [organization]="organization" [canEdit]="canEdit"></ga-task-documents>
+
 					<!-- Linked issues, by relation, read from this task's side. -->
 					<section class="panel project-view-panel" [nbSpinner]="links.loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
 						<header class="panel-header">
