@@ -116,6 +116,8 @@ export class HubstaffController {
 	async syncProjects(@Body() input: any): Promise<IIntegrationMap[]> {
 		return await this._hubstaffService.syncProjects({
 			...input,
+			// A project's data is read from Hubstaff: what a client sends as the whole project is not taken.
+			projects: (Array.isArray(input?.projects) ? input.projects : []).map(({ full, ...project }) => project),
 			token: await this.resolveToken(input?.integrationId, input?.token)
 		});
 	}

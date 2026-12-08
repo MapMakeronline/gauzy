@@ -226,10 +226,12 @@ export class HubstaffService {
 	 */
 	private async fetchIntegrationOnce<T>(url: string, token: string): Promise<T> {
 		const gate = hubstaffGate;
+		// A request that waits is handed the slot of the one that ends (see `finally`): none can slip in between.
 		if (gate.active >= HUBSTAFF_MAX_CONCURRENT) {
 			await new Promise<void>((resolve) => gate.queue.push(resolve));
+		} else {
+			gate.active++;
 		}
-		gate.active++;
 		try {
 			for (let attempt = 1; ; attempt++) {
 				try {
@@ -255,8 +257,9 @@ export class HubstaffService {
 				}
 			}
 		} finally {
-			gate.active--;
-			gate.queue.shift()?.();
+			const next = gate.queue.shift();
+			if (next) next();
+			else gate.active--;
 		}
 	}
 
