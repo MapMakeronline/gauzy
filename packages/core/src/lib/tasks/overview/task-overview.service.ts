@@ -9,6 +9,7 @@ import {
 	ITaskOverviewRow
 } from '@gauzy/contracts';
 import { RequestContext } from '../../core/context';
+import { OrganizationProjectService } from '../../organization-project/organization-project.service';
 import { OrganizationProjectEmployee, Task, TimeLog } from '../../core/entities/internal';
 import { TypeOrmTaskDocumentLinkRepository } from './repository/type-orm-task-document-link.repository';
 import {
@@ -50,7 +51,10 @@ export function isSafeDocumentUrl(url: string): boolean {
  */
 @Injectable()
 export class TaskOverviewService {
-	constructor(private readonly documentLinks: TypeOrmTaskDocumentLinkRepository) {}
+	constructor(
+		private readonly documentLinks: TypeOrmTaskDocumentLinkRepository,
+		private readonly projects: OrganizationProjectService
+	) {}
 
 	private tenantId(input?: { tenantId?: ID }): ID {
 		return RequestContext.currentTenantId() || input?.tenantId;
@@ -70,8 +74,11 @@ export class TaskOverviewService {
 			take: TASK_OVERVIEW_LIMIT + 1
 		});
 		const truncated = found.length > TASK_OVERVIEW_LIMIT;
+		// Private projects the caller does not belong to stay out, as on every task list of the platform.
+		const hidden = new Set(await this.projects.hiddenProjectIds());
 		const tasks = found
 			.slice(0, TASK_OVERVIEW_LIMIT)
+			.filter((task) => !task.projectId || !hidden.has(task.projectId))
 			.filter((task) => query.includeDone || !isOverviewTaskDone(task as any));
 		if (!tasks.length) return { rows: [], weekStart: weekStart.toISOString(), truncated };
 
@@ -144,10 +151,22 @@ export class TaskOverviewService {
 
 	/** A task's document links, in order. */
 	async findLinks(input: { taskId: ID; organizationId: ID; tenantId?: ID }): Promise<ITaskDocumentLink[]> {
+		await this.assertTaskVisible(input.taskId, input.organizationId);
 		return this.documentLinks.find({
 			where: { tenantId: this.tenantId(input), organizationId: input.organizationId, taskId: input.taskId },
 			order: { position: 'ASC', createdAt: 'ASC' }
 		});
+	}
+
+	/** Refuses a task of a private project the caller does not belong to, as one that does not exist. */
+	private async assertTaskVisible(taskId: ID, organizationId: ID): Promise<void> {
+		const task = await this.documentLinks.manager.getRepository(Task).findOne({
+			where: { id: taskId, tenantId: this.tenantId(), organizationId },
+			select: { id: true, projectId: true }
+		});
+		if (!task || (task.projectId && (await this.projects.hiddenProjectIds()).includes(task.projectId))) {
+			throw new NotFoundException('Task not found');
+		}
 	}
 
 	/** Adds a link at the end of a task's links. Its name defaults to the last part of the address. */
@@ -156,10 +175,7 @@ export class TaskOverviewService {
 		const { organizationId, taskId } = input;
 		const url = input.url.trim();
 		if (!isSafeDocumentUrl(url)) throw new BadRequestException('The link must be an http or https address');
-		const task = await this.documentLinks.manager
-			.getRepository(Task)
-			.findOne({ where: { id: taskId, tenantId, organizationId }, select: { id: true } });
-		if (!task) throw new NotFoundException('Task not found');
+		await this.assertTaskVisible(taskId, organizationId);
 
 		const parsed = new URL(url);
 		const lastPart = parsed.pathname.split('/').filter(Boolean).pop() || '';
