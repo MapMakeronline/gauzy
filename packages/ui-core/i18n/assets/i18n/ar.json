@@ -4771,6 +4771,15 @@
 		"TASK_DELETED": "تمت إزالة المهمة",
 		"TASK_MOVED_TO_TRASH": "نُقلت المهمة إلى المهملات",
 		"TASKS_PROJECT": "مشروع",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "تم الإنشاء بواسطة",
 		"OVERVIEW": {
 			"TITLE": "Task overview",

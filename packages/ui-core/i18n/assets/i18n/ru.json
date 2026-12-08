@@ -4806,6 +4806,15 @@
 		"TASK_DELETED": "Задача была удалена",
 		"TASK_MOVED_TO_TRASH": "Задача перемещена в корзину",
 		"TASKS_PROJECT": "Проект",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Создано",
 		"OVERVIEW": {
 			"TITLE": "Task overview",

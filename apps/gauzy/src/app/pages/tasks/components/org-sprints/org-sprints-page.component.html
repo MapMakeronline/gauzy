@@ -1,0 +1,50 @@
+<div class="sprints" [nbSpinner]="loading" nbSpinnerSize="large">
+	<header class="sprints__header">
+		<h1 class="sprints__title">{{ 'TASKS_PAGE.ORG_SPRINTS.TITLE' | translate }}</h1>
+		<div class="whose" role="group">
+			<button nbButton size="small" [status]="mineOnly ? 'primary' : 'basic'" [attr.aria-pressed]="mineOnly" (click)="mineOnly = true">
+				{{ 'TASKS_PAGE.ORG_SPRINTS.ME' | translate }}
+			</button>
+			<button nbButton size="small" [status]="!mineOnly ? 'primary' : 'basic'" [attr.aria-pressed]="!mineOnly" (click)="mineOnly = false">
+				{{ 'TASKS_PAGE.ORG_SPRINTS.ALL' | translate }}
+			</button>
+		</div>
+	</header>
+
+	@for (section of [{ key: 'CURRENT', list: current }, { key: 'NEXT', list: next }]; track section.key) {
+		@if (section.list.length) {
+			<h2 class="section-title">{{ 'TASKS_PAGE.ORG_SPRINTS.' + section.key | translate }}</h2>
+			@for (sprint of section.list; track sprint.id) {
+				@let p = progress(sprint);
+				<section class="sprint">
+					<header class="sprint__head">
+						<div>
+							<span class="sprint__name">{{ sprint.name }}</span>
+							<span class="sprint__meta">{{ projectName(sprint) }} · {{ dates(sprint) }}</span>
+						</div>
+						<span class="sprint__count">{{ p.done }}/{{ p.total }}</span>
+					</header>
+					@if (p.total) {
+						<nb-progress-bar size="tiny" [value]="p.percent" [status]="p.done === p.total ? 'success' : 'primary'"></nb-progress-bar>
+					}
+					<ul class="tasks">
+						@for (task of tasks(sprint); track task.id) {
+							<li [class.is-done]="isFinished(task)">
+								<a [routerLink]="['/pages/tasks/view', task.id]">
+									@if (key(task)) {<span class="key">{{ key(task) }}</span>}{{ task.title }}
+								</a>
+								<span class="muted">{{ people(task) }}</span>
+								<span class="muted">{{ hours(task) }}</span>
+							</li>
+						} @empty {
+							<li class="muted">{{ 'TASKS_PAGE.ORG_SPRINTS.NO_TASKS' | translate }}</li>
+						}
+					</ul>
+				</section>
+			}
+		}
+	}
+	@if (!loading && !current.length && !next.length) {
+		<p class="muted">{{ 'TASKS_PAGE.ORG_SPRINTS.EMPTY' | translate }}</p>
+	}
+</div>

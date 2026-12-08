@@ -5304,6 +5304,15 @@
 		"TASK_DELETED": "任务已被移除",
 		"TASK_MOVED_TO_TRASH": "任务已移至回收站",
 		"TASKS_PROJECT": "项目",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "创建者",
 		"OVERVIEW": {
 			"TITLE": "Task overview",

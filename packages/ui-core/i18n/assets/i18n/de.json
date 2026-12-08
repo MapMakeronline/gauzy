@@ -4769,6 +4769,15 @@
 		"TASK_DELETED": "Die Aufgabe wurde entfernt.",
 		"TASK_MOVED_TO_TRASH": "Aufgabe in den Papierkorb verschoben",
 		"TASKS_PROJECT": "Projekt",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Erstellt von",
 		"OVERVIEW": {
 			"TITLE": "Task overview",

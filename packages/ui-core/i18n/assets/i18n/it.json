@@ -4773,6 +4773,15 @@
 		"TASK_DELETED": "Il compito è stato rimosso",
 		"TASK_MOVED_TO_TRASH": "Attività spostata nel cestino",
 		"TASKS_PROJECT": "Progetto",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Creato Da",
 		"OVERVIEW": {
 			"TITLE": "Task overview",

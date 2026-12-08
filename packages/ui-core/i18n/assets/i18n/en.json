@@ -5301,6 +5301,15 @@
 		"TASK_DELETED": "Task was removed",
 		"TASK_MOVED_TO_TRASH": "Task moved to the trash",
 		"TASKS_PROJECT": "Project",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Created By",
 		"OVERVIEW": {
 			"TITLE": "Task overview",
