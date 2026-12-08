@@ -429,7 +429,9 @@
 						@if (isTimeline()) {
 							<ngx-task-views-timeline
 								[tasks]="items()"
+								[editable]="canEdit()"
 								(opened)="openTask($event)"
+								(rescheduled)="reschedule($event)"
 							></ngx-task-views-timeline>
 						} @else if (isBoard()) {
 							<!-- The board (SVAR Kanban, through the React bridge) is loaded when a view first shows one. -->
