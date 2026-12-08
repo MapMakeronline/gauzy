@@ -62,7 +62,7 @@ import {
 } from '../../task-views-ui.constants';
 import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../models/board';
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
-import { browserStorage, readLastView, ViewRef, writeLastView } from '../../models/last-view';
+import { browserStorage, lastViewStorageKey, ViewRef, writeLastView } from '../../models/last-view';
 import {
 	BulkAction,
 	bulkRequest,
@@ -469,12 +469,18 @@ export class TaskViewsPageComponent implements OnInit {
 		const scope = this.scope();
 		const userId = (this.store.user as IUser | undefined)?.id;
 		if (!scope || !userId) return;
+		if (ref.kind !== 'saved') return;
 		const storage = browserStorage();
 		const last = { userId: String(userId), organizationId: scope.organizationId };
-		const remembered = readLastView(storage, last);
-		if (remembered?.kind === 'saved' && ref.kind === 'saved' && String(remembered.id) === String(ref.id)) {
-			writeLastView(storage, last, null);
+		const key = lastViewStorageKey(last);
+		// What is stored is compared as written (`saved:<id>`): reading it back as a view would drop an id it does not take.
+		let stored: string | null = null;
+		try {
+			stored = storage && key ? storage.getItem(key) : null;
+		} catch {
+			return;
 		}
+		if (stored === `saved:${ref.id}`) writeLastView(storage, last, null);
 	}
 
 	private refOf(key: string | null, viewId: string | null): ViewRef {

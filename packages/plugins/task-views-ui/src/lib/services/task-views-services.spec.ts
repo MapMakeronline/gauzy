@@ -199,6 +199,7 @@ describe('task views services', () => {
 			// A name with no words of the language is shown as the platform has it.
 			expect((await polish).priority[0]).toMatchObject({ label: 'in progress' });
 
+			translate.setTranslation('en', {});
 			translate.use('en');
 			const english = firstValueFrom(service.options(scope));
 			expect(answerAll()).toBeGreaterThan(0);

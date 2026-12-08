@@ -116,7 +116,7 @@ export class TaskViewsOptionsService {
 	 */
 	options(scope: TaskViewsScope & { userId?: string }): Observable<TaskViewOptions> {
 		// The names of statuses, priorities and sizes are in the language in use: another language reads them anew.
-		const language = this.translate.currentLang ?? this.translate.defaultLang ?? '';
+		const language = this.translate.getCurrentLang() ?? this.translate.getFallbackLang() ?? '';
 		const key = `${scope.userId ?? ''}:${scope.tenantId ?? ''}:${scope.organizationId}:${language}`;
 		let cached = this.cache.get(key);
 		if (!cached) {
