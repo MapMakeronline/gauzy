@@ -4801,6 +4801,17 @@
 		"SETTINGS": "Ajustes",
 		"MODULE": "Módulo",
 		"SELECT_MODULE": "Módulo(s)",
+		"START_DATE": "Start date",
+		"TASK_TYPE": "Type",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "No sprint (backlog)",
+		"TASK_TYPES": {
+			"EPIC": "Epic",
+			"STORY": "Story",
+			"TASK": "Task",
+			"BUG": "Bug",
+			"MEMO": "Memo"
+		},
 		"TRASH": {
 			"TITLE": "Papelera",
 			"BACK": "Volver a las tareas",

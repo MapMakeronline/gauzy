@@ -4798,6 +4798,17 @@
 		"SETTINGS": "Ustawienia",
 		"MODULE": "Moduł",
 		"SELECT_MODULE": "Moduły",
+		"START_DATE": "Data rozpoczęcia",
+		"TASK_TYPE": "Typ",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "Bez sprintu (backlog)",
+		"TASK_TYPES": {
+			"EPIC": "Epik",
+			"STORY": "Historyjka",
+			"TASK": "Zadanie",
+			"BUG": "Błąd",
+			"MEMO": "Notatka"
+		},
 		"TRASH": {
 			"TITLE": "Kosz",
 			"BACK": "Wróć do zadań",

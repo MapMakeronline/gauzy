@@ -5330,6 +5330,17 @@
 		"SETTINGS": "设置",
 		"MODULE": "模块",
 		"SELECT_MODULE": "模块",
+		"START_DATE": "Start date",
+		"TASK_TYPE": "Type",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "No sprint (backlog)",
+		"TASK_TYPES": {
+			"EPIC": "Epic",
+			"STORY": "Story",
+			"TASK": "Task",
+			"BUG": "Bug",
+			"MEMO": "Memo"
+		},
 		"TRASH": {
 			"TITLE": "回收站",
 			"BACK": "返回任务",
