@@ -181,6 +181,8 @@ if (!isDocker) {
 
 		DEMO: ${env.DEMO},
 
+		WEB_TIMER: ${env.WEB_TIMER},
+
 		// Seeded-account passwords reach this PUBLIC bundle only on a demo build or when they are the
 		// published defaults - see publicSeedPassword() (GHSA-4r2r-mv32-3468).
 		DEMO_SUPER_ADMIN_EMAIL: '${env.DEMO_SUPER_ADMIN_EMAIL}',
@@ -356,6 +358,10 @@ if (!isDocker) {
 
 		// @ts-ignore
 		DEMO: String('DOCKER_DEMO').toLowerCase() === 'true',
+
+		// Only an explicit "false" hides the web timer, so an image whose entrypoint does not substitute it keeps the timer.
+		// @ts-ignore
+		WEB_TIMER: String('DOCKER_WEB_TIMER').toLowerCase() !== 'false',
 
 		// Seeded-account passwords reach this PUBLIC bundle only on a demo build or when they are the
 		// published defaults - see publicSeedPassword() (GHSA-4r2r-mv32-3468).

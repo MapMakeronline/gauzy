@@ -208,8 +208,11 @@ type IssuerSettings = Pick<AuthZitadelSettings, 'issuers' | 'refusedIssuers' | '
 /** Reads `ZITADEL_ISSUERS`: at most three valid issuers; an Ever host only on Ever Cloud. */
 function parseIssuers(env: Env, isCloud: boolean, warn: (message: string) => void): IssuerSettings {
 	const result: IssuerSettings = { issuers: [], refusedIssuers: [], everIssuersAwaitingConnect: [] };
+	// [GARD] Authentik names its issuer with a trailing "/" (`…/application/o/gauzy/`), and the `iss` of its tokens
+	// must match it exactly: ZITADEL_ISSUER_KEEP_TRAILING_SLASH=true keeps the issuers as written.
+	const keepSlash = env['ZITADEL_ISSUER_KEEP_TRAILING_SLASH'] === 'true';
 	for (const raw of list(env['ZITADEL_ISSUERS'])) {
-		const issuer = stripTrailingSlashes(raw);
+		const issuer = keepSlash ? raw : stripTrailingSlashes(raw);
 		const problem = issuerProblem(issuer);
 		if (problem) {
 			result.refusedIssuers.push({ issuer, reason: problem });

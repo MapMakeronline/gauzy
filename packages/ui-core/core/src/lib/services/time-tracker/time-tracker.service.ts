@@ -230,6 +230,14 @@ export class TimeTrackerService implements OnDestroy {
 	}
 
 	/**
+	 * Whether this deployment offers the web timer (`WEB_TIMER`). When it does not, time is tracked only by the
+	 * desktop apps, and the web never starts or stops a timer.
+	 */
+	public get webTimerEnabled(): boolean {
+		return environment.WEB_TIMER !== false;
+	}
+
+	/**
 	 * Sets the running state of the timer.
 	 *
 	 * @param value - A boolean value to indicate whether the timer should be running.
@@ -276,6 +284,7 @@ export class TimeTrackerService implements OnDestroy {
 	// }
 
 	openAndStartTimer() {
+		if (!this.webTimerEnabled) return;
 		this.showTimerWindow = true;
 		if (!this.running) {
 			if (this.canStartTimer()) {
