@@ -43,7 +43,28 @@ export interface TaskBoardProps {
 	canDrop: (column: string) => boolean;
 	onMove: (taskId: ID, column: string) => void;
 	onOpen: (taskId: ID) => void;
+	/** The words of a card's time line, in the app's language. */
+	words: { logged: string; estimate: string };
+	/** Seconds as hours in the app's locale: `5,5 h`. */
+	hours: (seconds: number) => string;
 }
+
+/**
+ * The actions of SVAR's own store that change cards or columns without the page knowing: a card added in a column,
+ * duplicated or deleted, a column added, deleted or moved, and SVAR's own undo and redo (Ctrl+Z would put a dropped
+ * card back on the board while the task keeps its new value). Each is refused: the board changes only through a drop,
+ * which the page sends.
+ */
+const REFUSED_ACTIONS = [
+	'add-card',
+	'duplicate-card',
+	'delete-card',
+	'add-column',
+	'delete-column',
+	'move-column',
+	'undo',
+	'redo'
+] as const;
 
 /** The most people a card shows before `+N`. */
 const PEOPLE_SHOWN = 3;
@@ -97,22 +118,21 @@ const styles: Record<string, CSSProperties> = {
 	}
 };
 
-/** Seconds as hours, one decimal when not whole: `5.5 h`. */
-function hoursOf(seconds: number): string {
-	const hours = Math.round((seconds / 3600) * 10) / 10;
-	return `${hours.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
-}
-
 /** The estimate and the logged time of a task, with a bar of the share used (red past the estimate). */
-const TimeLine: FC<{ estimate: number | null; worked: number | null }> = ({ estimate, worked }) => {
+const TimeLine: FC<{
+	estimate: number | null;
+	worked: number | null;
+	words: TaskBoardProps['words'];
+	hours: TaskBoardProps['hours'];
+}> = ({ estimate, worked, words, hours }) => {
 	if (!estimate && !worked) return null;
 	const over = !!estimate && !!worked && worked > estimate;
 	const share = estimate ? Math.min(1, (worked ?? 0) / estimate) : 0;
 	return (
 		<div style={styles.time} data-test="board-card-time">
 			<div style={{ ...styles.timeText, ...(over ? styles.timeOver : {}) }}>
-				<span title="Logged">⏱ {hoursOf(worked ?? 0)}</span>
-				{estimate ? <span title="Estimate">/ {hoursOf(estimate)}</span> : null}
+				<span title={words.logged}>⏱ {hours(worked ?? 0)}</span>
+				{estimate ? <span title={words.estimate}>/ {hours(estimate)}</span> : null}
 			</div>
 			{estimate ? (
 				<div style={styles.bar}>
@@ -149,16 +169,18 @@ const Person: FC<{ person: BoardPerson }> = ({ person }) =>
  * another column asks the page to set that column's value; a drop the page would not send (the same column, a column
  * that is no record) is refused here, so the card goes back. The title opens the task.
  */
-export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDrop, onMove, onOpen }) => {
+export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDrop, onMove, onOpen, words, hours }) => {
 	// The handlers SVAR keeps are registered once: they read the latest props through this.
-	const latest = useRef({ cards, canDrop, onMove, onOpen });
-	latest.current = { cards, canDrop, onMove, onOpen };
+	const latest = useRef({ cards, canDrop, onMove, onOpen, words, hours });
+	latest.current = { cards, canDrop, onMove, onOpen, words, hours };
 
 	const kanbanColumns = useMemo<ColumnConfig[]>(
 		() =>
 			columns.map((column) => ({
 				id: column.id,
 				label: column.label,
+				// SVAR's "+ add card" would make a card that is no task (nothing creates one): the board adds none.
+				addCard: false,
 				metadata: { count: column.count },
 				summaries: [
 					{
@@ -176,6 +198,7 @@ export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDro
 
 	const init = useMemo(
 		() => (api: KanbanInstanceApi) => {
+			for (const action of REFUSED_ACTIONS) api.intercept(action, () => false);
 			api.intercept('move-card', (move: StoreActions['move-card']) => {
 				const { cards: current, canDrop: allowed, onMove: moved } = latest.current;
 				const card = current.find((candidate) => candidate.id === String(move.id));
@@ -218,7 +241,12 @@ export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDro
 						>
 							{task.title}
 						</a>
-						<TimeLine estimate={task.estimate} worked={task.worked} />
+						<TimeLine
+							estimate={task.estimate}
+							worked={task.worked}
+							words={latest.current.words}
+							hours={latest.current.hours}
+						/>
 						{(task.due || task.people.length > 0) && (
 							<div style={styles.foot}>
 								{task.due && (
@@ -260,6 +288,7 @@ export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDro
 					cards={kanbanCards}
 					columns={kanbanColumns}
 					readonly={!editable}
+					history={false}
 					cardContent={CardContent}
 					init={init}
 				/>

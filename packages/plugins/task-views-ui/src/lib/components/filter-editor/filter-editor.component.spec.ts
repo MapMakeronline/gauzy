@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { runInThisContext } from 'node:vm';
 import { ID, ITaskViewFilterGroup, ITaskViewInvalidFilter } from '@gauzy/contracts';
 import { EMPTY_OPTIONS } from '../../services/task-views-options.service';
-import { FilterEditorComponent, fieldKey, invalidKey, namedValuesKey, operatorKey } from './filter-editor.component';
+import { FilterEditorComponent, fieldKey, invalidKey, operatorKey, unnamedValuesKey } from './filter-editor.component';
 
 /**
  * Runs `body` with the clock in `zone`, as a browser there would be. Jest hands each test file a copy of
@@ -151,9 +151,15 @@ describe('FilterEditorComponent', () => {
 	});
 
 	it('draws the values of a condition anew once the records that name them are read', () => {
-		expect(namedValuesKey([LABEL, GONE], [])).toBe('');
-		expect(namedValuesKey([LABEL, GONE], [{ id: LABEL, label: 'bug' }])).toBe(LABEL);
-		expect(namedValuesKey(null, [{ id: LABEL, label: 'bug' }])).toBe('');
+		expect(unnamedValuesKey([LABEL, GONE], [])).toBe(`${LABEL},${GONE}`);
+		expect(unnamedValuesKey([LABEL, GONE], [{ id: LABEL, label: 'bug' }])).toBe(GONE);
+		expect(unnamedValuesKey(null, [{ id: LABEL, label: 'bug' }])).toBe('');
+		// Picking or unpicking a named option leaves the key (and the open select) as it is.
+		const options = [
+			{ id: LABEL, label: 'bug' },
+			{ id: 'other' as never, label: 'urgent' }
+		];
+		expect(unnamedValuesKey([LABEL], options)).toBe(unnamedValuesKey([LABEL, 'other' as never], options));
 
 		// The view is read before the organization's labels: the picked ids have no name yet.
 		render(tree);

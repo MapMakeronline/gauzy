@@ -62,7 +62,7 @@ import {
 } from '../../task-views-ui.constants';
 import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../models/board';
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
-import { browserStorage, ViewRef, writeLastView } from '../../models/last-view';
+import { browserStorage, readLastView, ViewRef, writeLastView } from '../../models/last-view';
 import {
 	BulkAction,
 	bulkRequest,
@@ -454,14 +454,27 @@ export class TaskViewsPageComponent implements OnInit {
 	// ---------------------------------------------------------------- opening a view
 
 	/**
-	 * Remembers the view opened as the signed-in person's last in this organization (null forgets a view that is
-	 * gone): the Views entry opens it next time.
+	 * Remembers the view opened as the signed-in person's last in this organization: the Views entry opens it next
+	 * time.
 	 */
-	private remember(ref: ViewRef | null): void {
+	private remember(ref: ViewRef): void {
 		const scope = this.scope();
 		const userId = (this.store.user as IUser | undefined)?.id;
 		if (!scope || !userId) return;
 		writeLastView(browserStorage(), { userId: String(userId), organizationId: scope.organizationId }, ref);
+	}
+
+	/** Forgets `ref` as the last view, when it is the one remembered (another remembered view is kept). */
+	private forget(ref: ViewRef): void {
+		const scope = this.scope();
+		const userId = (this.store.user as IUser | undefined)?.id;
+		if (!scope || !userId) return;
+		const storage = browserStorage();
+		const last = { userId: String(userId), organizationId: scope.organizationId };
+		const remembered = readLastView(storage, last);
+		if (remembered?.kind === 'saved' && ref.kind === 'saved' && String(remembered.id) === String(ref.id)) {
+			writeLastView(storage, last, null);
+		}
 	}
 
 	private refOf(key: string | null, viewId: string | null): ViewRef {
@@ -535,11 +548,11 @@ export class TaskViewsPageComponent implements OnInit {
 			this.savedView.set(null);
 			this.items.set([]);
 			this.total.set(0);
-			if (isViewGone(error)) {
-				this.gone.set(true);
-				// A view that is gone is not opened again by the Views entry.
-				this.remember(null);
-			} else this.error.set(true);
+			if (isViewGone(error)) this.gone.set(true);
+			else this.error.set(true);
+			// A view that could not be opened (gone, no longer shared, refused, or a failed read) is not opened again by
+			// the Views entry: it opens the default until a view opens.
+			this.forget(ref);
 		}
 	}
 

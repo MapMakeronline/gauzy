@@ -307,15 +307,23 @@ describe('TaskViewsPageComponent', () => {
 		expect(api.viewTasks.mock.calls.at(-1)[2]).toMatchObject({ groupBy: 'assignee' });
 	});
 
-	it('remembers the view opened as the last one of the person in the organization, and forgets one that is gone', async () => {
+	it('remembers the view opened as the last one of the person in the organization, and forgets it once it cannot be opened', async () => {
 		localStorage.clear();
 		await create();
 		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBe('saved:v1');
 
+		// Another view that is gone leaves the remembered one.
 		api.getView.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
 		await openRoute('v2');
 		await flush();
 		expect(component.gone()).toBe(true);
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBe('saved:v1');
+
+		// The remembered view refused (no longer shared): the Views entry opens the default next time.
+		api.getView.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
+		await openRoute('v1');
+		await flush();
+		expect(component.error()).toBe(true);
 		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBeNull();
 	});
 

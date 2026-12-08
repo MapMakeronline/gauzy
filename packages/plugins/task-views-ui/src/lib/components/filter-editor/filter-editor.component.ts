@@ -50,18 +50,22 @@ export const operatorKey = (operator: string) =>
 export const invalidKey = (reason: string) => `TASK_VIEWS.FILTER.INVALID.${reason.replace(/-/g, '_').toUpperCase()}`;
 
 /**
+ * The ids among `values` that `options` do not name yet, as one key (empty once every one is named). It changes when
+ * the records that name a picked id are read, and not when a named option is picked or unpicked: the select is drawn
+ * anew for the first, and stays open through the second.
+ */
+export function unnamedValuesKey(values: readonly ID[] | null | undefined, options: readonly TaskViewOption[]): string {
+	const named = new Set(options.filter((option) => !!option.label).map((option) => option.id));
+	return (values ?? []).filter((id) => !named.has(id)).join(',');
+}
+
+/**
  * The filter-tree editor of a view: conditions on the fields the platform filters on (status, priority, size,
  * labels, assignees, project, team, sprint, and the dates), joined by "all of" (and) or "any of" (or), with nested
  * groups. Each change answers the whole new tree (`treeChange`); the conditions the platform reported as invalid
  * show why under them, each removable, and "Remove invalid filters" fixes them all (deleted records leave the
  * condition with the ones that still exist).
  */
-/** The ids among `values` that `options` name, as one key (empty while none is named). */
-export function namedValuesKey(values: readonly ID[] | null | undefined, options: readonly TaskViewOption[]): string {
-	const named = new Set(options.filter((option) => !!option.label).map((option) => option.id));
-	return (values ?? []).filter((id) => named.has(id)).join(',');
-}
-
 @Component({
 	selector: 'ngx-task-views-filter-editor',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -405,11 +409,12 @@ export class FilterEditorComponent {
 	}
 
 	/**
-	 * The picked ids of a condition the option lists can name, as one key: it changes when the records are read (or
-	 * read again), and with it the select is drawn anew with their names.
+	 * The picked ids of a condition the option lists cannot name yet, as one key: it changes when the records are
+	 * read, and with it the select is drawn anew with their names. Picking an option leaves it as it is (the
+	 * dropdown stays open for the next pick).
 	 */
 	protected namedKey(condition: ITaskViewFilterCondition): string {
-		return namedValuesKey(condition.values, optionsOfField(this.options(), condition.field));
+		return unnamedValuesKey(condition.values, optionsOfField(this.options(), condition.field));
 	}
 
 	protected day(

@@ -28,6 +28,7 @@ import { browserStorage, DEFAULT_VIEW, readLastView, viewPath } from './models/l
 import { ShortcutRegistryService } from './keyboard/shortcut-registry.service';
 import { TaskViewsAvailabilityService } from './services/task-views-availability.service';
 import en from '../i18n/en.json';
+import pl from '../i18n/pl.json';
 
 const loadPage = () =>
 	import('./components/task-views-page/task-views-page.component').then((m) => m.TaskViewsPageComponent);
@@ -180,7 +181,7 @@ const declarative = defineDeclarativePlugin('task-views', {
 	extensions: [TASK_REFERENCE_EXTENSION],
 	permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
 	translationNamespace: 'TASK_VIEWS',
-	translations: { en }
+	translations: { en, pl }
 });
 
 /**

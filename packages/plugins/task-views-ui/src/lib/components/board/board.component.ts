@@ -1,4 +1,4 @@
-import { formatDate } from '@angular/common';
+import { formatDate, formatNumber } from '@angular/common';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -113,6 +113,7 @@ export class BoardComponent {
 	});
 
 	protected readonly props = computed<Record<string, unknown>>(() => {
+		this.language();
 		const board = this.board();
 		const worked = this.worked();
 		const field = board.field;
@@ -135,7 +136,13 @@ export class BoardComponent {
 				const changes = moveChanges(field, column, records);
 				if (changes) this.zone.run(() => this.moved.emit({ taskId, field, changes }));
 			},
-			onOpen: (taskId) => this.zone.run(() => this.opened.emit(taskId))
+			onOpen: (taskId) => this.zone.run(() => this.opened.emit(taskId)),
+			words: {
+				logged: this.translate.instant('TASK_VIEWS.BOARD.LOGGED'),
+				estimate: this.translate.instant('TASK_VIEWS.BOARD.ESTIMATE')
+			},
+			// One decimal when not whole: `5,5 h` (in the app's locale, as the due dates).
+			hours: (seconds) => `${formatNumber(Math.round((seconds / 3600) * 10) / 10, this.locale, '1.0-1')} h`
 		};
 		return props as unknown as Record<string, unknown>;
 	});
