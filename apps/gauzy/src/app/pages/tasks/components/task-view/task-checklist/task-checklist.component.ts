@@ -78,10 +78,23 @@ export class TaskChecklistComponent implements OnChanges {
 	items: ITaskChecklistItem[] = [];
 	loading = false;
 	newTitle = '';
+	/** The add field shows once asked for, or while the checklist has items: an empty task stays one line. */
+	adding = false;
 	/** The item whose title is being edited, and the text so far. */
 	editingId: ID | null = null;
 	editingTitle = '';
 	private sequence = 0;
+
+	/** Nothing to show to someone who cannot add: the panel stays out of the page. */
+	get hidden(): boolean {
+		return !this.loading && !this.items.length && !this.canEdit;
+	}
+
+	startAdding(): void {
+		this.adding = true;
+		this._cdr.markForCheck();
+		setTimeout(() => document.querySelector<HTMLInputElement>('ga-task-checklist .checklist__new')?.focus());
+	}
 
 	get progress() {
 		return checklistProgress(this.items);
