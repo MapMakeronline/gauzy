@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { RolePermissionModule } from '../../role-permission/role-permission.module';
+import { OrganizationProjectModule } from '../../organization-project/organization-project.module';
 import { TaskDocumentLink } from './task-document-link.entity';
 import { TaskDocumentLinkController, TaskOverviewController } from './task-overview.controller';
 import { TaskOverviewService } from './task-overview.service';
@@ -13,7 +14,8 @@ import { MikroOrmTaskDocumentLinkRepository } from './repository/mikro-orm-task-
 	imports: [
 		TypeOrmModule.forFeature([TaskDocumentLink]),
 		MikroOrmModule.forFeature([TaskDocumentLink]),
-		RolePermissionModule
+		RolePermissionModule,
+		OrganizationProjectModule
 	],
 	controllers: [TaskOverviewController, TaskDocumentLinkController],
 	providers: [TaskOverviewService, TypeOrmTaskDocumentLinkRepository, MikroOrmTaskDocumentLinkRepository],

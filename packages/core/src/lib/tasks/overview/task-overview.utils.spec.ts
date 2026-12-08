@@ -93,3 +93,27 @@ describe('task overview', () => {
 		expect(isSafeDocumentUrl('not a url')).toBe(false);
 	});
 });
+
+describe('task overview: private projects', () => {
+	it('leaves out the tasks of projects hidden from the caller', async () => {
+		const { TaskOverviewService } = await import('./task-overview.service');
+		const tasks = [
+			{ id: 't1', title: 'Public', projectId: 'p1', status: 'open', members: [], organizationId: 'o1' },
+			{ id: 't2', title: 'Secret', projectId: 'p2', status: 'open', members: [], organizationId: 'o1' },
+			{ id: 't3', title: 'No project', projectId: null, status: 'open', members: [], organizationId: 'o1' }
+		];
+		const repo = (rows: any[]) => ({ find: jest.fn(async () => rows), findOne: jest.fn(async () => null) });
+		const documentLinks: any = {
+			find: jest.fn(async () => []),
+			manager: {
+				getRepository: (entity: any) => (entity.name === 'Task' ? repo(tasks) : repo([]))
+			}
+		};
+		const projects: any = { hiddenProjectIds: jest.fn(async () => ['p2']) };
+		const service = new TaskOverviewService(documentLinks, projects);
+
+		const { rows } = await service.overview({ organizationId: 'o1', tenantId: 'te1' });
+
+		expect(rows.map((r) => r.title).sort()).toEqual(['No project', 'Public']);
+	});
+});
