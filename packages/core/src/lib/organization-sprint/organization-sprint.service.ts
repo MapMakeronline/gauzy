@@ -1,13 +1,17 @@
 import { EventBus } from '@nestjs/cqrs';
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import {
 	BaseEntityEnum,
 	ActorTypeEnum,
 	ID,
 	IEmployee,
 	IOrganizationSprint,
+	IOrganizationSprintCompleteInput,
+	IOrganizationSprintCompleteResult,
 	IOrganizationSprintCreateInput,
 	IOrganizationSprintUpdateInput,
+	OrganizationSprintStatusEnum,
 	RolesEnum,
 	ActionTypeEnum,
 	EntitySubscriptionTypeEnum
@@ -15,7 +19,8 @@ import {
 import { isNotEmpty } from '@gauzy/utils';
 import { TenantAwareCrudService } from './../core/crud';
 import { RequestContext } from '../core/context';
-import { OrganizationSprintEmployee } from '../core/entities/internal';
+import { OrganizationSprintEmployee, OrganizationSprintTaskHistory, Task } from '../core/entities/internal';
+import { isTaskFinished, nextSprintDates, nextSprintName, pickNextSprint } from './organization-sprint-rollover.utils';
 import { FavoriteService } from '../core/decorators';
 // import { prepareSQLQuery as p } from './../database/database.helper';
 import { CreateEntitySubscriptionEvent } from '../entity-subscription/events';
@@ -229,6 +234,121 @@ export class OrganizationSprintService extends TenantAwareCrudService<Organizati
 			// Handle errors and return an appropriate error response
 			throw new HttpException(`Failed to update organization sprint: ${error.message}`, HttpStatus.BAD_REQUEST);
 		}
+	}
+
+	/**
+	 * Completes a sprint the way Hubstaff Tasks does: the sprint is marked completed and its unfinished tasks
+	 * move on, to the project's next sprint (created from this one's length when there is none), to the
+	 * backlog, or to a sprint the caller names. Each move into a sprint is written to the sprint task history.
+	 *
+	 * @param id - The sprint to complete.
+	 * @param input - The organization and where the unfinished tasks go (`next` by default).
+	 */
+	async complete(id: ID, input: IOrganizationSprintCompleteInput): Promise<IOrganizationSprintCompleteResult> {
+		const tenantId = RequestContext.currentTenantId() || input.tenantId;
+		const userId = RequestContext.currentUserId();
+		const { organizationId, moveTo = 'next' } = input;
+
+		const sprint = await super.findOneByIdString(id, { where: { organizationId, tenantId } });
+		if (sprint.status === OrganizationSprintStatusEnum.COMPLETED) {
+			throw new BadRequestException('The sprint is already completed.');
+		}
+
+		return await this.typeOrmRepository.manager.transaction(async (manager) => {
+			const sprintRepository = manager.getRepository(OrganizationSprint);
+			const taskRepository = manager.getRepository(Task);
+
+			// The target sprint, when the tasks do not go to the backlog.
+			let toSprint: OrganizationSprint | null = null;
+			let createdNextSprint = false;
+			if (moveTo === 'next') {
+				const projectSprints = await sprintRepository.find({
+					where: { tenantId, organizationId, projectId: sprint.projectId }
+				});
+				toSprint = pickNextSprint(sprint, projectSprints);
+				if (!toSprint) {
+					const dates = nextSprintDates(sprint);
+					toSprint = await sprintRepository.save(
+						sprintRepository.create({
+							name: nextSprintName(sprint.name),
+							goal: null,
+							projectId: sprint.projectId,
+							dayStart: sprint.dayStart,
+							status: OrganizationSprintStatusEnum.UPCOMING,
+							...dates,
+							organizationId,
+							tenantId
+						})
+					);
+					createdNextSprint = true;
+				}
+			} else if (moveTo !== 'backlog') {
+				toSprint = await sprintRepository.findOne({
+					where: { id: moveTo, tenantId, organizationId, projectId: sprint.projectId }
+				});
+				if (!toSprint || toSprint.id === sprint.id) {
+					throw new BadRequestException('The tasks can only go to another sprint of the same project.');
+				}
+			}
+
+			// The sprint's unfinished tasks.
+			const tasks = await taskRepository.find({
+				where: { tenantId, organizationId, organizationSprintId: sprint.id },
+				relations: { taskStatus: true }
+			});
+			const unfinished = tasks.filter((task) => !isTaskFinished(task));
+			const movedTaskIds = unfinished.map((task) => task.id);
+
+			if (movedTaskIds.length) {
+				await taskRepository.update({ id: In(movedTaskIds), tenantId, organizationId }, {
+					organizationSprintId: toSprint ? toSprint.id : null
+				} as any);
+				// The history needs a sprint on both ends, so a move to the backlog is not written there.
+				if (toSprint) {
+					await manager.getRepository(OrganizationSprintTaskHistory).save(
+						movedTaskIds.map((taskId) => ({
+							taskId,
+							fromSprintId: sprint.id,
+							toSprintId: toSprint.id,
+							movedById: userId,
+							reason: `Sprint "${sprint.name}" completed`,
+							organizationId,
+							tenantId
+						}))
+					);
+				}
+			}
+
+			// The completed sprint leaves the active ones; the next one starts.
+			await sprintRepository.update(
+				{ id: sprint.id, tenantId, organizationId },
+				{ status: OrganizationSprintStatusEnum.COMPLETED, isActive: false }
+			);
+			if (toSprint && toSprint.status !== OrganizationSprintStatusEnum.ACTIVE) {
+				await sprintRepository.update(
+					{ id: toSprint.id, tenantId, organizationId },
+					{ status: OrganizationSprintStatusEnum.ACTIVE, isActive: true }
+				);
+			}
+
+			const completed = await sprintRepository.findOne({ where: { id: sprint.id } });
+			const target = toSprint ? await sprintRepository.findOne({ where: { id: toSprint.id } }) : null;
+
+			this._activityLogService.logActivity<OrganizationSprint>(
+				BaseEntityEnum.OrganizationSprint,
+				ActionTypeEnum.Updated,
+				ActorTypeEnum.User,
+				sprint.id,
+				sprint.name,
+				completed,
+				organizationId,
+				tenantId,
+				sprint,
+				{ status: OrganizationSprintStatusEnum.COMPLETED, movedTaskIds, toSprintId: target?.id ?? null } as any
+			);
+
+			return { sprint: completed, toSprint: target, createdNextSprint, movedTaskIds };
+		});
 	}
 
 	/**
