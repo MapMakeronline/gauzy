@@ -204,7 +204,9 @@ function defaultSpacingMs(): number {
 /** A header of an axios answer, whatever its case. */
 function headerOf(headers: Record<string, unknown> | undefined | null, name: string): string | null {
 	if (!headers) return null;
-	const value = (headers as any)[name] ?? (headers as any)[name.toLowerCase()];
+	const wanted = name.toLowerCase();
+	const key = Object.keys(headers).find((candidate) => candidate.toLowerCase() === wanted);
+	const value = key === undefined ? undefined : (headers as any)[key];
 	return value == null ? null : String(Array.isArray(value) ? value[0] : value);
 }
 

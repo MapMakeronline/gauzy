@@ -710,7 +710,9 @@ export class OrganizationProjectService extends TenantAwareCrudService<Organizat
 		// (ILike below), or the search would return every project.
 		const search = (options as { filters?: { project?: unknown } } | undefined)?.filters?.project;
 		if (options && typeof search === 'string' && search.trim()) {
-			options.where = { ...(options.where || {}), name: search.trim() };
+			// `where` is read only in the DTO's type: the options are the request's own, set here before they are read.
+			const query = options as { where?: Record<string, unknown> };
+			query.where = { ...(query.where || {}), name: search.trim() };
 		}
 
 		// Check if there is a `where` clause and handle the `tags` filter
