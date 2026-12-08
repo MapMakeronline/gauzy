@@ -331,3 +331,52 @@ describe('HubstaffService.refreshToken saves the rotated tokens (GARD)', () => {
 		expect(update).toHaveBeenCalledWith('s1', { settingsValue: 'new-access' });
 	});
 });
+
+/**
+ * [GARD] The organization map was looked up within the organization selected in the webapp: a sync started from
+ * another one created a second Gauzy organization and imported into it, and a mapped organization got Hubstaff's name
+ * and the API's default currency (USD) over its own.
+ */
+describe('HubstaffService.syncOrganizations keeps the first map and the organization as it is (GARD)', () => {
+	const setup = (maps: unknown[]) => {
+		const find = jest.fn(async () => maps);
+		const execute = jest.fn(async () => ({ id: 'created-map' }));
+		const subject = new HubstaffService(
+			{} as never,
+			{ execute } as never,
+			{} as never,
+			{} as never,
+			{ find } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		const fetch = jest.spyOn(subject, 'fetchIntegration').mockResolvedValue({ organization: { name: 'GARD', status: 'active' } });
+		return { subject, find, execute, fetch };
+	};
+	const input = { integrationId: 'integration-1', organizationId: 'selected-org', organizations: [{ sourceId: '75451' }], token: 't' };
+
+	it('answers the oldest map of the Hubstaff organization, whatever organization is selected, and changes nothing', async () => {
+		const first = { id: 'map-first', gauzyId: 'gard-main', sourceId: '75451' };
+		const { subject, find, execute, fetch } = setup([first]);
+
+		expect(await subject.syncOrganizations(input)).toEqual([first]);
+
+		const query = (find.mock.calls[0] as any[])[0];
+		expect(query.where).toEqual(expect.objectContaining({ entity: 'Organization', sourceId: '75451', integrationId: 'integration-1' }));
+		expect(query.where.organizationId).toBeUndefined();
+		expect(query.order).toEqual({ createdAt: 'ASC' });
+		expect(execute).not.toHaveBeenCalled();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('creates the organization and its map only for a Hubstaff organization never synced', async () => {
+		const { subject, execute, fetch } = setup([]);
+
+		expect(await subject.syncOrganizations(input)).toEqual([{ id: 'created-map' }]);
+		expect(fetch).toHaveBeenCalledWith('organizations/75451', 't');
+		expect(execute).toHaveBeenCalledTimes(1);
+	});
+});

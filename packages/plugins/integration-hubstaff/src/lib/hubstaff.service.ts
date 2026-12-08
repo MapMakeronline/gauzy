@@ -795,6 +795,20 @@ export class HubstaffService {
 			const tenantId = RequestContext.currentTenantId();
 			return await Promise.all(
 				organizations.map(async ({ sourceId }) => {
+					// [GARD] A Hubstaff organization synced before keeps its first map, whatever organization is selected
+					// in the webapp: the lookup used to be scoped by the selected one, so a sync started from another
+					// organization created a second Gauzy organization (and imported everything into it). Its Gauzy
+					// organization is not updated either: Hubstaff's name and the API's default currency (USD) used to
+					// overwrite the organization's own settings (its PLN).
+					const mapped = await this._integrationMapService
+						.find({
+							where: { entity: IntegrationEntity.ORGANIZATION, sourceId, integrationId, tenantId },
+							order: { createdAt: 'ASC' },
+							take: 1
+						} as never)
+						.catch(() => [] as IIntegrationMap[]);
+					if (mapped?.length) return mapped[0];
+
 					const { organization } = await this.fetchIntegration<IHubstaffProjectResponse>(
 						`organizations/${sourceId}`,
 						token
