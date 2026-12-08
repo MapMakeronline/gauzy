@@ -8613,6 +8613,16 @@
 		"REMAINING": "متبقٍ",
 		"OVER_ESTIMATE": "{{ value }} فوق التقدير",
 		"HOURS_PER_DAY": "الساعات يوميًا",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "آخر {{ count }} يومًا",
 		"NO_HOURS": "لم يُسجَّل وقت على هذه المهمة مؤخرًا",
 		"TIME_ENTRIES": "أحدث إدخالات الوقت",

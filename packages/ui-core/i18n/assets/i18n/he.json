@@ -8629,6 +8629,16 @@
 		"REMAINING": "נותר",
 		"OVER_ESTIMATE": "{{ value }} מעל ההערכה",
 		"HOURS_PER_DAY": "שעות ליום",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "{{ count }} הימים האחרונים",
 		"NO_HOURS": "לא נרשם זמן במשימה זו לאחרונה",
 		"TIME_ENTRIES": "רשומות זמן אחרונות",
