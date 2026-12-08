@@ -103,6 +103,7 @@ describe('task overview page', () => {
 		const [estimate, worked] = timeBars(r, timeScale([r]));
 		expect(estimate).toEqual(expect.objectContaining({ label: '≈ 4 h', guessedFrom: 5 }));
 		expect(worked.over).toBe(false);
+		expect(timeBars(row({ estimate: 0 }), 8 * H)[0].label).toBe('—');
 	});
 
 	it('exports CSV for Polish Excel', () => {

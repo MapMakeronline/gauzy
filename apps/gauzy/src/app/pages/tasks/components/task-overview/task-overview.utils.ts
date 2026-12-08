@@ -179,7 +179,8 @@ export function timeBars(row: ITaskOverviewRow, scale: number): ITimeBar[] {
 		return {
 			kind,
 			seconds,
-			label: guessedFrom ? `≈ ${hoursLabel(seconds)}` : hoursLabel(seconds),
+			// No estimate and nothing to guess it from: a dash, not a zero nobody meant.
+			label: guessedFrom ? `≈ ${hoursLabel(seconds)}` : kind === 'estimate' && !seconds ? '—' : hoursLabel(seconds),
 			width: seconds > 0 ? `${Math.max(Math.round(share * 100), 3)}%` : '0%',
 			inside: share >= LABEL_INSIDE_SHARE,
 			over,
