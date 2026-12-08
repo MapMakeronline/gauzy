@@ -4757,6 +4757,18 @@
 		"TASKS_LOADED": "Zadania załadowane",
 		"TASK_ADDED": "Zadanie zostało dodane",
 		"TASK_UPDATED": "Zadanie zostało zmienione",
+		"EPICS": {
+			"TITLE": "Epiki",
+			"NEW": "Nowy epik",
+			"EMPTY": "Brak epików. Epik to zadanie typu Epik; jego zadania to podzadania.",
+			"TASKS": "Ukończone {{ done }} z {{ total }} zadań",
+			"OPEN": "Otwarte: {{ count }}",
+			"ESTIMATE": "Szacunek: {{ hours }} h",
+			"DUE": "Termin {{ date }}",
+			"NO_PROJECT": "Bez projektu",
+			"OWNERS": "Właściciele",
+			"PROGRESS": "Postęp"
+		},
 		"TASK_DELETED": "Zadanie zostało usunięte",
 		"TASK_MOVED_TO_TRASH": "Zadanie przeniesiono do kosza",
 		"TASKS_PROJECT": "Projekt",

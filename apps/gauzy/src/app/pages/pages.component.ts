@@ -279,6 +279,22 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		); // The id of the section where this item should be added
+		// The epics with their progress, as Hubstaff Tasks' Epics page.
+		this._navMenuBuilderService.addNavMenuItem(
+			{
+				id: 'tasks-epics',
+				title: 'Epics',
+				icon: 'fas fa-flag',
+				link: '/pages/tasks/epics',
+				data: {
+					translationKey: 'TASKS_PAGE.EPICS.TITLE',
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+					featureKey: FeatureEnum.FEATURE_MY_TASK
+				}
+			},
+			'tasks',
+			'tasks-team'
+		);
 	}
 
 	/**
