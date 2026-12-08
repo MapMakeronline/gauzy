@@ -4837,7 +4837,18 @@
 			"BAR_WEEK": "This week",
 			"EMPTY": "No tasks match.",
 			"TOTAL": "Total: {{ count }} tasks",
-			"TRUNCATED": "Showing the first 1000 tasks; narrow the list to a project to see the rest."
+			"TRUNCATED": "Showing the first 1000 tasks; narrow the list to a project to see the rest.",
+			"PHONE": {
+				"BUTTON": "Phone notifications",
+				"TITLE": "Task notifications on your phone",
+				"STEP_APP": "Install the free ntfy app (Google Play or App Store).",
+				"STEP_LINK": "Open this link on your phone and tap Subscribe:",
+				"STEP_DONE": "Done: you will get a notification when someone finishes a task in a project you manage.",
+				"PRIVATE": "The link is yours alone: do not share it.",
+				"COPY": "Copy",
+				"COPIED": "Link copied",
+				"OFF": "Phone notifications are not set up on this server yet."
+			}
 		},
 		"TASK_MEMBERS": "Сотрудники",
 		"TASK_ASSIGNED_TO": "Назначено",
