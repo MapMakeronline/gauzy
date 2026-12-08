@@ -35,7 +35,7 @@ export function nextSprintName(name: string): string {
  * started) and lasts as many days as this one.
  */
 export function nextSprintDates(
-	sprint: Pick<IOrganizationSprint, 'startDate' | 'endDate' | 'length'>,
+	sprint: Partial<Pick<IOrganizationSprint, 'startDate' | 'endDate' | 'length'>>,
 	now: Date = new Date()
 ): { startDate: Date; endDate: Date; length: number } {
 	const length = sprint.length && sprint.length > 0 ? sprint.length : 7;
