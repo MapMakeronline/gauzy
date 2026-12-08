@@ -4866,6 +4866,18 @@
 		"ESTIMATE_HOURS": "Ore",
 		"ESTIMATE_MINUTES": "Minuti",
 		"TASKS_STATUS": "Stato",
+		"WORKFLOW": {
+			"TITLE": "Workflow buttons",
+			"ADD": "Add button",
+			"EMPTY": "No buttons yet. A button shows on a task in a status and moves it on in one click.",
+			"WHEN": "On tasks in",
+			"LABEL": "Button",
+			"LABEL_EXAMPLE": "e.g. Ready for review",
+			"MOVE_TO": "Moves to",
+			"HAND_TO": "Hands to",
+			"REPLACE": "Instead of the current people",
+			"SAVED": "Button saved"
+		},
 		"CREATE_STATUS": "Crea stato",
 		"TASK_PRIORITY": "Priorità",
 		"TASK_SIZE": "Taglia",

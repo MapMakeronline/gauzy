@@ -98,6 +98,13 @@
 						[status]="canEdit && statuses.length ? null : status"
 						[projectLink]="canViewProject && task.project ? ['/pages/organization/projects/view', task.project.id] : null"
 					></ga-task-view-header>
+					<!-- The next steps of the task's status, when set up (Hubstaff's workflow buttons). -->
+					<ga-task-workflow-buttons
+						[task]="task"
+						[organization]="organization"
+						[canEdit]="canEdit"
+						(applied)="onWorkflowApplied($event)"
+					></ga-task-workflow-buttons>
 				</div>
 			</div>
 
