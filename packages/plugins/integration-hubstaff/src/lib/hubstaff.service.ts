@@ -1,4 +1,12 @@
-import { Injectable, BadRequestException, HttpException, HttpStatus, Logger, NotFoundException } from '@nestjs/common';
+import {
+	Injectable,
+	BadRequestException,
+	HttpException,
+	HttpStatus,
+	Logger,
+	NotFoundException,
+	Optional
+} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { CommandBus } from '@nestjs/cqrs';
 import { AxiosError, AxiosResponse } from 'axios';
@@ -59,6 +67,7 @@ import {
 	IntegrationTenantUpdateOrCreateCommand,
 	OrganizationContactCreateCommand,
 	RequestContext,
+	TimeLogService,
 	DEFAULT_ENTITY_SETTINGS,
 	PROJECT_TIED_ENTITIES,
 	mergeOverlappingDateRanges
@@ -112,6 +121,30 @@ export interface IHubstaffAccessTokenResponse {
 	scope?: string;
 }
 
+/** [GARD] The time slots of one week of a Hubstaff organization, read ahead by an update. */
+interface HubstaffActivityWeek {
+	start: moment.Moment;
+	slots: IHubstaffTimeSlotActivity[];
+}
+
+/**
+ * [GARD] The projects an update reads the tasks of: those with time in the weeks read, and those the run has just
+ * created (a new project's tasks are read even before anyone works on them).
+ */
+export function projectsWorkedOn<T extends { sourceId?: unknown; createdAt?: Date | string | null }>(
+	projectsMap: T[],
+	weeks: Array<{ slots: Array<{ project_id?: unknown }> }>,
+	runStartedAt: Date
+): T[] {
+	const worked = new Set<string>();
+	for (const week of weeks) for (const slot of week.slots) worked.add(String((slot as any).project_id));
+	return (projectsMap || []).filter(
+		(project) =>
+			worked.has(String(project.sourceId)) ||
+			(!!project.createdAt && new Date(project.createdAt).getTime() >= runStartedAt.getTime())
+	);
+}
+
 /** [GARD] A Hubstaff budget as a whole number (Gauzy's budget column is an integer; Hubstaff sends decimals). */
 function wholeBudget(value: unknown): any {
 	return value == null || isNaN(Number(value)) ? value : Math.round(Number(value));
@@ -131,11 +164,84 @@ function estimateOf(task: Record<string, any>): number | null {
 const HUBSTAFF_MAX_PAGES = 1000;
 /** [GARD] Hubstaff requests in flight at once, the least time between two, and how often one is tried. */
 const HUBSTAFF_MAX_CONCURRENT = 1;
-const HUBSTAFF_MIN_SPACING_MS = 4000;
+/** The spacing while Hubstaff has told nothing of its limit (HUBSTAFF_MIN_SPACING_MS overrides it). */
+const HUBSTAFF_DEFAULT_SPACING_MS = 4000;
+/**
+ * The least spacing however much of the window is left (HUBSTAFF_FLOOR_SPACING_MS overrides it), and the most a told
+ * limit sets. 1 s is at most 3600 requests an hour: if the headers tell a per-minute window while an hourly limit also
+ * holds, going faster could earn a Cloudflare block of an hour.
+ */
+const HUBSTAFF_FLOOR_SPACING_MS = 1000;
+const HUBSTAFF_CEIL_SPACING_MS = 60_000;
+/** Requests of the window left unused, for the other callers of the same Hubstaff app. */
+const HUBSTAFF_RATE_RESERVE = 5;
 const HUBSTAFF_MAX_ATTEMPTS = 40;
 const HUBSTAFF_TIMEOUT_MS = 60_000;
+/** [GARD] How far before the last sync an update reads again: time added or edited late in Hubstaff. */
+export const HUBSTAFF_UPDATE_MARGIN_MS = 48 * 3600_000;
 /** [GARD] The gate of the Hubstaff requests and the locks of {@link HubstaffService.serial}, shared by the process. */
-const hubstaffGate = { active: 0, queue: [] as Array<() => void>, last: 0, count: 0 };
+const hubstaffGate = {
+	active: 0,
+	queue: [] as Array<() => void>,
+	last: 0,
+	count: 0,
+	/** The spacing in use: the default until Hubstaff's rate-limit headers tell how much of the window is left. */
+	spacing: null as number | null
+};
+
+/** [GARD] The least spacing a told limit may set. */
+function floorSpacingMs(): number {
+	const configured = Number(process.env['HUBSTAFF_FLOOR_SPACING_MS']);
+	return Number.isFinite(configured) && configured >= 0 ? configured : HUBSTAFF_FLOOR_SPACING_MS;
+}
+
+/** [GARD] The spacing while Hubstaff's headers tell nothing. */
+function defaultSpacingMs(): number {
+	const configured = Number(process.env['HUBSTAFF_MIN_SPACING_MS']);
+	return Number.isFinite(configured) && configured >= 0 ? configured : HUBSTAFF_DEFAULT_SPACING_MS;
+}
+
+/** A header of an axios answer, whatever its case. */
+function headerOf(headers: Record<string, unknown> | undefined | null, name: string): string | null {
+	if (!headers) return null;
+	const value = (headers as any)[name] ?? (headers as any)[name.toLowerCase()];
+	return value == null ? null : String(Array.isArray(value) ? value[0] : value);
+}
+
+/**
+ * [GARD] The spacing that spreads the requests left in Hubstaff's window (`X-Rate-Limit-Remaining`) over the time
+ * until it resets (`X-Rate-Limit-Reset`: seconds, or the moment in epoch seconds), keeping a few for other callers.
+ * Null when the answer does not carry them.
+ */
+export function spacingFromRateLimit(headers: Record<string, unknown> | undefined | null, now = Date.now()): number | null {
+	const remainingHeader = headerOf(headers, 'x-rate-limit-remaining');
+	const resetHeader = headerOf(headers, 'x-rate-limit-reset');
+	// Both are needed: a window left without its reset (or the other way) tells no pace.
+	if (!remainingHeader?.trim() || !resetHeader?.trim()) return null;
+	const remaining = Number(remainingHeader);
+	const reset = Number(resetHeader);
+	if (!Number.isFinite(remaining) || !Number.isFinite(reset)) return null;
+	const resetMs = reset > 1e9 ? reset * 1000 - now : reset * 1000;
+	const floor = floorSpacingMs();
+	if (resetMs <= 0) return floor;
+	const spacing = resetMs / Math.max(1, remaining - HUBSTAFF_RATE_RESERVE);
+	return Math.round(Math.min(HUBSTAFF_CEIL_SPACING_MS, Math.max(floor, spacing)));
+}
+
+/** [GARD] How long a 429 asks to wait (`Retry-After`: seconds or an HTTP date), in ms; null when it does not say. */
+export function retryAfterMs(value: string | null | undefined, now = Date.now()): number | null {
+	if (value == null || value === '') return null;
+	const seconds = Number(value);
+	if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+	const at = Date.parse(value);
+	return Number.isFinite(at) ? Math.max(0, at - now) : null;
+}
+
+/** [GARD] What an auto-sync does: the mode asked for, else HUBSTAFF_SYNC_MODE (`update` or `full`, the default). */
+export function hubstaffSyncMode(requested?: string | null): 'full' | 'update' {
+	const mode = requested || process.env['HUBSTAFF_SYNC_MODE'];
+	return mode === 'update' ? 'update' : 'full';
+}
 const hubstaffLocks = new Map<string, Promise<void>>();
 
 @Injectable()
@@ -152,7 +258,9 @@ export class HubstaffService {
 		private readonly _organizationService: OrganizationService,
 		private readonly _userService: UserService,
 		private readonly _integrationService: IntegrationService,
-		private readonly _integrationTenantSyncService: IntegrationTenantSyncService
+		private readonly _integrationTenantSyncService: IntegrationTenantSyncService,
+		/** [GARD] To extend an imported time log rather than add one over it (optional: absent in some tests). */
+		@Optional() private readonly _timeLogService?: TimeLogService
 	) {}
 
 	/**
@@ -221,8 +329,9 @@ export class HubstaffService {
 
 	/**
 	 * [GARD] Hubstaff (behind Cloudflare) answers 429 when Gauzy fires hundreds of requests at once. One request at a
-	 * time, at least {@link HUBSTAFF_MIN_SPACING_MS} apart (below Hubstaff's hourly limit); a 429, 502, 503 or 504 (or
-	 * a network failure) is retried with a growing wait, as a Cloudflare block can last about an hour.
+	 * time, spaced by what Hubstaff's rate-limit headers leave ({@link spacingFromRateLimit}), or 4 s apart while they
+	 * tell nothing; a 429, 502, 503 or 504 (or a network failure) is retried after the wait a 429 asks for
+	 * (Retry-After), else a growing one, as a Cloudflare block can last about an hour.
 	 */
 	private async fetchIntegrationOnce<T>(url: string, token: string): Promise<T> {
 		const gate = hubstaffGate;
@@ -235,7 +344,7 @@ export class HubstaffService {
 		try {
 			for (let attempt = 1; ; attempt++) {
 				try {
-					const wait = gate.last + HUBSTAFF_MIN_SPACING_MS - Date.now();
+					const wait = gate.last + (gate.spacing ?? defaultSpacingMs()) - Date.now();
 					if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 					gate.last = Date.now();
 					gate.count++;
@@ -248,8 +357,12 @@ export class HubstaffService {
 				} catch (error) {
 					const status = typeof error?.getStatus === 'function' ? error.getStatus() : error?.status;
 					if (![429, 502, 503, 504].includes(status) || attempt >= HUBSTAFF_MAX_ATTEMPTS) throw error;
+					// The wait Hubstaff asks for (Retry-After), else a growing one.
+					const asked = typeof error?.getResponse === 'function' ? error.getResponse()?.retryAfterMs : null;
 					const waitMs =
-						Math.min(600_000, 30_000 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 5000);
+						typeof asked === 'number'
+							? Math.min(3_600_000, asked) + Math.floor(Math.random() * 1000)
+							: Math.min(600_000, 30_000 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 5000);
 					this.logger.warn(
 						`Hubstaff ${status} for ${url.split('?')[0]} - retry ${attempt}/${HUBSTAFF_MAX_ATTEMPTS - 1} in ${Math.round(waitMs / 1000)}s`
 					);
@@ -263,6 +376,16 @@ export class HubstaffService {
 		}
 	}
 
+	/** [GARD] Spaces the next requests by what Hubstaff's answer tells of its rate limit (when it tells). */
+	private noteRateLimit(headers: Record<string, unknown> | undefined | null): void {
+		const spacing = spacingFromRateLimit(headers);
+		if (spacing === null) return;
+		if (hubstaffGate.spacing !== spacing && hubstaffGate.count % 50 === 1) {
+			this.logger.log(`Hubstaff rate limit: ${headerOf(headers, 'x-rate-limit-remaining')} left, spacing ${spacing} ms`);
+		}
+		hubstaffGate.spacing = spacing;
+	}
+
 	/** One GET of the Hubstaff API, with a timeout: a hung connection used to hold the single slot forever. */
 	private fetchIntegrationRaw<T>(url: string, token: string): Promise<T> {
 		const headers = {
@@ -272,6 +395,7 @@ export class HubstaffService {
 			this._httpService.get(url, { headers, timeout: HUBSTAFF_TIMEOUT_MS }).pipe(
 				catchError((error: AxiosError<any>) => {
 					const response: AxiosResponse<any> = error.response;
+					this.noteRateLimit(response?.headers as never);
 					// A network failure or a timeout has no answer: it is retried as a 503.
 					const status = response?.status ?? HttpStatus.SERVICE_UNAVAILABLE;
 					this.logger.warn(
@@ -281,9 +405,15 @@ export class HubstaffService {
 					);
 
 					/** Handle hubstaff http exception */
-					throw new HttpException({ message: error.message }, status);
+					throw new HttpException(
+						{ message: error.message, retryAfterMs: retryAfterMs(headerOf(response?.headers as never, 'retry-after')) },
+						status
+					);
 				}),
-				map((response: AxiosResponse<T>) => response.data)
+				map((response: AxiosResponse<T>) => {
+					this.noteRateLimit(response.headers as never);
+					return response.data;
+				})
 			)
 		);
 	}
@@ -978,6 +1108,23 @@ export class HubstaffService {
 					}
 				});
 				const syncTimeSlots = await this.syncTimeSlots(integrationId, organizationId, employee, timeSlots);
+				// [GARD] A session imported before, that has grown since (or was cut by the edge of an update's
+				// range), extends its time log: a second log over the same time would count it twice.
+				const extended = await this.extendImportedTimeLog({
+					sourceId: id,
+					employeeId: employee.gauzyId,
+					projectId,
+					taskId: record ? record.gauzyId : null,
+					startedAt,
+					stoppedAt,
+					integrationId,
+					organizationId,
+					tenantId
+				});
+				if (extended) {
+					integratedTimeLogs.push(extended);
+					continue;
+				}
 				integratedTimeLogs.push(
 					await this._commandBus.execute(
 						new IntegrationMapSyncTimeLogCommand({
@@ -1004,6 +1151,73 @@ export class HubstaffService {
 		} catch (error) {
 			throw new BadRequestException(error, `Can\'t sync ${IntegrationEntity.TIME_LOG}`);
 		}
+	}
+
+	/**
+	 * [GARD] The time log of a session is mapped by the id of its last slot, and a mapped log is never updated: a
+	 * session that grew after its import (or that an update's range cut) came back under a new id and was imported a
+	 * second time over the first. A time log imported from Hubstaff for the same person, project and task that overlaps
+	 * (or touches) the new one is extended to cover both, and the new id is mapped to it.
+	 *
+	 * @returns The map of the extended log, or null when there is none to extend (the log is created as before).
+	 */
+	private async extendImportedTimeLog(input: {
+		sourceId: unknown;
+		employeeId: ID;
+		projectId: ID;
+		taskId: ID | null;
+		startedAt: Date;
+		stoppedAt: Date;
+		integrationId: string;
+		organizationId: string;
+		tenantId: ID;
+	}): Promise<IIntegrationMap | null> {
+		const repository = this._timeLogService?.typeOrmTimeLogRepository;
+		if (!repository || !input.employeeId || !input.startedAt || !input.stoppedAt) return null;
+		const { sourceId, employeeId, projectId, taskId, integrationId, organizationId, tenantId } = input;
+		// A source id mapped already is the sync handler's (it leaves its log as it is).
+		const mapped = await this._integrationMapService
+			.findOneByWhereOptions({
+				entity: IntegrationEntity.TIME_LOG,
+				sourceId: sourceId as never,
+				integrationId,
+				organizationId,
+				tenantId
+			})
+			.catch(() => null);
+		if (mapped) return null;
+
+		const startedAt = new Date(input.startedAt);
+		const stoppedAt = new Date(input.stoppedAt);
+		const query = repository
+			.createQueryBuilder('log')
+			.where('log.tenantId = :tenantId', { tenantId })
+			.andWhere('log.organizationId = :organizationId', { organizationId })
+			.andWhere('log.employeeId = :employeeId', { employeeId })
+			.andWhere('log.projectId = :projectId', { projectId })
+			.andWhere('log.source = :source', { source: TimeLogSourceEnum.HUBSTAFF })
+			.andWhere('log.startedAt <= :stoppedAt AND log.stoppedAt >= :startedAt', { startedAt, stoppedAt })
+			.orderBy('log.startedAt', 'ASC');
+		if (taskId) query.andWhere('log.taskId = :taskId', { taskId });
+		else query.andWhere('log.taskId IS NULL');
+		const existing = await query.getOne();
+		if (!existing) return null;
+
+		const from = new Date(Math.min(new Date(existing.startedAt).getTime(), startedAt.getTime()));
+		const to = new Date(Math.max(new Date(existing.stoppedAt).getTime(), stoppedAt.getTime()));
+		if (from.getTime() !== new Date(existing.startedAt).getTime() || to.getTime() !== new Date(existing.stoppedAt).getTime()) {
+			await repository.update({ id: existing.id, tenantId } as never, { startedAt: from, stoppedAt: to } as never);
+		}
+		return await this._commandBus.execute(
+			new IntegrationMapSyncEntityCommand({
+				entity: IntegrationEntity.TIME_LOG,
+				gauzyId: existing.id,
+				sourceId: sourceId as never,
+				integrationId,
+				organizationId,
+				tenantId
+			})
+		);
 	}
 
 	/**
@@ -1513,9 +1727,55 @@ export class HubstaffService {
 	}
 
 	/**
+	 * [GARD] The weeks of a date range: Hubstaff refuses activity queries longer than 7 days (HTTP 400).
+	 */
+	private weeksOf(dateRange: IDateRangeActivityFilter): Array<{ start: moment.Moment; end: moment.Moment }> {
+		const weeks: Array<{ start: moment.Moment; end: moment.Moment }> = [];
+		const end = moment(dateRange.end);
+		let cursor = moment(dateRange.start).startOf('day');
+		while (cursor.isBefore(end)) {
+			const next = moment.min(cursor.clone().add(7, 'days'), end);
+			weeks.push({ start: cursor, end: next });
+			cursor = next;
+		}
+		return weeks;
+	}
+
+	/** [GARD] The time slots of the whole Hubstaff organization in one week (every page of them). */
+	private async _fetchActivityWeek(
+		hubstaffOrganizationId: string,
+		week: { start: moment.Moment; end: moment.Moment },
+		token: string
+	): Promise<IHubstaffTimeSlotActivity[]> {
+		const url =
+			`organizations/${hubstaffOrganizationId}/activities` +
+			`?time_slot[start]=${encodeURIComponent(week.start.toISOString())}` +
+			`&time_slot[stop]=${encodeURIComponent(week.end.toISOString())}&page_limit=500`;
+		const { activities } = (await this.fetchIntegration(url, token)) || {};
+		return (activities || []) as IHubstaffTimeSlotActivity[];
+	}
+
+	/**
+	 * [GARD] The time slots of the whole Hubstaff organization over a range, week by week: what an update reads first,
+	 * to know the projects worked on.
+	 */
+	private async _fetchActivityWeeks(
+		hubstaffOrganizationId: string,
+		dateRange: IDateRangeActivityFilter,
+		token: string
+	): Promise<HubstaffActivityWeek[]> {
+		const weeks: HubstaffActivityWeek[] = [];
+		for (const week of this.weeksOf(dateRange)) {
+			weeks.push({ start: week.start, slots: await this._fetchActivityWeek(hubstaffOrganizationId, week, token) });
+		}
+		return weeks;
+	}
+
+	/**
 	 * [GARD] Hubstaff refuses activity queries longer than 7 days (HTTP 400), and {@link _handleActivities} asked for
-	 * the whole range per project. The activity of the whole organization is read a week at a time, and time logs are
-	 * built per project, person and task, so the simultaneous work of different people is not merged.
+	 * the whole range per project. The activity of the whole organization is read a week at a time (or taken as read
+	 * already, `fetched`), and time logs are built per project, person and task, so the simultaneous work of different
+	 * people is not merged.
 	 *
 	 * @returns One entry per time log synced (the caller counts them).
 	 */
@@ -1525,22 +1785,19 @@ export class HubstaffService {
 		token: string,
 		organizationId: string,
 		dateRange: IDateRangeActivityFilter,
-		hubstaffOrganizationId: string
+		hubstaffOrganizationId: string,
+		fetched?: HubstaffActivityWeek[]
 	): Promise<boolean[]> {
 		const byHubstaffProject = new Map((projectsMap || []).map((project) => [String(project.sourceId), project.gauzyId]));
-		const end = moment(dateRange.end);
-		let cursor = moment(dateRange.start).startOf('day');
 		let total = 0;
 		let failed = 0;
-		while (cursor.isBefore(end)) {
-			const next = moment.min(cursor.clone().add(7, 'days'), end);
-			const url =
-				`organizations/${hubstaffOrganizationId}/activities` +
-				`?time_slot[start]=${encodeURIComponent(cursor.toISOString())}` +
-				`&time_slot[stop]=${encodeURIComponent(next.toISOString())}&page_limit=500`;
-			const { activities } = (await this.fetchIntegration(url, token)) || {};
+		const weeks: Array<{ start: moment.Moment; end?: moment.Moment; slots?: IHubstaffTimeSlotActivity[] }> =
+			fetched ?? this.weeksOf(dateRange);
+		for (const week of weeks) {
+			// A full sync reads each week as it imports it (one week of slots in memory at a time).
+			const activities = week.slots ?? (await this._fetchActivityWeek(hubstaffOrganizationId, week as never, token));
 			const groups = new Map<string, { gauzyProjectId: string; slots: IHubstaffTimeSlotActivity[] }>();
-			for (const slot of (activities || []) as IHubstaffTimeSlotActivity[]) {
+			for (const slot of activities) {
 				const gauzyProjectId = byHubstaffProject.get(String((slot as any).project_id));
 				// A project not imported (archived in Hubstaff) brings no time.
 				if (!gauzyProjectId) continue;
@@ -1558,13 +1815,12 @@ export class HubstaffService {
 					total += synced.length;
 				} catch (error) {
 					failed++;
-					this.logger.warn(`Time log group failed (${cursor.format('YYYY-MM-DD')}): ${error?.message}`);
+					this.logger.warn(`Time log group failed (${week.start.format('YYYY-MM-DD')}): ${error?.message}`);
 				}
 			}
 			this.logger.log(
-				`Hubstaff activities week ${cursor.format('YYYY-MM-DD')}: slots=${(activities || []).length} logs total=${total} failed groups=${failed}`
+				`Hubstaff activities week ${week.start.format('YYYY-MM-DD')}: slots=${activities.length} logs total=${total} failed groups=${failed}`
 			);
-			cursor = next;
 		}
 		return new Array(total).fill(true);
 	}
@@ -1723,25 +1979,40 @@ export class HubstaffService {
 		gauzyId,
 		sourceId,
 		token,
-		dateRange
+		dateRange,
+		mode
 	}: {
 		integrationId: string;
 		gauzyId: string;
 		sourceId: string;
 		token: string;
 		dateRange: IDateRangeActivityFilter;
+		/** [GARD] `update`: only what changed since the last sync; `full`: everything (see {@link hubstaffSyncMode}). */
+		mode?: 'full' | 'update';
 	}): Promise<Object[]> {
 		console.log(`${IntegrationEnum.HUBSTAFF} integration start for ${integrationId}`);
+		const runStartedAt = new Date();
 		/**
 		 * GET organization tenant integration entities settings
 		 */
-		const { entitySettings } = await this._integrationTenantService.findOneByIdString(integrationId, {
+		const { entitySettings, lastSyncedAt } = await this._integrationTenantService.findOneByIdString(integrationId, {
 			relations: {
 				entitySettings: {
 					tiedEntities: true
 				}
 			}
 		});
+
+		// [GARD] An update reads the time since the last sync (less a margin for time added late), and the tasks of the
+		// projects worked on in it (and of new projects). A connection never synced is synced in full.
+		const since = lastSyncedAt ? new Date(lastSyncedAt).getTime() : NaN;
+		const update = hubstaffSyncMode(mode) === 'update' && Number.isFinite(since);
+		if (update) {
+			dateRange = { start: new Date(since - HUBSTAFF_UPDATE_MARGIN_MS), end: runStartedAt } as IDateRangeActivityFilter;
+		}
+		this.logger.log(
+			`${IntegrationEnum.HUBSTAFF} ${update ? 'update' : 'full'} sync of ${sourceId}: ${moment(dateRange?.start).toISOString()} – ${moment(dateRange?.end).toISOString()}`
+		);
 
 		//entities have depended entity. eg to fetch Task we need Project id or Org id, because our Task entity is related to Project, the relation here is same, we need project id to fetch Tasks
 		const integratedMaps = await Promise.all(
@@ -1762,16 +2033,29 @@ export class HubstaffService {
 						const taskSetting: IIntegrationEntitySetting = setting.tiedEntities.find(
 							(res) => res.entity === IntegrationEntity.TASK
 						);
+						const activitySetting: IIntegrationEntitySetting = setting.tiedEntities.find(
+							(res) => res.entity === IntegrationEntity.ACTIVITY
+						);
+						// [GARD] An update reads the time first: its projects are the ones whose tasks are read.
+						const fetched =
+							update && isObject(taskSetting) && taskSetting.sync
+								? await this._fetchActivityWeeks(sourceId, dateRange, token)
+								: undefined;
 						if (isObject(taskSetting) && taskSetting.sync) {
-							tasks = await this._handleTasks(projectsMap, integrationId, token, gauzyId);
+							const projectsOfTasks = fetched
+								? projectsWorkedOn(projectsMap, fetched, runStartedAt)
+								: projectsMap;
+							if (fetched) {
+								this.logger.log(
+									`Hubstaff update: tasks of ${projectsOfTasks.length} of ${projectsMap.length} projects`
+								);
+							}
+							tasks = await this._handleTasks(projectsOfTasks, integrationId, token, gauzyId);
 						}
 
 						/**
 						 * Activity Sync
 						 */
-						const activitySetting: IIntegrationEntitySetting = setting.tiedEntities.find(
-							(res) => res.entity === IntegrationEntity.ACTIVITY
-						);
 						if (isObject(activitySetting) && activitySetting.sync) {
 							// [GARD] The time of the whole organization, a week at a time; the activity of applications
 							// and URLs is not imported.
@@ -1781,7 +2065,8 @@ export class HubstaffService {
 								token,
 								gauzyId,
 								dateRange,
-								sourceId
+								sourceId,
+								fetched
 							);
 						}
 
