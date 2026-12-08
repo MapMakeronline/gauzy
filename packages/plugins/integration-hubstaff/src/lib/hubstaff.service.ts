@@ -500,7 +500,28 @@ export class HubstaffService {
 				return setting;
 			}) as DeepPartial<IIntegrationSetting>;
 
-			await this._integrationSettingService.create(settingsDto);
+			// [GARD] `create(settingsDto)` was given the array of settings, which this ORM path inserts as ONE row
+			// with no `settingsName`: the insert failed, and the tokens Hubstaff had just rotated were lost (the old
+			// refresh token revoked, the new one never stored). Each rotated value is written to its own row instead.
+			const rotated = (settingsDto as unknown as IIntegrationSetting[]).filter(
+				(setting) =>
+					setting.settingsName === 'access_token' ||
+					(setting.settingsName === 'refresh_token' && setting.settingsValue === tokens.refresh_token)
+			);
+			try {
+				for (const setting of rotated) {
+					await this._integrationSettingService.update(setting.id as string, {
+						settingsValue: setting.settingsValue
+					} as never);
+				}
+			} catch (saveError) {
+				this.logger.error(
+					`Hubstaff gave new tokens for integration ${integrationId}, but they could not be saved: ${
+						(saveError as Error)?.message
+					}. The integration may need to be authorized again.`
+				);
+				throw saveError;
+			}
 			// The client only needs the (short-lived) access token to keep calling the API; the refresh
 			// token is a long-lived credential and stays server-side (GHSA-3rqg-gpm9-gx84 class).
 			const { access_token, token_type, expires_in, scope } = tokens ?? {};

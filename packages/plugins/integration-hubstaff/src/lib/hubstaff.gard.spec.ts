@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { HttpException } from '@nestjs/common';
 import {
 	HUBSTAFF_UPDATE_MARGIN_MS,
@@ -276,5 +277,57 @@ describe('Hubstaff token expiry reaches the webapp as a 401 (GARD)', () => {
 			.catch((e) => e);
 		expect(error).not.toBeInstanceOf(HttpException);
 		expect(error.message).toBe('Unable to fetch organizations from Hubstaff');
+	});
+});
+
+/**
+ * [GARD] The refreshed tokens were saved with `create(<array of settings>)`, which inserted one row without a name and
+ * failed: Hubstaff had rotated the tokens, and the new ones were lost.
+ */
+describe('HubstaffService.refreshToken saves the rotated tokens (GARD)', () => {
+	const stored = () => [
+		{ id: 's1', settingsName: 'access_token', settingsValue: 'old-access' },
+		{ id: 's2', settingsName: 'refresh_token', settingsValue: 'old-refresh' },
+		{ id: 's3', settingsName: 'client_id', settingsValue: 'cid' },
+		{ id: 's4', settingsName: 'client_secret', settingsValue: 'csecret' }
+	];
+	const setup = (answer: Record<string, unknown>) => {
+		const update = jest.fn(async () => undefined);
+		const create = jest.fn(async () => undefined);
+		const http = { post: jest.fn(() => of({ data: answer })) };
+		const subject = new HubstaffService(
+			http as never,
+			{} as never,
+			{} as never,
+			{ find: jest.fn(async () => stored()), update, create } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		return { subject, update, create };
+	};
+
+	it('writes the new access and refresh tokens to their own rows, and inserts nothing', async () => {
+		const { subject, update, create } = setup({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 });
+
+		const answer = await subject.refreshToken('integration-1' as never);
+
+		expect(create).not.toHaveBeenCalled();
+		expect(update).toHaveBeenCalledWith('s1', { settingsValue: 'new-access' });
+		expect(update).toHaveBeenCalledWith('s2', { settingsValue: 'new-refresh' });
+		expect(update).toHaveBeenCalledTimes(2);
+		expect(answer).toEqual({ access_token: 'new-access', token_type: undefined, expires_in: 3600, scope: undefined });
+	});
+
+	it('keeps the stored refresh token when Hubstaff sends none', async () => {
+		const { subject, update } = setup({ access_token: 'new-access' });
+
+		await subject.refreshToken('integration-1' as never);
+
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(update).toHaveBeenCalledWith('s1', { settingsValue: 'new-access' });
 	});
 });
