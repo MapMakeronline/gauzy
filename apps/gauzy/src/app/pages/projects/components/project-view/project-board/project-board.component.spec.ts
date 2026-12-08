@@ -745,7 +745,7 @@ describe('ProjectBoardComponent', () => {
 
 		expect(relations()).toEqual(['taskType']);
 		expect(component.filterOptions.types).toEqual([{ id: 'bug', name: 'Bug' }]);
-		expect(component.filterOptions.labels).toEqual([{ id: 'tag-1', name: 'Backend' }]);
+		expect(component.filterOptions.labels).toEqual([{ id: 'tag-1', name: 'Backend', color: '#000' }]);
 		expect(component.filterOptions.unassigned).toBe(true);
 	});
 
