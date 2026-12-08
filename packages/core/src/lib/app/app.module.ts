@@ -205,6 +205,7 @@ import { TaskEstimationModule } from '../tasks/estimation/task-estimation.module
 import { IssueTypeModule } from '../tasks/issue-type/issue-type.module';
 import { TaskMetadataBootstrapModule } from '../tasks/task-metadata-bootstrap';
 import { TaskLinkedIssueModule } from '../tasks/linked-issue/task-linked-issue.module';
+import { StandupModule } from '../standup/standup.module';
 import { TaskPriorityModule } from '../tasks/priorities/priority.module';
 import { TaskRelatedIssueTypeModule } from '../tasks/related-issue-type/related-issue-type.module';
 import { ScreeningTasksModule } from '../tasks/screening-tasks/screening-tasks.module';
@@ -640,6 +641,7 @@ if (environment.EVER_TEAMS_CLIENT_IP_SECRET?.trim() && !clientIpSecretOf(environ
 		IssueTypeModule,
 		TaskMetadataBootstrapModule,
 		TaskLinkedIssueModule,
+		StandupModule,
 		OrganizationTaskSettingModule,
 		TaskEstimationModule,
 		FavoriteModule,

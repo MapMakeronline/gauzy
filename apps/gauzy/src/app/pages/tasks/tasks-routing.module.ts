@@ -6,6 +6,7 @@ import { TaskComponent } from './components/task/task.component';
 import { TaskSettingsComponent } from './components/task/task-settings/task-settings.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
 import { TaskTrashPageComponent } from './components/task-trash/task-trash-page.component';
+import { StandupPageComponent } from './components/standup/standup-page.component';
 
 const routes: Routes = [
 	{
@@ -33,6 +34,19 @@ const routes: Routes = [
 				// drawer's "expand to full width" icon leads (handover §4.P).
 				path: 'view/:id',
 				component: TaskViewPageComponent,
+				canActivate: [PermissionsGuard],
+				data: {
+					permissions: {
+						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+						redirectTo: '/pages/tasks/dashboard'
+					},
+					selectors: { project: false, team: false, employee: false, date: false }
+				}
+			},
+			{
+				// Stand-ups: each person's daily update and the team's, as Hubstaff Tasks' stand-ups.
+				path: 'standups',
+				component: StandupPageComponent,
 				canActivate: [PermissionsGuard],
 				data: {
 					permissions: {
