@@ -8772,6 +8772,16 @@
 		},
 		"LAST_DAYS": "Ostatnie {{ count }} dni",
 		"RECURRENCE": {
+			"SET": "Ustaw",
+			"CHANGE": "Zmień",
+			"SUMMARY": {
+				"DAILY_ONE": "Codziennie{{ until }}",
+				"DAILY_MANY": "Co {{ count }} dni{{ until }}",
+				"WEEKLY_ONE": "Co tydzień{{ on }}{{ until }}",
+				"WEEKLY_MANY": "Co {{ count }} tyg.{{ on }}{{ until }}",
+				"MONTHLY_ONE": "Co miesiąc{{ on }}{{ until }}",
+				"MONTHLY_MANY": "Co {{ count }} mies.{{ on }}{{ until }}"
+			},
 			"TITLE": "Powtarzanie",
 			"REPEAT": "Powtarzaj",
 			"EVERY": "Co",
@@ -8780,8 +8790,6 @@
 			"ON_MONTH_DAY": "Dzień miesiąca",
 			"UNTIL": "Do",
 			"SAVED": "Zapisano powtarzanie",
-			"HINT_ON": "Po ukończeniu tego zadania powstanie kolejne z następnym terminem (dotąd utworzono: {{ count }}).",
-			"HINT_OFF": "Zadanie się nie powtarza.",
 			"FREQUENCY": {
 				"NONE": "Nigdy",
 				"DAILY": "Codziennie",

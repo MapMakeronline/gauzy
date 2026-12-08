@@ -1,15 +1,31 @@
+@if (!hidden) {
 <section class="panel project-view-panel recurrence" [nbSpinner]="loading || saving" nbSpinnerSize="small" nbSpinnerStatus="basic">
 	<header class="panel-header">
-		<h5 class="panel-title panel-title--icon">
-			<nb-icon icon="refresh-outline" aria-hidden="true"></nb-icon>
-			{{ 'TASK_VIEW.RECURRENCE.TITLE' | translate }}
-		</h5>
+		<div class="panel-heading">
+			<h5 class="panel-title panel-title--icon">
+				<nb-icon icon="refresh-outline" aria-hidden="true"></nb-icon>
+				{{ 'TASK_VIEW.RECURRENCE.TITLE' | translate }}
+			</h5>
+			@if (summary && !editing) {
+				<span class="panel-caption">{{ summary.key | translate: summary.params }}</span>
+			}
+		</div>
+		@if (canEdit && !editing) {
+			<button nbButton ghost size="tiny" (click)="edit()">
+				@if (saved) {
+					{{ 'TASK_VIEW.RECURRENCE.CHANGE' | translate }}
+				} @else {
+					<nb-icon icon="plus-outline"></nb-icon>{{ 'TASK_VIEW.RECURRENCE.SET' | translate }}
+				}
+			</button>
+		}
 	</header>
+	@if (editing) {
 	<div class="panel-body">
 		<div class="recurrence__row">
 			<label class="recurrence__field">
 				<span>{{ 'TASK_VIEW.RECURRENCE.REPEAT' | translate }}</span>
-				<select [(ngModel)]="form.frequency" [disabled]="!canEdit">
+				<select [(ngModel)]="form.frequency">
 					@for (option of frequencies; track option) {
 						<option [value]="option">{{ 'TASK_VIEW.RECURRENCE.FREQUENCY.' + (option | uppercase) | translate }}</option>
 					}
@@ -18,12 +34,12 @@
 			@if (form.frequency !== 'none') {
 				<label class="recurrence__field recurrence__field--narrow">
 					<span>{{ 'TASK_VIEW.RECURRENCE.EVERY' | translate }}</span>
-					<input type="number" min="1" max="365" [(ngModel)]="form.interval" [disabled]="!canEdit" />
+					<input type="number" min="1" max="365" [(ngModel)]="form.interval" />
 				</label>
 				@if (form.frequency === 'weekly') {
 					<label class="recurrence__field">
 						<span>{{ 'TASK_VIEW.RECURRENCE.ON_WEEKDAY' | translate }}</span>
-						<select [(ngModel)]="form.weekday" [disabled]="!canEdit">
+						<select [(ngModel)]="form.weekday">
 							<option [ngValue]="null">{{ 'TASK_VIEW.RECURRENCE.SAME_DAY' | translate }}</option>
 							@for (day of weekdays; track day) {
 								<option [ngValue]="day">{{ weekdayName(day) }}</option>
@@ -34,26 +50,21 @@
 				@if (form.frequency === 'monthly') {
 					<label class="recurrence__field recurrence__field--narrow">
 						<span>{{ 'TASK_VIEW.RECURRENCE.ON_MONTH_DAY' | translate }}</span>
-						<input type="number" min="1" max="31" [(ngModel)]="form.monthDay" [disabled]="!canEdit" />
+						<input type="number" min="1" max="31" [(ngModel)]="form.monthDay" />
 					</label>
 				}
 				<label class="recurrence__field">
 					<span>{{ 'TASK_VIEW.RECURRENCE.UNTIL' | translate }}</span>
-					<input type="date" [(ngModel)]="form.endsOn" [disabled]="!canEdit" />
+					<input type="date" [(ngModel)]="form.endsOn" />
 				</label>
 			}
-			@if (canEdit && dirty) {
-				<button nbButton size="small" status="primary" [disabled]="saving" (click)="save()">
-					{{ 'BUTTONS.SAVE' | translate }}
-				</button>
-			}
+			<span class="recurrence__spacer"></span>
+			<button nbButton ghost size="small" (click)="cancel()">{{ 'BUTTONS.CANCEL' | translate }}</button>
+			<button nbButton size="small" status="primary" [disabled]="saving || !dirty" (click)="save()">
+				{{ 'BUTTONS.SAVE' | translate }}
+			</button>
 		</div>
-		<p class="recurrence__hint">
-			@if (saved) {
-				{{ 'TASK_VIEW.RECURRENCE.HINT_ON' | translate: { count: saved.occurrences } }}
-			} @else {
-				{{ 'TASK_VIEW.RECURRENCE.HINT_OFF' | translate }}
-			}
-		</p>
 	</div>
+	}
 </section>
+}
