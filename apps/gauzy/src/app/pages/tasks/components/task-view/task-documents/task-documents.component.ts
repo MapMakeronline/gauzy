@@ -28,37 +28,44 @@ export function isWebLink(url: string): boolean {
 	standalone: true,
 	imports: [CommonModule, FormsModule, NbButtonModule, NbIconModule, NbInputModule, NbSpinnerModule, NbTooltipModule, TranslatePipe],
 	template: `
-		<section class="panel project-view-panel" [nbSpinner]="loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
-			<header class="panel-header">
-				<h5 class="panel-title panel-title--icon">
-					<nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>
-					{{ 'TASK_VIEW.DOCUMENTS.TITLE' | translate }}
-				</h5>
-			</header>
-			<div class="panel-body">
-				<ul class="docs">
-					@for (link of links; track link.id) {
-						<li>
-							<a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.name }}</a>
-							@if (canEdit) {
-								<button nbButton ghost size="tiny" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.REMOVE' | translate" [nbTooltip]="'TASK_VIEW.DOCUMENTS.REMOVE' | translate" (click)="remove(link)">
-									<nb-icon icon="close-outline"></nb-icon>
-								</button>
-							}
-						</li>
-					} @empty {
-						@if (!canEdit) {<li class="muted">{{ 'TASK_VIEW.DOCUMENTS.EMPTY' | translate }}</li>}
+		@if (!hidden) {
+			<section class="panel project-view-panel" [nbSpinner]="loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
+				<header class="panel-header">
+					<h5 class="panel-title panel-title--icon">
+						<nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>
+						{{ 'TASK_VIEW.DOCUMENTS.TITLE' | translate }}
+					</h5>
+					@if (canEdit && !adding) {
+						<button nbButton ghost size="tiny" (click)="adding = true">
+							<nb-icon icon="plus-outline"></nb-icon>{{ 'TASK_VIEW.DOCUMENTS.ADD' | translate }}
+						</button>
 					}
-				</ul>
-				@if (canEdit) {
-					<div class="docs__form">
-						<input nbInput fieldSize="small" type="url" [(ngModel)]="url" [placeholder]="'TASK_VIEW.DOCUMENTS.URL' | translate" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.URL' | translate" (keydown.enter)="add()" />
-						<input nbInput fieldSize="small" [(ngModel)]="name" [placeholder]="'TASK_VIEW.DOCUMENTS.NAME' | translate" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.NAME' | translate" (keydown.enter)="add()" />
-						<button nbButton size="small" status="primary" [disabled]="!canAdd" (click)="add()">{{ 'TASK_VIEW.DOCUMENTS.ADD' | translate }}</button>
+				</header>
+				@if (links.length || adding) {
+					<div class="panel-body">
+						<ul class="docs">
+							@for (link of links; track link.id) {
+								<li>
+									<a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.name }}</a>
+									@if (canEdit) {
+										<button nbButton ghost size="tiny" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.REMOVE' | translate" [nbTooltip]="'TASK_VIEW.DOCUMENTS.REMOVE' | translate" (click)="remove(link)">
+											<nb-icon icon="close-outline"></nb-icon>
+										</button>
+									}
+								</li>
+							}
+						</ul>
+						@if (adding) {
+							<div class="docs__form">
+								<input nbInput fieldSize="small" type="url" [(ngModel)]="url" [placeholder]="'TASK_VIEW.DOCUMENTS.URL' | translate" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.URL' | translate" (keydown.enter)="add()" (keydown.escape)="adding = false" />
+								<input nbInput fieldSize="small" [(ngModel)]="name" [placeholder]="'TASK_VIEW.DOCUMENTS.NAME' | translate" [attr.aria-label]="'TASK_VIEW.DOCUMENTS.NAME' | translate" (keydown.enter)="add()" (keydown.escape)="adding = false" />
+								<button nbButton size="small" status="primary" [disabled]="!canAdd" (click)="add()">{{ 'TASK_VIEW.DOCUMENTS.ADD' | translate }}</button>
+							</div>
+						}
 					</div>
 				}
-			</div>
-		</section>
+			</section>
+		}
 	`,
 	styleUrls: [
 		'../../../../employees/view-employee/view-employee.component.scss',
@@ -90,6 +97,13 @@ export class TaskDocumentsComponent implements OnChanges {
 	loading = false;
 	url = '';
 	name = '';
+	/** The add form shows only when asked for: a task without documents is one line. */
+	adding = false;
+
+	/** Nothing to show to someone who cannot add a document to a task that has none. */
+	get hidden(): boolean {
+		return !this.loading && !this.links.length && !this.canEdit;
+	}
 
 	get canAdd(): boolean {
 		return isWebLink(this.url);
@@ -135,6 +149,7 @@ export class TaskDocumentsComponent implements OnChanges {
 			this.links = [...this.links, link];
 			this.url = '';
 			this.name = '';
+			this.adding = false;
 		} catch (error) {
 			this._toastr.danger(error);
 		}
