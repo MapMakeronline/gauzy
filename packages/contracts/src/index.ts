@@ -217,6 +217,7 @@ export * from './lib/stock-valuation.model';
 export * from './lib/tag.model';
 export * from './lib/task-checklist.model';
 export * from './lib/task-epic.model';
+export * from './lib/task-completed-notify.model';
 export * from './lib/task-estimation.model';
 export * from './lib/task-linked-issue.model';
 export * from './lib/task-metadata.model';

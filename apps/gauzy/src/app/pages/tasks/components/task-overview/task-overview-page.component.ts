@@ -9,7 +9,15 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, firstValueFrom } from 'rxjs';
 import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 import * as moment from 'moment-timezone';
-import { ID, IOrganization, IOrganizationProject, ITaskOverview, ITaskOverviewRow, PermissionsEnum } from '@gauzy/contracts';
+import {
+	ID,
+	IOrganization,
+	IOrganizationProject,
+	IPhoneNotificationSetup,
+	ITaskOverview,
+	ITaskOverviewRow,
+	PermissionsEnum
+} from '@gauzy/contracts';
 import { API_PREFIX, toParams } from '@gauzy/ui-core/common';
 import { Store, ToastrService } from '@gauzy/ui-core/core';
 import {
@@ -89,6 +97,33 @@ export class TaskOverviewPageComponent implements OnInit {
 	private organization: IOrganization | null = null;
 	private projectId: ID | null = null;
 	private sequence = 0;
+
+	/** The signed-in person's phone channel (ntfy), once asked for. */
+	phone: IPhoneNotificationSetup | null = null;
+	phoneOpen = false;
+
+	/** Opens the phone notifications box, reading the person's own channel the first time. */
+	async togglePhone(): Promise<void> {
+		this.phoneOpen = !this.phoneOpen;
+		if (this.phoneOpen && !this.phone) {
+			try {
+				this.phone = await firstValueFrom(this._http.get<IPhoneNotificationSetup>(`${API_PREFIX}/task-notifications/phone`));
+			} catch {
+				this.phone = { enabled: false };
+			}
+		}
+		this._cdr.markForCheck();
+	}
+
+	async copyPhoneLink(): Promise<void> {
+		if (!this.phone?.subscribeUrl) return;
+		try {
+			await navigator.clipboard.writeText(this.phone.subscribeUrl);
+			this._toastr.success('TASKS_PAGE.OVERVIEW.PHONE.COPIED');
+		} catch (error) {
+			this._toastr.danger(error);
+		}
+	}
 
 	get canAdd(): boolean {
 		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_ADD);

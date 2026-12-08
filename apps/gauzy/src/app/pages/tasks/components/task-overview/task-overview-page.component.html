@@ -5,6 +5,9 @@
 			<p class="overview__lead">{{ 'TASKS_PAGE.OVERVIEW.LEAD' | translate }}</p>
 		</div>
 		<div class="overview__actions">
+			<button nbButton size="small" [attr.aria-expanded]="phoneOpen" (click)="togglePhone()">
+				<nb-icon icon="smartphone-outline"></nb-icon>{{ 'TASKS_PAGE.OVERVIEW.PHONE.BUTTON' | translate }}
+			</button>
 			<button nbButton size="small" (click)="exportCsv()" [disabled]="!view.shown.length">
 				{{ 'TASKS_PAGE.OVERVIEW.EXPORT' | translate }}
 			</button>
@@ -15,6 +18,28 @@
 			}
 		</div>
 	</header>
+
+	@if (phoneOpen) {
+		<section class="card phone" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.PHONE.BUTTON' | translate">
+			<h2 class="card__title">{{ 'TASKS_PAGE.OVERVIEW.PHONE.TITLE' | translate }}</h2>
+			@if (phone?.enabled) {
+				<ol class="phone__steps">
+					<li>{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_APP' | translate }}</li>
+					<li>
+						{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_LINK' | translate }}
+						<div class="phone__link">
+							<a [href]="phone.subscribeUrl" target="_blank" rel="noopener noreferrer">{{ phone.subscribeUrl }}</a>
+							<button nbButton ghost size="tiny" (click)="copyPhoneLink()">{{ 'TASKS_PAGE.OVERVIEW.PHONE.COPY' | translate }}</button>
+						</div>
+					</li>
+					<li>{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_DONE' | translate }}</li>
+				</ol>
+				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.PHONE.PRIVATE' | translate }}</p>
+			} @else if (phone) {
+				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.PHONE.OFF' | translate }}</p>
+			}
+		</section>
+	}
 
 	<section class="tiles" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.SUMMARY' | translate">
 		<div class="tile">

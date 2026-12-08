@@ -4815,7 +4815,18 @@
 			"BAR_WEEK": "W tym tygodniu",
 			"EMPTY": "Brak zadań pasujących do filtrów.",
 			"TOTAL": "Razem: {{ count }} zad.",
-			"TRUNCATED": "Pokazano pierwsze 1000 zadań; zawęź listę do projektu, by zobaczyć resztę."
+			"TRUNCATED": "Pokazano pierwsze 1000 zadań; zawęź listę do projektu, by zobaczyć resztę.",
+			"PHONE": {
+				"BUTTON": "Powiadomienia na telefon",
+				"TITLE": "Powiadomienia o zadaniach na telefonie",
+				"STEP_APP": "Zainstaluj darmową aplikację ntfy (Google Play lub App Store).",
+				"STEP_LINK": "Otwórz ten link na telefonie i stuknij Subskrybuj:",
+				"STEP_DONE": "Gotowe: dostaniesz powiadomienie, gdy ktoś ukończy zadanie w projekcie, którym kierujesz.",
+				"PRIVATE": "Link jest tylko Twój: nie udostępniaj go innym.",
+				"COPY": "Kopiuj",
+				"COPIED": "Skopiowano link",
+				"OFF": "Powiadomienia na telefon nie są jeszcze skonfigurowane na tym serwerze."
+			}
 		},
 		"TASK_MEMBERS": "Pracownicy",
 		"TASK_ASSIGNED_TO": "Przypisany do",

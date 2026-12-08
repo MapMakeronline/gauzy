@@ -410,3 +410,27 @@ $warning: #8a4b00;
 	padding: 0.5rem 1rem;
 	margin: 0;
 }
+
+// The phone notifications box: three steps and the person's own link.
+.phone {
+	padding: 1rem 1.125rem;
+}
+
+.phone__steps {
+	margin: 0.75rem 0 0.5rem;
+	padding-left: 1.25rem;
+	font-size: 0.875rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.phone__link {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+	overflow-wrap: anywhere;
+	font-weight: 600;
+}
