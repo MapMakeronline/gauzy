@@ -59,6 +59,7 @@ import {
 	boardFilterOptionsOf,
 	IBoardFilter,
 	IBoardFilterCard,
+	IBoardFilterOption,
 	IBoardFilterOptions,
 	isBoardFilterActive,
 	matchesBoardFilter,
@@ -89,10 +90,10 @@ interface IBoardCard extends IBoardFilterCard {
 	updatedAt?: Date | string;
 }
 
-const BOARD_RELATIONS = ['taskStatus', 'taskPriority', 'members', 'members.user'];
+const BOARD_RELATIONS = ['taskStatus', 'taskPriority', 'members', 'members.user', 'tags'];
 
-/** What only the filter reads: a card shows neither. */
-const BOARD_FILTER_RELATIONS = ['taskType', 'tags'];
+/** What only the filter reads: a card does not show it. */
+const BOARD_FILTER_RELATIONS = ['taskType'];
 
 /** One board column: a status, its colour, and its cards. */
 interface IBoardColumn {
@@ -812,6 +813,12 @@ export class ProjectBoardComponent implements OnChanges, OnDestroy {
 		this._popovers?.forEach((popover) => popover.hide());
 	}
 
+	/** The labels a card shows: three at most, the rest counted (a card stays readable). */
+	cardLabels(card: IBoardCard): { shown: IBoardFilterOption[]; more: number } {
+		const labels = card.labels || [];
+		return { shown: labels.slice(0, 3), more: Math.max(0, labels.length - 3) };
+	}
+
 	peopleNames(people: IPersonChip[]): string {
 		return (people || []).map((person) => person.name).join(', ');
 	}
@@ -1111,7 +1118,7 @@ export class ProjectBoardComponent implements OnChanges, OnDestroy {
 			soon: false,
 			people: (task.members || []).map((member) => personOf(member)).filter(Boolean),
 			type: task.taskType?.name || humanize(task.issueType) || undefined,
-			labels: (task.tags || []).map(({ id, name }) => ({ id, name })),
+			labels: (task.tags || []).map(({ id, name, color }) => ({ id, name, color })),
 			done: false,
 			estimate: Number(task.estimate) || 0,
 			isParent: !!this.parentId && task.id === this.parentId,
