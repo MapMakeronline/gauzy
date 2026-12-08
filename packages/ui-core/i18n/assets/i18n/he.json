@@ -8615,6 +8615,13 @@
 		"ADD_SUBTASK": "הוספת תת־משימה",
 		"LINKED_ISSUES": "משימות מקושרות",
 		"NO_LINKED_ISSUES": "אין משימות מקושרות",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "חוסמת את",
 			"IS_BLOCKED_BY": "חסומה על ידי",

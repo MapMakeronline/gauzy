@@ -8603,6 +8603,13 @@
 		"ADD_SUBTASK": "Unteraufgabe hinzufügen",
 		"LINKED_ISSUES": "Verknüpfte Aufgaben",
 		"NO_LINKED_ISSUES": "Keine verknüpften Aufgaben",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "Blockiert",
 			"IS_BLOCKED_BY": "Wird blockiert von",

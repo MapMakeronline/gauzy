@@ -8599,6 +8599,13 @@
 		"ADD_SUBTASK": "إضافة مهمة فرعية",
 		"LINKED_ISSUES": "المهام المرتبطة",
 		"NO_LINKED_ISSUES": "لا توجد مهام مرتبطة",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "يعيق",
 			"IS_BLOCKED_BY": "معاق بواسطة",

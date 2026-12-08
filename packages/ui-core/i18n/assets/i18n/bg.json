@@ -8650,6 +8650,13 @@
 		"ADD_SUBTASK": "Добавяне на подзадача",
 		"LINKED_ISSUES": "Свързани задачи",
 		"NO_LINKED_ISSUES": "Няма свързани задачи",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "Блокира",
 			"IS_BLOCKED_BY": "Блокирана от",

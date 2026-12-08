@@ -9928,6 +9928,13 @@
 		"ADD_SUBTASK": "添加子任务",
 		"LINKED_ISSUES": "关联任务",
 		"NO_LINKED_ISSUES": "没有关联任务",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "阻塞",
 			"IS_BLOCKED_BY": "被阻塞于",

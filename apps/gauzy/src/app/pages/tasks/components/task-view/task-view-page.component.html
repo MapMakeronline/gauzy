@@ -346,7 +346,44 @@
 								<nb-icon icon="link-2-outline" aria-hidden="true"></nb-icon>
 								{{ 'TASK_VIEW.LINKED_ISSUES' | translate }}
 							</h5>
+							@if (canEdit && !linkFormOpen) {
+								<button nbButton ghost size="tiny" (click)="linkFormOpen = true">
+									<nb-icon icon="plus-outline"></nb-icon>
+									{{ 'TASK_VIEW.DEPENDENCIES.ADD' | translate }}
+								</button>
+							}
 						</header>
+						@if (waitingOn > 0) {
+							<p class="task-link-waiting" role="status">
+								<nb-icon icon="alert-triangle-outline" aria-hidden="true"></nb-icon>
+								{{ 'TASK_VIEW.DEPENDENCIES.WAITING' | translate: { count: waitingOn } }}
+							</p>
+						}
+						@if (linkFormOpen) {
+							<div class="task-link-form">
+								<nb-select
+									size="small"
+									[(selected)]="linkRelation"
+									[attr.aria-label]="'TASK_VIEW.DEPENDENCIES.RELATION' | translate"
+								>
+									@for (option of linkRelations; track option.relation) {
+										<nb-option [value]="option.relation">{{ option.label | translate }}</nb-option>
+									}
+								</nb-select>
+								<ga-task-selector
+									class="task-link-task"
+									[projectId]="null"
+									[(ngModel)]="linkTaskId"
+									[placeholder]="'TASK_VIEW.DEPENDENCIES.PICK_TASK' | translate"
+								></ga-task-selector>
+								<button nbButton size="small" status="primary" [disabled]="!linkTaskId || linkSaving" (click)="addLink()">
+									{{ 'BUTTONS.SAVE' | translate }}
+								</button>
+								<button nbButton size="small" ghost (click)="linkFormOpen = false; linkTaskId = null">
+									{{ 'BUTTONS.CANCEL' | translate }}
+								</button>
+							</div>
+						}
 						<div class="panel-body panel-body--flush">
 							@if (links.failed) {
 								<ng-container *ngTemplateOutlet="unavailable"></ng-container>
@@ -355,10 +392,23 @@
 									<h6 class="task-link-group">{{ group.label | translate }}</h6>
 									<ul class="task-rows">
 										@for (row of group.rows; track row.id) {
-											<li>
+											<li class="task-link-row">
 												<ng-container
 													*ngTemplateOutlet="taskRow; context: { $implicit: row, id: row.taskId }"
 												></ng-container>
+												@if (canDelete) {
+													<button
+														nbButton
+														ghost
+														size="tiny"
+														class="task-link-remove"
+														[attr.aria-label]="'TASK_VIEW.DEPENDENCIES.REMOVE' | translate"
+														[nbTooltip]="'TASK_VIEW.DEPENDENCIES.REMOVE' | translate"
+														(click)="removeLink(row.id)"
+													>
+														<nb-icon icon="close-outline"></nb-icon>
+													</button>
+												}
 											</li>
 										}
 									</ul>

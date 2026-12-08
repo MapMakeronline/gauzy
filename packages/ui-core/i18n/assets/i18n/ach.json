@@ -7605,6 +7605,13 @@
 		"ADD_SUBTASK": "Add subtask",
 		"LINKED_ISSUES": "Linked issues",
 		"NO_LINKED_ISSUES": "No linked issues",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "Blocks",
 			"IS_BLOCKED_BY": "Is blocked by",
