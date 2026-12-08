@@ -90,6 +90,9 @@ export type Env = Readonly<{
 
 	DEMO: boolean;
 
+	/** Show the web timer (header clock, Start/Stop timer actions). `false` leaves time tracking to the desktop apps. */
+	WEB_TIMER: boolean;
+
 	// Default Super Admin Credentials
 	DEMO_SUPER_ADMIN_EMAIL?: string;
 	DEMO_SUPER_ADMIN_PASSWORD?: string;
@@ -264,6 +267,8 @@ export const env: Env = cleanEnv(
 		DEFAULT_COUNTRY: str({ default: 'US' }),
 
 		DEMO: bool({ default: false }),
+
+		WEB_TIMER: bool({ default: true }),
 
 		DEMO_SUPER_ADMIN_EMAIL: str({ default: 'admin@ever.co' }),
 		DEMO_SUPER_ADMIN_PASSWORD: str({ default: 'admin' }),

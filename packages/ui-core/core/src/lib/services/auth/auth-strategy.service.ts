@@ -356,7 +356,8 @@ export class AuthStrategy extends NbAuthStrategy {
 
 		//remove time tracking/timesheet filter just before logout
 		if (this.store.user && this.store.user.employee) {
-			if (this.timeTrackerService.running) {
+			// Without the web timer the running timer belongs to a desktop app: logging out of the web leaves it running.
+			if (this.timeTrackerService.webTimerEnabled && this.timeTrackerService.running) {
 				if (this.timeTrackerService.timerSynced?.isExternalSource) {
 					this.timeTrackerService.remoteToggle();
 				} else {

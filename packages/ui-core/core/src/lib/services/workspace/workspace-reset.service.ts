@@ -126,7 +126,8 @@ export class WorkspaceResetService implements OnDestroy {
 	private async _preReset(): Promise<void> {
 		// Clean up time tracking and timesheet filters
 		if (this.store.user?.employee) {
-			if (this.timeTrackerService.running) {
+			// Without the web timer the running timer belongs to a desktop app: leave it running.
+			if (this.timeTrackerService.webTimerEnabled && this.timeTrackerService.running) {
 				if (this.timeTrackerService.timerSynced.isExternalSource) {
 					this.timeTrackerService.remoteToggle();
 				} else {
