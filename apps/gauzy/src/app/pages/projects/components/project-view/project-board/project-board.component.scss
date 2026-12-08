@@ -1251,3 +1251,23 @@
   margin: 0 0.25rem;
   background-color: var(--gauzy-overlay-border-color, rgba(126, 126, 143, 0.18));
 }
+
+// Hubstaff's "+" on a list: a quiet button in the column header and a one-line field under it.
+.board-column-add {
+	margin-left: auto;
+	border: 0;
+	background: transparent;
+	color: var(--text-hint-color);
+	cursor: pointer;
+	padding: 0 0.25rem;
+	line-height: 1;
+
+	&:hover,
+	&:focus-visible {
+		color: var(--text-primary-color);
+	}
+}
+
+.board-quick-add {
+	padding: 0 0.5rem 0.5rem;
+}

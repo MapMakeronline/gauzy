@@ -7386,6 +7386,8 @@
 		},
 		"BOARD": "Board",
 		"COLUMN_EMPTY": "No tasks",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "Tasks can’t be moved to “{{ column }}” because it isn’t a status of this project.",
 		"BOARD_FILTER": {
 			"TITLE": "Board filters",

@@ -9713,6 +9713,8 @@
 		},
 		"BOARD": "Quadro",
 		"COLUMN_EMPTY": "Sem tarefas",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "As tarefas não podem ser movidas para “{{ column }}” porque não é um status deste projeto.",
 		"BOARD_FILTER": {
 			"TITLE": "Filtros do quadro",

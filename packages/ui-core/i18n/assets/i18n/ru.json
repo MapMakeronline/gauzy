@@ -8404,6 +8404,8 @@
 		},
 		"BOARD": "Доска",
 		"COLUMN_EMPTY": "Нет задач",
+		"QUICK_ADD": "Add a task",
+		"QUICK_ADD_PLACEHOLDER": "Task title, Enter to add, Esc to close",
 		"CANNOT_DROP": "Задачи нельзя переместить в «{{ column }}», так как это не статус этого проекта.",
 		"BOARD_FILTER": {
 			"TITLE": "Фильтры доски",
