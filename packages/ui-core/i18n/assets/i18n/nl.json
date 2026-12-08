@@ -8683,6 +8683,24 @@
 			"EMPTY": "No checklist yet."
 		},
 		"LAST_DAYS": "Laatste {{ count }} dagen",
+		"RECURRENCE": {
+			"TITLE": "Recurring",
+			"REPEAT": "Repeat",
+			"EVERY": "Every",
+			"ON_WEEKDAY": "On",
+			"SAME_DAY": "Same weekday",
+			"ON_MONTH_DAY": "Day of month",
+			"UNTIL": "Until",
+			"SAVED": "Recurrence saved",
+			"HINT_ON": "When this task is finished, the next one is created with the next due date ({{ count }} created so far).",
+			"HINT_OFF": "The task does not repeat.",
+			"FREQUENCY": {
+				"NONE": "Never",
+				"DAILY": "Daily",
+				"WEEKLY": "Weekly",
+				"MONTHLY": "Monthly"
+			}
+		},
 		"NO_HOURS": "De laatste tijd geen tijd geregistreerd op deze taak",
 		"TIME_ENTRIES": "Recente tijdregistraties",
 		"NO_TIME_ENTRIES": "De laatste tijd geen tijdregistraties",

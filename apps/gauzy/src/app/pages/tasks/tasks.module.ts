@@ -61,6 +61,7 @@ import { TaskComponent } from './components/task/task.component';
 import { TaskViewHeaderComponent } from './components/task-view/task-view-header.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
 import { TaskChecklistComponent } from './components/task-view/task-checklist/task-checklist.component';
+import { TaskRecurrenceComponent } from './components/task-view/task-recurrence/task-recurrence.component';
 import { TasksRoutingModule } from './tasks-routing.module';
 import { MyTaskDialogComponent } from './components/my-task-dialog/my-task-dialog.component';
 import { TeamTaskDialogComponent } from './components/team-task-dialog/team-task-dialog.component';
@@ -85,6 +86,7 @@ import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/t
 	imports: [
 		TaskViewHeaderComponent,
 		TaskChecklistComponent,
+		TaskRecurrenceComponent,
 		NbTooltipModule,
 		NbBadgeModule,
 		NbCardModule,

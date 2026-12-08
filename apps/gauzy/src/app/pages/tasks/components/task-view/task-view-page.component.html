@@ -278,6 +278,9 @@
 						</div>
 					</section>
 
+					<!-- Recurring, as Hubstaff's: finishing the task creates the next one. -->
+					<ga-task-recurrence [taskId]="task.id" [organization]="organization" [canEdit]="canEdit"></ga-task-recurrence>
+
 					<!-- Subtasks, open ones first, with the share done, and a button to add one in the task dialog. -->
 					<!-- A subtask has none of its own, so no panel: only one that already has some still lists them. -->
 					@if (!isSubtask || subtasks.length) {

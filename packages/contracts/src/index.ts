@@ -221,6 +221,7 @@ export * from './lib/task-estimation.model';
 export * from './lib/task-linked-issue.model';
 export * from './lib/task-metadata.model';
 export * from './lib/task-priority.model';
+export * from './lib/task-recurrence.model';
 export * from './lib/task-related-issue-type.model';
 export * from './lib/task-size.model';
 export * from './lib/task-status.model';

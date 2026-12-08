@@ -8691,6 +8691,24 @@
 			"EMPTY": "No checklist yet."
 		},
 		"LAST_DAYS": "{{ count }} הימים האחרונים",
+		"RECURRENCE": {
+			"TITLE": "Recurring",
+			"REPEAT": "Repeat",
+			"EVERY": "Every",
+			"ON_WEEKDAY": "On",
+			"SAME_DAY": "Same weekday",
+			"ON_MONTH_DAY": "Day of month",
+			"UNTIL": "Until",
+			"SAVED": "Recurrence saved",
+			"HINT_ON": "When this task is finished, the next one is created with the next due date ({{ count }} created so far).",
+			"HINT_OFF": "The task does not repeat.",
+			"FREQUENCY": {
+				"NONE": "Never",
+				"DAILY": "Daily",
+				"WEEKLY": "Weekly",
+				"MONTHLY": "Monthly"
+			}
+		},
 		"NO_HOURS": "לא נרשם זמן במשימה זו לאחרונה",
 		"TIME_ENTRIES": "רשומות זמן אחרונות",
 		"NO_TIME_ENTRIES": "אין רשומות זמן לאחרונה",
