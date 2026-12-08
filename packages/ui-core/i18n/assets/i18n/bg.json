@@ -4831,6 +4831,15 @@
 		"TASK_DELETED": "Задачата беше премахната",
 		"TASK_MOVED_TO_TRASH": "Задачата е преместена в кошчето",
 		"TASKS_PROJECT": "Проект",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Създадено от",
 		"OVERVIEW": {
 			"TITLE": "Task overview",
@@ -4846,10 +4855,9 @@
 			"ESTIMATED": "Estimated time",
 			"WORKED_SO_FAR": "{{ hours }} worked",
 			"LOAD": "Workload",
-			"LOAD_NOTE": "Estimated time of open tasks, capacity {{ hours }} h a week",
+			"LOAD_NOTE": "Sum of estimates of tasks due this week or overdue",
 			"TASKS_COUNT": "{{ count }} tasks",
 			"OVERDUE_COUNT": "{{ count }} overdue",
-			"OF_HOURS": "{{ hours }} of {{ capacity }} h",
 			"NO_LOAD": "No assigned open tasks.",
 			"LIST": "Task list",
 			"SEARCH": "Search tasks…",
@@ -8785,6 +8793,11 @@
 		"SUBTASKS_DONE": "{{ done }} от {{ total }} готови",
 		"NO_SUBTASKS": "Няма подзадачи",
 		"ADD_SUBTASK": "Добавяне на подзадача",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Свързани задачи",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

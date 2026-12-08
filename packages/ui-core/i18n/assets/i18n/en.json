@@ -5301,6 +5301,15 @@
 		"TASK_DELETED": "Task was removed",
 		"TASK_MOVED_TO_TRASH": "Task moved to the trash",
 		"TASKS_PROJECT": "Project",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Created By",
 		"OVERVIEW": {
 			"TITLE": "Task overview",
@@ -5316,10 +5325,9 @@
 			"ESTIMATED": "Estimated time",
 			"WORKED_SO_FAR": "{{ hours }} worked",
 			"LOAD": "Workload",
-			"LOAD_NOTE": "Estimated time of open tasks, capacity {{ hours }} h a week",
+			"LOAD_NOTE": "Sum of estimates of tasks due this week or overdue",
 			"TASKS_COUNT": "{{ count }} tasks",
 			"OVERDUE_COUNT": "{{ count }} overdue",
-			"OF_HOURS": "{{ hours }} of {{ capacity }} h",
 			"NO_LOAD": "No assigned open tasks.",
 			"LIST": "Task list",
 			"SEARCH": "Search tasks…",
@@ -10080,6 +10088,11 @@
 		"SUBTASKS_DONE": "{{ done }} of {{ total }} done",
 		"NO_SUBTASKS": "No subtasks",
 		"ADD_SUBTASK": "Add subtask",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Linked issues",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

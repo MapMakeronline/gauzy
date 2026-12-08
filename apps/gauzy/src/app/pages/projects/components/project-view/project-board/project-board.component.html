@@ -140,6 +140,17 @@
 							</span>
 							}
 							<span class="board-card-title">{{ card.title }}</span>
+							@if (card.labels.length) {
+							@let labels = cardLabels(card);
+							<span class="board-card-labels">
+								@for (label of labels.shown; track label.id) {
+								<span class="board-card-label" [style.background-color]="label.color || null">{{ label.name }}</span>
+								}
+								@if (labels.more) {
+								<span class="board-card-label board-card-label--more">+{{ labels.more }}</span>
+								}
+							</span>
+							}
 							<span class="board-card-meta">
 								@if (card.key) {
 								<span class="board-card-key">{{ card.key }}</span>

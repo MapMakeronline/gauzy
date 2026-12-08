@@ -78,8 +78,13 @@ describe('task overview page', () => {
 		expect(summary.overdue.map((r) => r.id)).toEqual(['a']);
 		expect(summary.dueThisWeek).toBe(1);
 
-		const [anna] = workload(rows);
-		expect(anna).toEqual(expect.objectContaining({ name: 'Anna Kowalska', initials: 'AK', tasks: 2, overdue: 1, estimate: 36 * H, overloaded: true }));
+		const later = row({ id: 'd', dueDate: new Date('2026-12-20T00:00:00'), estimate: 50 * H });
+		const undated = row({ id: 'e', estimate: 50 * H });
+		const tomasz = row({ id: 'f', dueDate: new Date('2026-12-08T00:00:00'), estimate: 9 * H, assignees: [{ id: 'e2', name: 'Tomasz Rutkowski' }] });
+		const [anna, tom] = workload([...rows, later, undated, tomasz], weekStart);
+		// Only this week's and overdue tasks count: 6 h + 30 h, not the later, undated or done ones.
+		expect(anna).toEqual(expect.objectContaining({ name: 'Anna Kowalska', initials: 'AK', tasks: 2, overdue: 1, estimate: 36 * H, share: 1 }));
+		expect(tom).toEqual(expect.objectContaining({ tasks: 1, estimate: 9 * H, share: 0.25 }));
 	});
 
 	it('draws the three bars on one scale, the hours on a long bar and after a short one, orange past the estimate', () => {

@@ -4772,6 +4772,15 @@
 		"TASK_DELETED": "Zadanie zostało usunięte",
 		"TASK_MOVED_TO_TRASH": "Zadanie przeniesiono do kosza",
 		"TASKS_PROJECT": "Projekt",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprinty",
+			"CURRENT": "Bieżące",
+			"NEXT": "Następne",
+			"ME": "Ja",
+			"ALL": "Wszyscy",
+			"NO_TASKS": "Brak zadań.",
+			"EMPTY": "Brak bieżących i zaplanowanych sprintów."
+		},
 		"TASKS_CREATOR": "Stworzone przez",
 		"OVERVIEW": {
 			"TITLE": "Przegląd zadań",
@@ -4787,10 +4796,9 @@
 			"ESTIMATED": "Szacowany czas",
 			"WORKED_SO_FAR": "przepracowano {{ hours }}",
 			"LOAD": "Obciążenie osób",
-			"LOAD_NOTE": "Szacowany czas otwartych zadań, pojemność {{ hours }} h tygodniowo",
+			"LOAD_NOTE": "Suma szacunków zadań na ten tydzień i zaległych",
 			"TASKS_COUNT": "zad.: {{ count }}",
 			"OVERDUE_COUNT": "po terminie: {{ count }}",
-			"OF_HOURS": "{{ hours }} z {{ capacity }} h",
 			"NO_LOAD": "Brak przypisanych otwartych zadań.",
 			"LIST": "Lista zadań",
 			"SEARCH": "Szukaj zadania…",
@@ -8741,6 +8749,11 @@
 		"SUBTASKS_DONE": "Ukończono {{ done }} z {{ total }}",
 		"NO_SUBTASKS": "Brak podzadań",
 		"ADD_SUBTASK": "Dodaj podzadanie",
+		"FOLLOW": {
+			"FOLLOW": "Obserwuj",
+			"FOLLOWING": "Obserwujesz",
+			"HINT": "Obserwujący dostają powiadomienia o zmianach w zadaniu"
+		},
 		"LINKED_ISSUES": "Powiązane zadania",
 		"DOCUMENTS": {
 			"TITLE": "Dokumenty",

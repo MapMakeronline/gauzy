@@ -28,7 +28,6 @@ import {
 	IPersonLoad,
 	ITimeBar,
 	OverviewGroupBy,
-	WEEKLY_CAPACITY_HOURS,
 	filterOptions,
 	groupRows,
 	hoursLabel,
@@ -70,7 +69,6 @@ export class TaskOverviewPageComponent implements OnInit {
 	private readonly _cdr = inject(ChangeDetectorRef);
 	private readonly _destroyRef = inject(DestroyRef);
 
-	readonly capacity = WEEKLY_CAPACITY_HOURS;
 	readonly hoursLabel = hoursLabel;
 
 	loading = false;
@@ -196,7 +194,7 @@ export class TaskOverviewPageComponent implements OnInit {
 			groups: groupRows(shown, this.groupBy || 'none', '—'),
 			summary: summarise(this.rows || [], this.weekStart || new Date()),
 			totals: summarise(shown, this.weekStart || new Date()),
-			people: workload(this.rows || []),
+			people: workload(this.rows || [], this.weekStart || new Date()),
 			options: filterOptions(this.rows || []),
 			bars: new Map(shown.map((row) => [row.id, timeBars(row, scale)] as [ID, ITimeBar[]]))
 		};

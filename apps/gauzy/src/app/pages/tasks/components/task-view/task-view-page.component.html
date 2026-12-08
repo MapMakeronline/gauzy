@@ -105,6 +105,7 @@
 						[canEdit]="canEdit"
 						(applied)="onWorkflowApplied($event)"
 					></ga-task-workflow-buttons>
+					<ga-task-follow [taskId]="task.id" [organization]="organization"></ga-task-follow>
 				</div>
 			</div>
 

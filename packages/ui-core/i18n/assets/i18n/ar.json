@@ -4771,6 +4771,15 @@
 		"TASK_DELETED": "تمت إزالة المهمة",
 		"TASK_MOVED_TO_TRASH": "نُقلت المهمة إلى المهملات",
 		"TASKS_PROJECT": "مشروع",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "تم الإنشاء بواسطة",
 		"OVERVIEW": {
 			"TITLE": "Task overview",
@@ -4786,10 +4795,9 @@
 			"ESTIMATED": "Estimated time",
 			"WORKED_SO_FAR": "{{ hours }} worked",
 			"LOAD": "Workload",
-			"LOAD_NOTE": "Estimated time of open tasks, capacity {{ hours }} h a week",
+			"LOAD_NOTE": "Sum of estimates of tasks due this week or overdue",
 			"TASKS_COUNT": "{{ count }} tasks",
 			"OVERDUE_COUNT": "{{ count }} overdue",
-			"OF_HOURS": "{{ hours }} of {{ capacity }} h",
 			"NO_LOAD": "No assigned open tasks.",
 			"LIST": "Task list",
 			"SEARCH": "Search tasks…",
@@ -8734,6 +8742,11 @@
 		"SUBTASKS_DONE": "أُنجز {{ done }} من {{ total }}",
 		"NO_SUBTASKS": "لا توجد مهام فرعية",
 		"ADD_SUBTASK": "إضافة مهمة فرعية",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "المهام المرتبطة",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

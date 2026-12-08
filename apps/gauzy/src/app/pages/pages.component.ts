@@ -279,6 +279,22 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		); // The id of the section where this item should be added
+		// The current and next sprints of every project.
+		this._navMenuBuilderService.addNavMenuItem(
+			{
+				id: 'tasks-sprints',
+				title: 'Sprints',
+				icon: 'fas fa-running',
+				link: '/pages/tasks/sprints',
+				data: {
+					translationKey: 'TASKS_PAGE.ORG_SPRINTS.TITLE',
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_SPRINT_VIEW],
+					featureKey: FeatureEnum.FEATURE_MY_TASK
+				}
+			},
+			'tasks',
+			'tasks-team'
+		);
 		// The epics with their progress, as Hubstaff Tasks' Epics page.
 		this._navMenuBuilderService.addNavMenuItem(
 			{
