@@ -41,53 +41,28 @@ $warning: #8a4b00;
 	gap: 0.5rem;
 }
 
-.tiles {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 1rem;
+.stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem 1.5rem;
+	font-size: 0.8125rem;
+	color: var(--text-hint-color);
 
-	@media (max-width: 900px) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	b {
+		font-size: 1.125rem;
+		color: var(--text-basic-color);
+		margin-right: 0.125rem;
 	}
 }
 
-.tile,
+.stat--danger b {
+	color: $danger;
+}
+
 .card {
 	background: var(--background-basic-color-1);
 	border: 1px solid var(--border-basic-color-3);
 	border-radius: 0.625rem;
-}
-
-.tile {
-	padding: 1rem 1.125rem;
-}
-
-.tile__label {
-	font-size: 0.75rem;
-	font-weight: 600;
-	color: var(--text-hint-color);
-}
-
-.tile__value {
-	font-size: 1.75rem;
-	font-weight: 700;
-	margin-top: 0.375rem;
-
-	&--danger {
-		color: $danger;
-	}
-	&--warning {
-		color: $warning;
-	}
-	&--primary {
-		color: var(--color-primary-default);
-	}
-}
-
-.tile__note {
-	font-size: 0.75rem;
-	color: var(--text-hint-color);
-	margin-top: 0.125rem;
 }
 
 .card__head {
@@ -110,14 +85,14 @@ $warning: #8a4b00;
 }
 
 .load {
-	padding: 1rem 1.125rem;
+	padding: 0.75rem 1rem;
 }
 
 .load__grid {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 0.75rem 1.75rem;
-	margin-top: 0.875rem;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.375rem 2rem;
+	margin-top: 0.5rem;
 
 	@media (max-width: 900px) {
 		grid-template-columns: minmax(0, 1fr);
@@ -125,59 +100,32 @@ $warning: #8a4b00;
 }
 
 .person {
-	display: flex;
-	flex-direction: column;
-	gap: 0.375rem;
-}
-
-.person__row {
-	display: flex;
+	display: grid;
+	grid-template-columns: 9rem minmax(0, 1fr) 3.5rem 1.75rem;
 	align-items: center;
 	gap: 0.625rem;
-}
-
-.person__avatar {
-	width: 1.875rem;
-	height: 1.875rem;
-	border-radius: 50%;
-	background: var(--color-primary-default);
-	color: #fff;
-	font-size: 0.75rem;
-	font-weight: 700;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	flex: none;
+	font-size: 0.8125rem;
 }
 
 .person__name {
-	font-weight: 600;
-	font-size: 0.875rem;
-	flex: 1;
-	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.person__count,
 .person__hours {
-	font-size: 0.75rem;
+	text-align: right;
 	color: var(--text-hint-color);
 }
 
 .person__overdue {
-	font-size: 0.6875rem;
+	font-size: 0.75rem;
 	font-weight: 700;
 	color: $danger;
-	background: #ffe8ec;
-	border-radius: 0.625rem;
-	padding: 0.125rem 0.5rem;
-	white-space: nowrap;
 }
 
 .person__track {
-	height: 0.5rem;
+	height: 0.375rem;
 	background: var(--background-basic-color-3);
 	border-radius: 0.25rem;
 	overflow: hidden;
@@ -210,6 +158,10 @@ $warning: #8a4b00;
 .filters__search {
 	flex: 1 1 14rem;
 	min-width: 10rem;
+}
+
+.filters__more {
+	display: contents;
 }
 
 .filters__field {
