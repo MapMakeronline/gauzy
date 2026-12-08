@@ -9976,6 +9976,13 @@
 		"ADD_SUBTASK": "Adicionar subtarefa",
 		"LINKED_ISSUES": "Tarefas vinculadas",
 		"NO_LINKED_ISSUES": "Sem tarefas vinculadas",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "Bloqueia",
 			"IS_BLOCKED_BY": "É bloqueada por",

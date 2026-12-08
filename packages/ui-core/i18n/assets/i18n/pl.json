@@ -8650,6 +8650,13 @@
 		"ADD_SUBTASK": "Dodaj podzadanie",
 		"LINKED_ISSUES": "Powiązane zadania",
 		"NO_LINKED_ISSUES": "Brak powiązanych zadań",
+		"DEPENDENCIES": {
+			"ADD": "Dodaj zależność",
+			"RELATION": "Relacja",
+			"PICK_TASK": "Wybierz zadanie",
+			"REMOVE": "Usuń zależność",
+			"WAITING": "Czeka na niedokończone zadania: {{ count }}"
+		},
 		"LINKS": {
 			"BLOCKS": "Blokuje",
 			"IS_BLOCKED_BY": "Jest blokowane przez",

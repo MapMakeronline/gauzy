@@ -8651,6 +8651,13 @@
 		"ADD_SUBTASK": "Aggiungi sottoattività",
 		"LINKED_ISSUES": "Attività collegate",
 		"NO_LINKED_ISSUES": "Nessuna attività collegata",
+		"DEPENDENCIES": {
+			"ADD": "Add dependency",
+			"RELATION": "Relation",
+			"PICK_TASK": "Pick a task",
+			"REMOVE": "Remove dependency",
+			"WAITING": "Waiting on {{ count }} unfinished task(s)"
+		},
 		"LINKS": {
 			"BLOCKS": "Blocca",
 			"IS_BLOCKED_BY": "È bloccata da",

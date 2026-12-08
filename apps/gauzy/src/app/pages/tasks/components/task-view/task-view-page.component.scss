@@ -625,3 +625,37 @@ a.task-project {
     transition: none;
   }
 }
+
+// Dependencies (Hubstaff's Waiting on / Blocking / Related to), added and removed in the Linked issues panel.
+.task-link-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 1rem;
+
+	.task-link-task {
+		flex: 1 1 14rem;
+		min-width: 12rem;
+	}
+}
+
+.task-link-row {
+	display: flex;
+	align-items: center;
+
+	> :first-child {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+}
+
+.task-link-waiting {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0.5rem 1rem 0;
+	color: var(--color-warning-default);
+	font-weight: 600;
+	font-size: 0.85rem;
+}

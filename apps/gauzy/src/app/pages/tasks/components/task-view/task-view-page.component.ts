@@ -18,6 +18,7 @@ import {
 	ITaskLinkedIssue,
 	ITaskStatus,
 	PermissionsEnum,
+	TaskRelatedIssuesRelationEnum,
 	TaskStatusEnum
 } from '@gauzy/contracts';
 import { API_PREFIX, toParams, toUtcOffset } from '@gauzy/ui-core/common';
@@ -258,6 +259,28 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 	 * load after the page is built.
 	 */
 	canDelete = false;
+	/**
+	 * Adding a dependency, as Hubstaff's Dependencies field: the task waits on another, blocks another, or is
+	 * related to it. The link is saved from this task's side; the panel reads it from either side.
+	 */
+	readonly linkRelations: { relation: TaskRelatedIssuesRelationEnum; label: string }[] = [
+		{ relation: TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY, label: 'TASK_VIEW.LINKS.IS_BLOCKED_BY' },
+		{ relation: TaskRelatedIssuesRelationEnum.BLOCKS, label: 'TASK_VIEW.LINKS.BLOCKS' },
+		{ relation: TaskRelatedIssuesRelationEnum.RELATES_TO, label: 'TASK_VIEW.LINKS.RELATES_TO' }
+	];
+	linkFormOpen = false;
+	linkRelation: TaskRelatedIssuesRelationEnum = TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY;
+	linkTaskId: ID | null = null;
+	linkSaving = false;
+
+	/** How many unfinished tasks this one waits on: Hubstaff will not complete a task while any is left. */
+	get waitingOn(): number {
+		const group = (this.links?.value || []).find(
+			(item) => item.relation === TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY
+		);
+		return (group?.rows || []).filter((row) => !row.done).length;
+	}
+
 	/** The task is being archived (or unarchived), or deleted: a second press does nothing. */
 	archiving = false;
 	deleting = false;
@@ -1083,6 +1106,41 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 			(status) => keys.has(normalize(status.value)) || keys.has(normalize(status.name))
 		);
 		return byName?.id ?? null;
+	}
+
+	/** Saves a dependency of this task on the picked task, then reads the links again. */
+	async addLink(): Promise<void> {
+		if (!this.task || !this.canEdit || !this.linkTaskId || this.linkSaving) return;
+		if (this.linkTaskId === this.task.id) return;
+		this.linkSaving = true;
+		try {
+			await firstValueFrom(
+				this.http.post<ITaskLinkedIssue>(`${API_PREFIX}/task-linked-issue`, {
+					...this.scope(),
+					taskFromId: this.task.id,
+					taskToId: this.linkTaskId,
+					action: this.linkRelation
+				})
+			);
+			this.linkTaskId = null;
+			this.linkFormOpen = false;
+			await this.loadLinks(this.task, this.loadSequence);
+		} catch (error) {
+			this.toastrService.danger(error);
+		} finally {
+			this.linkSaving = false;
+		}
+	}
+
+	/** Removes a dependency (the link, whichever side saved it), then reads the links again. */
+	async removeLink(linkId: ID): Promise<void> {
+		if (!this.task || !this.canDelete || !linkId) return;
+		try {
+			await firstValueFrom(this.http.delete(`${API_PREFIX}/task-linked-issue/${linkId}`));
+			await this.loadLinks(this.task, this.loadSequence);
+		} catch (error) {
+			this.toastrService.danger(error);
+		}
 	}
 
 	private scope() {
