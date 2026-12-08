@@ -1,9 +1,6 @@
 <div class="standup" [nbSpinner]="loading" nbSpinnerSize="large">
 	<header class="standup__header">
-		<div>
-			<h1 class="standup__title">{{ 'TASKS_PAGE.STANDUP.TITLE' | translate }}</h1>
-			<p class="standup__lead">{{ 'TASKS_PAGE.STANDUP.LEAD' | translate }}</p>
-		</div>
+		<h1 class="standup__title">{{ 'TASKS_PAGE.STANDUP.TITLE' | translate }}</h1>
 		<div class="day">
 			<button nbButton ghost size="small" (click)="shiftDay(-1)" [attr.aria-label]="'TASKS_PAGE.STANDUP.PREVIOUS_DAY' | translate">
 				<nb-icon icon="chevron-left-outline"></nb-icon>
