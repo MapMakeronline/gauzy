@@ -8605,6 +8605,11 @@
 		"SUBTASKS_DONE": "{{ done }} van {{ total }} klaar",
 		"NO_SUBTASKS": "Geen subtaken",
 		"ADD_SUBTASK": "Subtaak toevoegen",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Gekoppelde taken",
 		"NO_LINKED_ISSUES": "Geen gekoppelde taken",
 		"LINKS": {

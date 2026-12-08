@@ -8605,6 +8605,11 @@
 		"SUBTASKS_DONE": "{{ done }} su {{ total }} completate",
 		"NO_SUBTASKS": "Nessuna sottoattività",
 		"ADD_SUBTASK": "Aggiungi sottoattività",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Attività collegate",
 		"NO_LINKED_ISSUES": "Nessuna attività collegata",
 		"LINKS": {

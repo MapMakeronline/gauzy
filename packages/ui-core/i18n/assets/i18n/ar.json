@@ -8597,6 +8597,11 @@
 		"SUBTASKS_DONE": "أُنجز {{ done }} من {{ total }}",
 		"NO_SUBTASKS": "لا توجد مهام فرعية",
 		"ADD_SUBTASK": "إضافة مهمة فرعية",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "المهام المرتبطة",
 		"NO_LINKED_ISSUES": "لا توجد مهام مرتبطة",
 		"LINKS": {

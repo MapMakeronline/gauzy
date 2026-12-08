@@ -9943,6 +9943,11 @@
 		"SUBTASKS_DONE": "{{ done }} of {{ total }} done",
 		"NO_SUBTASKS": "No subtasks",
 		"ADD_SUBTASK": "Add subtask",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Linked issues",
 		"NO_LINKED_ISSUES": "No linked issues",
 		"LINKS": {
