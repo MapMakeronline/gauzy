@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { ITask, IOrganizationSprint, IGetSprintsOptions } from '@gauzy/contracts';
+import {
+	ID,
+	ITask,
+	IOrganizationSprint,
+	IOrganizationSprintCompleteInput,
+	IOrganizationSprintCompleteResult,
+	IGetSprintsOptions
+} from '@gauzy/contracts';
 import { tap, catchError } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
@@ -31,8 +38,31 @@ export class SprintService extends TranslationBaseComponent {
 			.pipe(catchError((error) => this.errorHandler(error)));
 	}
 
+	/**
+	 * The sprints of one project, without their tasks, newest start first (sprints without a start date last).
+	 * Errors are left to the caller: a picker shows no sprint rather than a toast.
+	 */
+	async getProjectSprints(findInput: IGetSprintsOptions & { projectId: string }): Promise<IOrganizationSprint[]> {
+		const data = JSON.stringify({ relations: [], findInput });
+		const { items = [] } = await firstValueFrom(
+			this._http.get<{ items: IOrganizationSprint[] }>(this.API_URL, { params: { data } })
+		);
+		const startOf = (sprint: IOrganizationSprint) => (sprint.startDate ? new Date(sprint.startDate).getTime() : -Infinity);
+		return [...items].sort((a, b) => startOf(b) - startOf(a) || (a.name || '').localeCompare(b.name || ''));
+	}
+
 	getById(id: string) {
 		return firstValueFrom(this._http.get<ITask>(`${this.API_URL}/${id}`));
+	}
+
+	/**
+	 * Completes a sprint and rolls its unfinished tasks over: to the next sprint (created when there is none),
+	 * to the backlog, or to a named sprint of the same project.
+	 */
+	completeSprint(id: ID, input: IOrganizationSprintCompleteInput): Promise<IOrganizationSprintCompleteResult> {
+		return firstValueFrom(
+			this._http.post<IOrganizationSprintCompleteResult>(`${this.API_URL}/${id}/complete`, input)
+		);
 	}
 
 	createSprint(sprint: IOrganizationSprint): Observable<IOrganizationSprint> {

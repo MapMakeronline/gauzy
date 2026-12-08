@@ -1,0 +1,220 @@
+<div class="overview" [nbSpinner]="loading" nbSpinnerSize="large">
+	<header class="overview__header">
+		<div>
+			<h1 class="overview__title">{{ 'TASKS_PAGE.OVERVIEW.TITLE' | translate }}</h1>
+			<p class="overview__lead">{{ 'TASKS_PAGE.OVERVIEW.LEAD' | translate }}</p>
+		</div>
+		<div class="overview__actions">
+			<button nbButton size="small" [attr.aria-expanded]="phoneOpen" (click)="togglePhone()">
+				<nb-icon icon="smartphone-outline"></nb-icon>{{ 'TASKS_PAGE.OVERVIEW.PHONE.BUTTON' | translate }}
+			</button>
+			<button nbButton size="small" (click)="exportCsv()" [disabled]="!view.shown.length">
+				{{ 'TASKS_PAGE.OVERVIEW.EXPORT' | translate }}
+			</button>
+			@if (canAdd) {
+				<a nbButton size="small" status="primary" [routerLink]="['/pages/tasks/dashboard']" [queryParams]="{ openAddDialog: true }">
+					<nb-icon icon="plus-outline"></nb-icon>{{ 'TASKS_PAGE.OVERVIEW.NEW_TASK' | translate }}
+				</a>
+			}
+		</div>
+	</header>
+
+	@if (phoneOpen) {
+		<section class="card phone" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.PHONE.BUTTON' | translate">
+			<h2 class="card__title">{{ 'TASKS_PAGE.OVERVIEW.PHONE.TITLE' | translate }}</h2>
+			@if (phone?.enabled) {
+				<ol class="phone__steps">
+					<li>{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_APP' | translate }}</li>
+					<li>
+						{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_LINK' | translate }}
+						<div class="phone__link">
+							<a [href]="phone.subscribeUrl" target="_blank" rel="noopener noreferrer">{{ phone.subscribeUrl }}</a>
+							<button nbButton ghost size="tiny" (click)="copyPhoneLink()">{{ 'TASKS_PAGE.OVERVIEW.PHONE.COPY' | translate }}</button>
+						</div>
+					</li>
+					<li>{{ 'TASKS_PAGE.OVERVIEW.PHONE.STEP_DONE' | translate }}</li>
+				</ol>
+				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.PHONE.PRIVATE' | translate }}</p>
+			} @else if (phone) {
+				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.PHONE.OFF' | translate }}</p>
+			}
+		</section>
+	}
+
+	<section class="tiles" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.SUMMARY' | translate">
+		<div class="tile">
+			<div class="tile__label">{{ 'TASKS_PAGE.OVERVIEW.OPEN' | translate }}</div>
+			<div class="tile__value">{{ view.summary.open }}</div>
+			<div class="tile__note">{{ 'TASKS_PAGE.OVERVIEW.IN_PROJECTS' | translate: { count: view.summary.projects } }}</div>
+		</div>
+		<div class="tile">
+			<div class="tile__label">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE' | translate }}</div>
+			<div class="tile__value tile__value--danger">{{ view.summary.overdue.length }}</div>
+			<div class="tile__note">{{ overdueKeys || '—' }}</div>
+		</div>
+		<div class="tile">
+			<div class="tile__label">{{ 'TASKS_PAGE.OVERVIEW.DUE_THIS_WEEK' | translate }}</div>
+			<div class="tile__value tile__value--warning">{{ view.summary.dueThisWeek }}</div>
+			<div class="tile__note">{{ 'TASKS_PAGE.OVERVIEW.UNTIL' | translate: { date: weekEndLabel } }}</div>
+		</div>
+		<div class="tile">
+			<div class="tile__label">{{ 'TASKS_PAGE.OVERVIEW.ESTIMATED' | translate }}</div>
+			<div class="tile__value tile__value--primary">{{ hoursLabel(view.summary.estimate) }}</div>
+			<div class="tile__note">{{ 'TASKS_PAGE.OVERVIEW.WORKED_SO_FAR' | translate: { hours: hoursLabel(view.summary.worked) } }}</div>
+		</div>
+	</section>
+
+	<section class="card load" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.LOAD' | translate">
+		<div class="card__head">
+			<h2 class="card__title">{{ 'TASKS_PAGE.OVERVIEW.LOAD' | translate }}</h2>
+			<span class="card__note">{{ 'TASKS_PAGE.OVERVIEW.LOAD_NOTE' | translate: { hours: capacity } }}</span>
+		</div>
+		<div class="load__grid">
+			@for (person of view.people; track person.id) {
+				<div class="person">
+					<div class="person__row">
+						<span class="person__avatar" aria-hidden="true">{{ person.initials }}</span>
+						<span class="person__name">{{ person.name }}</span>
+						<span class="person__count">{{ 'TASKS_PAGE.OVERVIEW.TASKS_COUNT' | translate: { count: person.tasks } }}</span>
+						@if (person.overdue) {
+							<span class="person__overdue">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE_COUNT' | translate: { count: person.overdue } }}</span>
+						}
+					</div>
+					<div class="person__track">
+						<div class="person__fill" [class.is-over]="person.overloaded" [style.width]="loadWidth(person)"></div>
+					</div>
+					<div class="person__hours">{{ 'TASKS_PAGE.OVERVIEW.OF_HOURS' | translate: { hours: hoursLabel(person.estimate), capacity: capacity } }}</div>
+				</div>
+			} @empty {
+				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.NO_LOAD' | translate }}</p>
+			}
+		</div>
+	</section>
+
+	<section class="card" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.LIST' | translate">
+		<div class="filters">
+			<input
+				nbInput
+				fieldSize="small"
+				type="search"
+				class="filters__search"
+				[(ngModel)]="filters.search"
+				(ngModelChange)="refresh()"
+				[placeholder]="'TASKS_PAGE.OVERVIEW.SEARCH' | translate"
+				[attr.aria-label]="'TASKS_PAGE.OVERVIEW.SEARCH' | translate"
+			/>
+			<label class="filters__field">
+				{{ 'TASKS_PAGE.OVERVIEW.PERSON' | translate }}
+				<select [(ngModel)]="filters.personId" (ngModelChange)="refresh()">
+					<option value="">{{ 'TASKS_PAGE.OVERVIEW.ALL' | translate }}</option>
+					@for (p of view.options.people; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
+				</select>
+			</label>
+			<label class="filters__field">
+				{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}
+				<select [(ngModel)]="filters.projectId" (ngModelChange)="refresh()">
+					<option value="">{{ 'TASKS_PAGE.OVERVIEW.ALL' | translate }}</option>
+					@for (p of view.options.projects; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
+				</select>
+			</label>
+			<label class="filters__field">
+				{{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}
+				<select [(ngModel)]="filters.managerId" (ngModelChange)="refresh()">
+					<option value="">{{ 'TASKS_PAGE.OVERVIEW.ALL' | translate }}</option>
+					@for (p of view.options.managers; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
+				</select>
+			</label>
+			<label class="filters__field">
+				{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}
+				<select [(ngModel)]="groupBy" (ngModelChange)="refresh()">
+					<option value="none">{{ 'TASKS_PAGE.OVERVIEW.GROUP_NONE' | translate }}</option>
+					<option value="person">{{ 'TASKS_PAGE.OVERVIEW.PERSON' | translate }}</option>
+					<option value="project">{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</option>
+					<option value="manager">{{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}</option>
+				</select>
+			</label>
+			<nb-checkbox [(checked)]="filters.overdueOnly" (checkedChange)="refresh()">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE_ONLY' | translate }}</nb-checkbox>
+			<nb-checkbox [checked]="includeDone" (checkedChange)="toggleDone($event)">{{ 'TASKS_PAGE.OVERVIEW.SHOW_DONE' | translate }}</nb-checkbox>
+		</div>
+
+		<div class="table-box">
+			<table class="table">
+				<thead>
+					<tr>
+						<th class="col-task">{{ 'TASKS_PAGE.OVERVIEW.COL_TASK' | translate }}</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_NAME' | translate }}</th>
+						<th class="col-time">
+							{{ 'TASKS_PAGE.OVERVIEW.COL_TIME' | translate }}
+							<span class="legend">
+								<span><i class="swatch swatch--estimate" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.ESTIMATE' | translate }}</span>
+								<span><i class="swatch swatch--worked" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.WORKED' | translate }}</span>
+								<span><i class="swatch swatch--week" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.THIS_WEEK' | translate }}</span>
+							</span>
+						</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_DUE' | translate }}</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_DOCUMENT' | translate }}</th>
+					</tr>
+				</thead>
+				@for (group of view.groups; track group.key) {
+					<tbody>
+						@if (group.label) {
+							<tr class="group-row"><th colspan="6">{{ group.label }} <span class="group-row__count">({{ group.rows.length }})</span></th></tr>
+						}
+						@for (row of group.rows; track trackRow($index, row)) {
+							<tr [class.is-done]="row.isDone">
+								<td class="col-task">
+									<a [routerLink]="['/pages/tasks/view', row.id]">
+										@if (row.key) {<span class="task-key">{{ row.key }}</span>}{{ row.title }}
+									</a>
+								</td>
+								<td>{{ row.project?.name || '—' }}</td>
+								<td class="nowrap">{{ names(row.assignees) || '—' }}</td>
+								<td class="col-time">
+									<div class="bars">
+										@for (bar of view.bars.get(row.id); track bar.kind) {
+											<div class="bar" [attr.aria-label]="('TASKS_PAGE.OVERVIEW.BAR_' + (bar.kind | uppercase) | translate) + ': ' + bar.label">
+												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [style.width]="bar.width">
+													@if (bar.inside) {<span class="bar__label">{{ bar.label }}</span>}
+												</div>
+												@if (!bar.inside) {<span class="bar__label bar__label--out bar__label--{{ bar.kind }}" [class.is-over]="bar.over">{{ bar.label }}</span>}
+											</div>
+										}
+									</div>
+								</td>
+								<td class="nowrap" [class.is-overdue]="row.isOverdue">{{ dueLabel(row) || '—' }}</td>
+								<td>
+									@if (row.document) {
+										<a class="doc" [href]="row.document.url" target="_blank" rel="noopener noreferrer">
+											<nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>{{ row.document.name }}
+										</a>
+									} @else {
+										<span class="muted">—</span>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				}
+				@if (!loading && !view.shown.length) {
+					<tbody><tr><td colspan="6" class="muted empty">{{ 'TASKS_PAGE.OVERVIEW.EMPTY' | translate }}</td></tr></tbody>
+				}
+				@if (view.shown.length) {
+					<tfoot>
+						<tr>
+							<td colspan="3">{{ 'TASKS_PAGE.OVERVIEW.TOTAL' | translate: { count: view.shown.length } }}</td>
+							<td colspan="3">
+								{{ 'TASKS_PAGE.OVERVIEW.ESTIMATE' | translate }} {{ hoursLabel(view.totals.estimate) }} ·
+								{{ 'TASKS_PAGE.OVERVIEW.WORKED' | translate }} {{ hoursLabel(view.totals.worked) }} ·
+								{{ 'TASKS_PAGE.OVERVIEW.THIS_WEEK' | translate }} {{ hoursLabel(view.totals.workedThisWeek) }}
+							</td>
+						</tr>
+					</tfoot>
+				}
+			</table>
+		</div>
+		@if (truncated) {
+			<p class="muted truncated">{{ 'TASKS_PAGE.OVERVIEW.TRUNCATED' | translate }}</p>
+		}
+	</section>
+</div>

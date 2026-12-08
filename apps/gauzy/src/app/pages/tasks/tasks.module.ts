@@ -37,6 +37,7 @@ import {
 	TagsColorInputModule,
 	TaskNumberFieldModule,
 	TaskPrioritySelectModule,
+	TaskSelectModule,
 	TaskSizeSelectModule,
 	TaskStatusSelectModule,
 	TasksSprintSettingsViewModule,
@@ -59,6 +60,9 @@ import { EntityCommentsComponent } from '../shared/entity-comments/entity-commen
 import { TaskComponent } from './components/task/task.component';
 import { TaskViewHeaderComponent } from './components/task-view/task-view-header.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
+import { TaskChecklistComponent } from './components/task-view/task-checklist/task-checklist.component';
+import { TaskRecurrenceComponent } from './components/task-view/task-recurrence/task-recurrence.component';
+import { TaskDocumentsComponent } from './components/task-view/task-documents/task-documents.component';
 import { TasksRoutingModule } from './tasks-routing.module';
 import { MyTaskDialogComponent } from './components/my-task-dialog/my-task-dialog.component';
 import { TeamTaskDialogComponent } from './components/team-task-dialog/team-task-dialog.component';
@@ -66,6 +70,7 @@ import { TaskSettingsComponent } from './components/task/task-settings/task-sett
 import { ProjectViewComponent } from './components/task/task-settings/project-view/project-view.component';
 import { TasksSprintViewComponent } from './components/task/tasks-layouts/tasks-sprint-view/tasks-sprint-view.component';
 import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprint-view/task/task.component';
+import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/tasks-sprint-view/complete-sprint-dialog/complete-sprint-dialog.component';
 
 @NgModule({
 	declarations: [
@@ -76,10 +81,14 @@ import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprin
 		TaskSettingsComponent,
 		ProjectViewComponent,
 		TasksSprintViewComponent,
-		SprintTaskComponent
+		SprintTaskComponent,
+		CompleteSprintDialogComponent
 	],
 	imports: [
 		TaskViewHeaderComponent,
+		TaskChecklistComponent,
+		TaskRecurrenceComponent,
+		TaskDocumentsComponent,
 		NbTooltipModule,
 		NbBadgeModule,
 		NbCardModule,
@@ -105,6 +114,7 @@ import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprin
 		TasksRoutingModule,
 		TableComponentsModule,
 		TagsColorInputModule,
+		TaskSelectModule,
 		SharedModule,
 		UserFormsModule,
 		CardGridModule,

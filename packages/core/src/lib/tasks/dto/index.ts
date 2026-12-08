@@ -10,3 +10,4 @@ export * from './task-query.dto';
 export * from './task-by-number.dto';
 export * from './task-views-extensions.dto';
 export * from './task-trash-query.dto';
+export * from './task-epics-query.dto';

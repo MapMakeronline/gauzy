@@ -279,6 +279,54 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		); // The id of the section where this item should be added
+		// The epics with their progress, as Hubstaff Tasks' Epics page.
+		this._navMenuBuilderService.addNavMenuItem(
+			{
+				id: 'tasks-epics',
+				title: 'Epics',
+				icon: 'fas fa-flag',
+				link: '/pages/tasks/epics',
+				data: {
+					translationKey: 'TASKS_PAGE.EPICS.TITLE',
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+					featureKey: FeatureEnum.FEATURE_MY_TASK
+				}
+			},
+			'tasks',
+			'tasks-team'
+		);
+		// Every task with its people, project managers, time and document, at a glance.
+		this._navMenuBuilderService.addNavMenuItem(
+			{
+				id: 'tasks-overview',
+				title: 'Task overview',
+				icon: 'fas fa-th-list',
+				link: '/pages/tasks/overview',
+				data: {
+					translationKey: 'TASKS_PAGE.OVERVIEW.TITLE',
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+					featureKey: FeatureEnum.FEATURE_MY_TASK
+				}
+			},
+			'tasks',
+			'tasks-team'
+		);
+		// Stand-ups: each person's daily update and the team's.
+		this._navMenuBuilderService.addNavMenuItem(
+			{
+				id: 'tasks-standups',
+				title: 'Stand-ups',
+				icon: 'fas fa-comments',
+				link: '/pages/tasks/standups',
+				data: {
+					translationKey: 'TASKS_PAGE.STANDUP.TITLE',
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+					featureKey: FeatureEnum.FEATURE_MY_TASK
+				}
+			},
+			'tasks',
+			'tasks-team'
+		);
 	}
 
 	/**

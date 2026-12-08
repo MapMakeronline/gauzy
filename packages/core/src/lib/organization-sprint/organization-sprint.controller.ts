@@ -16,7 +16,13 @@ import { FormerEmployeesInterceptor } from '../employee/former-employees.interce
 import { CommandBus } from '@nestjs/cqrs';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DeleteResult } from 'typeorm';
-import { ID, IOrganizationSprint, IPagination, PermissionsEnum } from '@gauzy/contracts';
+import {
+	ID,
+	IOrganizationSprint,
+	IOrganizationSprintCompleteResult,
+	IPagination,
+	PermissionsEnum
+} from '@gauzy/contracts';
 import { CrudController, BaseQueryDTO } from './../core/crud';
 import { Permissions } from './../shared/decorators';
 import { PermissionGuard, TenantPermissionGuard } from './../shared/guards';
@@ -24,7 +30,7 @@ import { OrganizationSprint } from './organization-sprint.entity';
 import { OrganizationSprintService } from './organization-sprint.service';
 import { OrganizationSprintCreateCommand, OrganizationSprintUpdateCommand } from './commands';
 import { ParseJsonPipe, UseValidationPipe, UUIDValidationPipe } from './../shared/pipes';
-import { CreateOrganizationSprintDTO, UpdateOrganizationSprintDTO } from './dto';
+import { CompleteOrganizationSprintDTO, CreateOrganizationSprintDTO, UpdateOrganizationSprintDTO } from './dto';
 
 @ApiTags('OrganizationSprint')
 @UseGuards(TenantPermissionGuard, PermissionGuard)
@@ -124,6 +130,24 @@ export class OrganizationSprintController extends CrudController<OrganizationSpr
 		@Body() entity: UpdateOrganizationSprintDTO
 	): Promise<IOrganizationSprint> {
 		return this.commandBus.execute(new OrganizationSprintUpdateCommand(id, entity));
+	}
+
+	/**
+	 * Completes a sprint and moves its unfinished tasks on: to the next sprint (created from this one's length
+	 * when there is none), to the backlog, or to a named sprint of the same project.
+	 */
+	@ApiOperation({ summary: 'Complete a sprint and roll its unfinished tasks over' })
+	@ApiResponse({ status: HttpStatus.OK, description: 'The sprint is completed and its unfinished tasks moved.' })
+	@ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Already completed, or an invalid target sprint.' })
+	@HttpCode(HttpStatus.OK)
+	@Permissions(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_SPRINT_EDIT)
+	@UseValidationPipe({ whitelist: true })
+	@Post('/:id/complete')
+	async complete(
+		@Param('id', UUIDValidationPipe) id: ID,
+		@Body() input: CompleteOrganizationSprintDTO
+	): Promise<IOrganizationSprintCompleteResult> {
+		return await this.organizationSprintService.complete(id, input);
 	}
 
 	@Permissions(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_SPRINT_DELETE)

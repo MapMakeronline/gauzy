@@ -1,0 +1,206 @@
+// Tasks → Stand-ups: my update beside everyone's, blocked ones marked in red.
+$danger: #b00020;
+
+:host {
+	display: block;
+}
+
+.standup {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+}
+
+.standup__header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.standup__title {
+	margin: 0;
+	font-size: 1.5rem;
+}
+
+.standup__lead,
+.muted {
+	margin: 0.25rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--text-hint-color);
+}
+
+.day {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.day__input {
+	font: inherit;
+	font-size: 0.875rem;
+	border: 1px solid var(--border-basic-color-3);
+	border-radius: 0.375rem;
+	padding: 0.375rem 0.5rem;
+	background: var(--background-basic-color-1);
+	color: var(--text-basic-color);
+}
+
+.day__label {
+	font-weight: 600;
+	font-size: 0.8125rem;
+	margin: 0 0.25rem;
+}
+
+.standup__body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	align-items: flex-start;
+}
+
+.card {
+	background: var(--background-basic-color-1);
+	border: 1px solid var(--border-basic-color-3);
+	border-radius: 0.625rem;
+	padding: 1rem 1.125rem;
+}
+
+.mine {
+	flex: 1 1 22rem;
+	max-width: 36rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.team {
+	flex: 999 1 26rem;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.card__head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.card__title {
+	margin: 0;
+	font-size: 1rem;
+}
+
+.answer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+	margin: 0;
+}
+
+.answer__question {
+	font-weight: 600;
+	font-size: 0.875rem;
+}
+
+.required {
+	color: $danger;
+	margin-left: 0.125rem;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.questions-edit {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.question-edit {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+
+	input {
+		flex: 1 1 14rem;
+	}
+}
+
+.update {
+	padding: 0.875rem 1rem;
+
+	&.is-blocked {
+		border-color: $danger;
+		box-shadow: inset 4px 0 0 $danger;
+	}
+}
+
+.update__head {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.avatar {
+	width: 1.875rem;
+	height: 1.875rem;
+	border-radius: 50%;
+	background: var(--color-primary-default);
+	color: #fff;
+	font-size: 0.75rem;
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.update__name {
+	font-weight: 600;
+	flex: 1;
+}
+
+.badge {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	color: $danger;
+	background: #ffe8ec;
+	border-radius: 0.625rem;
+	padding: 0.125rem 0.5rem;
+}
+
+.update__answers {
+	margin: 0.625rem 0 0;
+
+	dt {
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--text-hint-color);
+		margin-top: 0.5rem;
+	}
+
+	dd {
+		margin: 0.125rem 0 0;
+		font-size: 0.875rem;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+
+		&.is-blocker {
+			color: $danger;
+			font-weight: 600;
+		}
+	}
+}
