@@ -66,6 +66,7 @@ import { TaskSettingsComponent } from './components/task/task-settings/task-sett
 import { ProjectViewComponent } from './components/task/task-settings/project-view/project-view.component';
 import { TasksSprintViewComponent } from './components/task/tasks-layouts/tasks-sprint-view/tasks-sprint-view.component';
 import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprint-view/task/task.component';
+import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/tasks-sprint-view/complete-sprint-dialog/complete-sprint-dialog.component';
 
 @NgModule({
 	declarations: [
@@ -76,7 +77,8 @@ import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprin
 		TaskSettingsComponent,
 		ProjectViewComponent,
 		TasksSprintViewComponent,
-		SprintTaskComponent
+		SprintTaskComponent,
+		CompleteSprintDialogComponent
 	],
 	imports: [
 		TaskViewHeaderComponent,

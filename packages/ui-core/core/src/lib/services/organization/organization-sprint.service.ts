@@ -1,7 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { ITask, IOrganizationSprint, IGetSprintsOptions } from '@gauzy/contracts';
+import {
+	ID,
+	ITask,
+	IOrganizationSprint,
+	IOrganizationSprintCompleteInput,
+	IOrganizationSprintCompleteResult,
+	IGetSprintsOptions
+} from '@gauzy/contracts';
 import { tap, catchError } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
@@ -46,6 +53,16 @@ export class SprintService extends TranslationBaseComponent {
 
 	getById(id: string) {
 		return firstValueFrom(this._http.get<ITask>(`${this.API_URL}/${id}`));
+	}
+
+	/**
+	 * Completes a sprint and rolls its unfinished tasks over: to the next sprint (created when there is none),
+	 * to the backlog, or to a named sprint of the same project.
+	 */
+	completeSprint(id: ID, input: IOrganizationSprintCompleteInput): Promise<IOrganizationSprintCompleteResult> {
+		return firstValueFrom(
+			this._http.post<IOrganizationSprintCompleteResult>(`${this.API_URL}/${id}/complete`, input)
+		);
 	}
 
 	createSprint(sprint: IOrganizationSprint): Observable<IOrganizationSprint> {

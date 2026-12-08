@@ -60,6 +60,29 @@ export enum OrganizationSprintStatusEnum {
 
 export interface IOrganizationSprintUpdateInput extends IOrganizationSprintCreateInput {}
 
+/**
+ * Where the unfinished tasks of a sprint go when it is completed, as in Hubstaff Tasks:
+ * - `next`: the project's next sprint, created from this one's length when there is none;
+ * - `backlog`: out of any sprint;
+ * - a sprint id: that sprint of the same project.
+ */
+export type OrganizationSprintRollOverTarget = 'next' | 'backlog' | ID;
+
+export interface IOrganizationSprintCompleteInput extends IBasePerTenantAndOrganizationEntityModel {
+	moveTo?: OrganizationSprintRollOverTarget;
+}
+
+export interface IOrganizationSprintCompleteResult {
+	/** The completed sprint. */
+	sprint: IOrganizationSprint;
+	/** The sprint the unfinished tasks went to, or `null` for the backlog. */
+	toSprint: IOrganizationSprint | null;
+	/** Whether `toSprint` was created for this. */
+	createdNextSprint: boolean;
+	/** The unfinished tasks that were moved. */
+	movedTaskIds: ID[];
+}
+
 export interface IOrganizationSprintEmployee
 	extends IBasePerTenantAndOrganizationEntityModel,
 		IEmployeeEntityInput,

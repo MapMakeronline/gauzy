@@ -4609,6 +4609,25 @@
 		"TASK_VIEW_MODE": "crwdns9644:0crwdne9644:0",
 		"PROJECT": "crwdns9646:0crwdne9646:0",
 		"COMPLETE_SPRINT": "crwdns9648:0crwdne9648:0",
+		"SHOW_COMPLETED_SPRINTS": "Show completed sprints ({{ count }})",
+		"HIDE_COMPLETED_SPRINTS": "Hide completed sprints",
+		"SPRINT_TASKS": "Tasks: {{ count }}",
+		"SPRINT_ESTIMATE": "Estimate: {{ hours }} h",
+		"SPRINT_FILTER": {
+			"WHOSE": "Whose tasks",
+			"ME": "Me",
+			"ALL": "All",
+			"OTHERS": "Members",
+			"SEARCH": "Search tasks"
+		},
+		"COMPLETE_SPRINT_DIALOG": {
+			"TITLE": "Complete {{ name }}",
+			"SUMMARY": "{{ done }} finished, {{ open }} unfinished.",
+			"MOVE_TO_NEXT": "Move unfinished tasks to the next sprint",
+			"MOVE_TO_BACKLOG": "Move unfinished tasks to the backlog",
+			"DONE_MOVED": "Sprint completed: {{ count }} unfinished tasks moved to {{ name }}.",
+			"DONE_BACKLOG": "Sprint completed: {{ count }} unfinished tasks moved to the backlog."
+		},
 		"DATE_START": "crwdns9650:0crwdne9650:0",
 		"DATE_END": "crwdns9652:0crwdne9652:0",
 		"BACKLOG": "crwdns9654:0crwdne9654:0",

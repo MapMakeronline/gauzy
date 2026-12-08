@@ -5319,6 +5319,25 @@
 		"TASK_VIEW_MODE": "任务视图模式",
 		"PROJECT": "项目",
 		"COMPLETE_SPRINT": "完成Sprint",
+		"SHOW_COMPLETED_SPRINTS": "Show completed sprints ({{ count }})",
+		"HIDE_COMPLETED_SPRINTS": "Hide completed sprints",
+		"SPRINT_TASKS": "Tasks: {{ count }}",
+		"SPRINT_ESTIMATE": "Estimate: {{ hours }} h",
+		"SPRINT_FILTER": {
+			"WHOSE": "Whose tasks",
+			"ME": "Me",
+			"ALL": "All",
+			"OTHERS": "Members",
+			"SEARCH": "Search tasks"
+		},
+		"COMPLETE_SPRINT_DIALOG": {
+			"TITLE": "Complete {{ name }}",
+			"SUMMARY": "{{ done }} finished, {{ open }} unfinished.",
+			"MOVE_TO_NEXT": "Move unfinished tasks to the next sprint",
+			"MOVE_TO_BACKLOG": "Move unfinished tasks to the backlog",
+			"DONE_MOVED": "Sprint completed: {{ count }} unfinished tasks moved to {{ name }}.",
+			"DONE_BACKLOG": "Sprint completed: {{ count }} unfinished tasks moved to the backlog."
+		},
 		"DATE_START": "日期开始",
 		"DATE_END": "日期结束",
 		"BACKLOG": "积压任务",

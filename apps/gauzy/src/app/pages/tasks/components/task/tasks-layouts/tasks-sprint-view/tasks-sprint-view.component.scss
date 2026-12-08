@@ -85,3 +85,33 @@ nb-accordion-item-header.backlog-header {
 nb-accordion {
   box-shadow: none;
 }
+// A completed sprint, shown only on request, reads as history.
+.sprint--completed {
+	opacity: 0.65;
+}
+
+.sprints__toolbar {
+	gap: 0.5rem;
+
+	.whose {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.search {
+		max-width: 16rem;
+	}
+}
+
+.sprints__toolbar {
+	gap: 0.5rem;
+
+	.whose {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.search {
+		max-width: 16rem;
+	}
+}

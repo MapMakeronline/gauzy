@@ -4787,6 +4787,25 @@
 		"TASK_VIEW_MODE": "Tryb widoku zadania",
 		"PROJECT": "Projekt",
 		"COMPLETE_SPRINT": "Zakończ Sprint",
+		"SHOW_COMPLETED_SPRINTS": "Pokaż zakończone sprinty ({{ count }})",
+		"HIDE_COMPLETED_SPRINTS": "Ukryj zakończone sprinty",
+		"SPRINT_TASKS": "Zadania: {{ count }}",
+		"SPRINT_ESTIMATE": "Szacunek: {{ hours }} h",
+		"SPRINT_FILTER": {
+			"WHOSE": "Czyje zadania",
+			"ME": "Ja",
+			"ALL": "Wszyscy",
+			"OTHERS": "Pozostali",
+			"SEARCH": "Szukaj zadań"
+		},
+		"COMPLETE_SPRINT_DIALOG": {
+			"TITLE": "Zakończ {{ name }}",
+			"SUMMARY": "Ukończone: {{ done }}, nieukończone: {{ open }}.",
+			"MOVE_TO_NEXT": "Przenieś nieukończone zadania do następnego sprintu",
+			"MOVE_TO_BACKLOG": "Przenieś nieukończone zadania do backlogu",
+			"DONE_MOVED": "Sprint zakończony: {{ count }} nieukończonych zadań przeniesiono do {{ name }}.",
+			"DONE_BACKLOG": "Sprint zakończony: {{ count }} nieukończonych zadań przeniesiono do backlogu."
+		},
 		"DATE_START": "Data rozpoczęcia",
 		"DATE_END": "Data zakończenia",
 		"BACKLOG": "Zaległości",
