@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { EmployeeNotificationModule } from '../../employee-notification/employee-notification.module';
+import { RolePermissionModule } from '../../role-permission/role-permission.module';
 import { TaskCompletionNotice } from './task-completion-notice.entity';
 import { TaskCompletedNotifyController } from './task-completed-notify.controller';
 import { TaskCompletedNotifyListener } from './task-completed-notify.listener';
@@ -17,7 +18,9 @@ import { MikroOrmTaskCompletionNoticeRepository } from './repository/mikro-orm-t
 	imports: [
 		TypeOrmModule.forFeature([TaskCompletionNotice]),
 		MikroOrmModule.forFeature([TaskCompletionNotice]),
-		EmployeeNotificationModule
+		EmployeeNotificationModule,
+		// The controller's guards read the caller's role permissions.
+		RolePermissionModule
 	],
 	controllers: [TaskCompletedNotifyController],
 	providers: [
