@@ -112,6 +112,32 @@ export interface IHubstaffAccessTokenResponse {
 	scope?: string;
 }
 
+/** [GARD] A Hubstaff budget as a whole number (Gauzy's budget column is an integer; Hubstaff sends decimals). */
+function wholeBudget(value: unknown): any {
+	return value == null || isNaN(Number(value)) ? value : Math.round(Number(value));
+}
+
+/** [GARD] The time estimate of a Hubstaff task in seconds, under any of the names Hubstaff gives it (null for none). */
+function estimateOf(task: Record<string, any>): number | null {
+	for (const key of ['estimate', 'estimated_time', 'time_estimate', 'estimate_seconds', 'estimated_seconds']) {
+		const value = task[key];
+		if (typeof value === 'number' && value > 0) return Math.round(value);
+		if (value && typeof value === 'object' && typeof value.seconds === 'number') return Math.round(value.seconds);
+	}
+	return null;
+}
+
+/** [GARD] The most pages one read of a Hubstaff list follows. */
+const HUBSTAFF_MAX_PAGES = 1000;
+/** [GARD] Hubstaff requests in flight at once, the least time between two, and how often one is tried. */
+const HUBSTAFF_MAX_CONCURRENT = 1;
+const HUBSTAFF_MIN_SPACING_MS = 4000;
+const HUBSTAFF_MAX_ATTEMPTS = 40;
+const HUBSTAFF_TIMEOUT_MS = 60_000;
+/** [GARD] The gate of the Hubstaff requests and the locks of {@link HubstaffService.serial}, shared by the process. */
+const hubstaffGate = { active: 0, queue: [] as Array<() => void>, last: 0, count: 0 };
+const hubstaffLocks = new Map<string, Promise<void>>();
+
 @Injectable()
 export class HubstaffService {
 	private readonly logger = new Logger(HubstaffService.name);
@@ -132,22 +158,127 @@ export class HubstaffService {
 	/**
 	 * Fetch data from an external integration API using HTTP GET request.
 	 *
+	 * [GARD] Hubstaff API v2 is cursor-paginated (100 records a page by default), and most callers here read only the
+	 * first page: an organization with more than 100 projects, clients or tasks lost the rest. When the caller does not
+	 * page by itself (no `page_start_id` in the URL), `pagination.next_page_start_id` is followed and every array field
+	 * of the answers is concatenated.
+	 *
 	 * @param {string} url - The URL to fetch data from.
 	 * @param {string} token - Bearer token for authorization.
 	 * @returns {Promise<any>} - A promise resolving to the fetched data.
 	 */
 	async fetchIntegration<T = any>(url: string, token: string): Promise<any> {
+		if (/[?&]page_start_id=/.test(url)) {
+			return await this.fetchIntegrationOnce<T>(url, token);
+		}
+		let merged: Record<string, any> | null = null;
+		let nextPageStartId: string | number | null = null;
+		for (let page = 0; page < HUBSTAFF_MAX_PAGES; page++) {
+			const pageUrl = nextPageStartId
+				? `${url}${url.includes('?') ? '&' : '?'}page_start_id=${encodeURIComponent(String(nextPageStartId))}`
+				: url;
+			const data: any = await this.fetchIntegrationOnce<T>(pageUrl, token);
+			if (!data || typeof data !== 'object' || Array.isArray(data)) {
+				return merged === null ? data : merged;
+			}
+			if (merged === null) {
+				merged = { ...data };
+			} else {
+				for (const [key, value] of Object.entries(data)) {
+					if (Array.isArray(value) && Array.isArray(merged[key])) {
+						merged[key] = merged[key].concat(value);
+					}
+				}
+			}
+			const next = data.pagination?.next_page_start_id;
+			if (!next || next === nextPageStartId) break;
+			nextPageStartId = next;
+		}
+		if (merged?.['pagination']) delete merged['pagination'];
+		return merged;
+	}
+
+	/**
+	 * [GARD] Runs `fn` exclusively per lock name. Gauzy creates tasks and employees inside `Promise.all`, so concurrent
+	 * inserts collided on the organization's task number (its unique constraint) and could create the same Hubstaff
+	 * user twice.
+	 */
+	private async serial<R>(name: string, fn: () => Promise<R>): Promise<R> {
+		const previous = hubstaffLocks.get(name) ?? Promise.resolve();
+		let release!: () => void;
+		const current = new Promise<void>((resolve) => (release = resolve));
+		hubstaffLocks.set(
+			name,
+			previous.then(() => current)
+		);
+		await previous;
+		try {
+			return await fn();
+		} finally {
+			release();
+		}
+	}
+
+	/**
+	 * [GARD] Hubstaff (behind Cloudflare) answers 429 when Gauzy fires hundreds of requests at once. One request at a
+	 * time, at least {@link HUBSTAFF_MIN_SPACING_MS} apart (below Hubstaff's hourly limit); a 429, 502, 503 or 504 (or
+	 * a network failure) is retried with a growing wait, as a Cloudflare block can last about an hour.
+	 */
+	private async fetchIntegrationOnce<T>(url: string, token: string): Promise<T> {
+		const gate = hubstaffGate;
+		if (gate.active >= HUBSTAFF_MAX_CONCURRENT) {
+			await new Promise<void>((resolve) => gate.queue.push(resolve));
+		}
+		gate.active++;
+		try {
+			for (let attempt = 1; ; attempt++) {
+				try {
+					const wait = gate.last + HUBSTAFF_MIN_SPACING_MS - Date.now();
+					if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+					gate.last = Date.now();
+					gate.count++;
+					if (gate.count % 10 === 1) {
+						this.logger.log(
+							`Hubstaff GET #${gate.count} ${url.split('?')[0].replace(/^https?:\/\/[^/]+/, '')}`
+						);
+					}
+					return await this.fetchIntegrationRaw<T>(url, token);
+				} catch (error) {
+					const status = typeof error?.getStatus === 'function' ? error.getStatus() : error?.status;
+					if (![429, 502, 503, 504].includes(status) || attempt >= HUBSTAFF_MAX_ATTEMPTS) throw error;
+					const waitMs =
+						Math.min(600_000, 30_000 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 5000);
+					this.logger.warn(
+						`Hubstaff ${status} for ${url.split('?')[0]} - retry ${attempt}/${HUBSTAFF_MAX_ATTEMPTS - 1} in ${Math.round(waitMs / 1000)}s`
+					);
+					await new Promise((resolve) => setTimeout(resolve, waitMs));
+				}
+			}
+		} finally {
+			gate.active--;
+			gate.queue.shift()?.();
+		}
+	}
+
+	/** One GET of the Hubstaff API, with a timeout: a hung connection used to hold the single slot forever. */
+	private fetchIntegrationRaw<T>(url: string, token: string): Promise<T> {
 		const headers = {
 			Authorization: `Bearer ${token}`
 		};
 		return firstValueFrom(
-			this._httpService.get(url, { headers }).pipe(
+			this._httpService.get(url, { headers, timeout: HUBSTAFF_TIMEOUT_MS }).pipe(
 				catchError((error: AxiosError<any>) => {
 					const response: AxiosResponse<any> = error.response;
-					console.log('Error while hubstaff API: %s', response);
+					// A network failure or a timeout has no answer: it is retried as a 503.
+					const status = response?.status ?? HttpStatus.SERVICE_UNAVAILABLE;
+					this.logger.warn(
+						`Hubstaff GET failed (${status}${response ? '' : ' ' + (error.code || error.message)}) ${url.split('?')[0]} ${
+							response ? JSON.stringify(response.data).slice(0, 300) : ''
+						}`
+					);
 
 					/** Handle hubstaff http exception */
-					throw new HttpException({ message: error.message, error }, response.status);
+					throw new HttpException({ message: error.message }, status);
 				}),
 				map((response: AxiosResponse<T>) => response.data)
 			)
@@ -419,17 +550,17 @@ export class HubstaffService {
 	}: {
 		integrationId: string;
 		organizationId: string;
-		projects: Array<{ sourceId: string }>;
+		projects: Array<{ sourceId: string; full?: any }>;
 		token: string;
 	}): Promise<IIntegrationMap[]> {
 		try {
 			const tenantId = RequestContext.currentTenantId();
 			return await Promise.all(
-				projects.map(async ({ sourceId }) => {
-					const { project } = await this.fetchIntegration<IHubstaffProjectResponse>(
-						`projects/${sourceId}`,
-						token
-					);
+				projects.map(async ({ sourceId, full }) => {
+					// [GARD] A project read with its organization's list is not read again.
+					const { project } = full
+						? { project: full }
+						: await this.fetchIntegration<IHubstaffProjectResponse>(`projects/${sourceId}`, token);
 
 					/** Third Party Organization Project Map */
 					return await this._commandBus.execute(
@@ -448,9 +579,9 @@ export class HubstaffService {
 									? {
 											budgetType: project.budget.type || OrganizationProjectBudgetTypeEnum.COST,
 											startDate: project.budget.start_date || null,
-											budget: project.budget[
-												project.budget.type || OrganizationProjectBudgetTypeEnum.COST
-											]
+											budget: wholeBudget(
+												project.budget[project.budget.type || OrganizationProjectBudgetTypeEnum.COST]
+											)
 									  }
 									: {})
 							},
@@ -565,7 +696,7 @@ export class HubstaffService {
 					let clientBudget = {};
 					if (isNotEmpty(budget)) {
 						clientBudget['budgetType'] = budget.type || OrganizationContactBudgetTypeEnum.COST;
-						clientBudget['budget'] = budget[clientBudget['budgetType']];
+						clientBudget['budget'] = wholeBudget(budget[clientBudget['budgetType']]);
 					}
 
 					const gauzyClient = await this._commandBus.execute(
@@ -669,14 +800,16 @@ export class HubstaffService {
 			const tenantId = RequestContext.currentTenantId();
 
 			return await Promise.all(
-				tasks.map(async ({ summary: title, details = null, id, status, due_at }) => {
-					if (!due_at) {
-						due_at = new Date(moment().add(2, 'week').format('YYYY-MM-DD HH:mm:ss'));
-					}
+				tasks.map(async (task) => {
+					const { summary: title, details = null, id, status } = task;
+					// [GARD] A task Hubstaff gives no due date keeps none (upstream set "in two weeks").
+					const due_at = task.due_at || null;
+					const estimate = estimateOf(task);
 
 					// Step 1: Execute a command to initiate the synchronization process
 					const triggeredEvent = false;
-					return await this._commandBus.execute(
+					// [GARD] One task at a time: tasks created at once collided on the organization's task number.
+					return await this.serial('task', () => this._commandBus.execute(
 						new IntegrationMapSyncTaskCommand(
 							{
 								entity: {
@@ -685,6 +818,7 @@ export class HubstaffService {
 									description: details,
 									status: status.charAt(0).toUpperCase() + status.slice(1),
 									dueDate: due_at,
+									...(estimate ? { estimate } : {}),
 									organizationId,
 									tenantId
 								},
@@ -695,7 +829,7 @@ export class HubstaffService {
 							},
 							triggeredEvent
 						)
-					);
+					));
 				})
 			);
 		} catch (error) {
@@ -713,6 +847,18 @@ export class HubstaffService {
 	 * @returns {Promise<any>} - A promise that resolves to the found employee entity.
 	 */
 	private async _getEmployeeByHubstaffUserId(
+		user_id: string,
+		token: string,
+		integrationId: string,
+		organizationId: string
+	) {
+		// [GARD] One person at a time: the same Hubstaff user looked up at once was created twice.
+		return await this.serial('employee', () =>
+			this._getEmployeeByHubstaffUserIdUnlocked(user_id, token, integrationId, organizationId)
+		);
+	}
+
+	private async _getEmployeeByHubstaffUserIdUnlocked(
 		user_id: string,
 		token: string,
 		integrationId: string,
@@ -989,13 +1135,18 @@ export class HubstaffService {
 		token: string
 	): Promise<IIntegrationMap[]> {
 		try {
-			const { projects } = await this.fetchIntegration(`organizations/${sourceId}/projects?status=all`, token);
-			const projectMap = projects.map(({ name, id, billable, description }) => ({
-				name,
-				sourceId: id,
-				billable,
-				description
-			}));
+			// [GARD] Only the active Hubstaff projects are synced (with their tasks, time and activity); each is passed
+			// on whole, so it is not read again.
+			const { projects } = await this.fetchIntegration(`organizations/${sourceId}/projects?status=active`, token);
+			const projectMap = projects
+				.filter((full) => !full.status || full.status === 'active')
+				.map((full) => ({
+					name: full.name,
+					sourceId: full.id,
+					billable: full.billable,
+					description: full.description,
+					full
+				}));
 			return await this.syncProjects({
 				integrationId,
 				organizationId: gauzyId,
@@ -1359,6 +1510,63 @@ export class HubstaffService {
 	}
 
 	/**
+	 * [GARD] Hubstaff refuses activity queries longer than 7 days (HTTP 400), and {@link _handleActivities} asked for
+	 * the whole range per project. The activity of the whole organization is read a week at a time, and time logs are
+	 * built per project, person and task, so the simultaneous work of different people is not merged.
+	 *
+	 * @returns One entry per time log synced (the caller counts them).
+	 */
+	private async _handleWeeklyActivities(
+		projectsMap: IIntegrationMap[],
+		integrationId: string,
+		token: string,
+		organizationId: string,
+		dateRange: IDateRangeActivityFilter,
+		hubstaffOrganizationId: string
+	): Promise<boolean[]> {
+		const byHubstaffProject = new Map((projectsMap || []).map((project) => [String(project.sourceId), project.gauzyId]));
+		const end = moment(dateRange.end);
+		let cursor = moment(dateRange.start).startOf('day');
+		let total = 0;
+		let failed = 0;
+		while (cursor.isBefore(end)) {
+			const next = moment.min(cursor.clone().add(7, 'days'), end);
+			const url =
+				`organizations/${hubstaffOrganizationId}/activities` +
+				`?time_slot[start]=${encodeURIComponent(cursor.toISOString())}` +
+				`&time_slot[stop]=${encodeURIComponent(next.toISOString())}&page_limit=500`;
+			const { activities } = (await this.fetchIntegration(url, token)) || {};
+			const groups = new Map<string, { gauzyProjectId: string; slots: IHubstaffTimeSlotActivity[] }>();
+			for (const slot of (activities || []) as IHubstaffTimeSlotActivity[]) {
+				const gauzyProjectId = byHubstaffProject.get(String((slot as any).project_id));
+				// A project not imported (archived in Hubstaff) brings no time.
+				if (!gauzyProjectId) continue;
+				const key = `${gauzyProjectId}|${(slot as any).user_id}|${(slot as any).task_id || ''}`;
+				if (!groups.has(key)) groups.set(key, { gauzyProjectId, slots: [] });
+				groups.get(key).slots.push(slot);
+			}
+			for (const { gauzyProjectId, slots } of groups.values()) {
+				try {
+					slots.sort(
+						(a, b) => new Date((a as any).starts_at).getTime() - new Date((b as any).starts_at).getTime()
+					);
+					const timeLogs = this.formatLogsFromSlots(slots) || [];
+					const synced = await this.syncTimeLogs(timeLogs, token, integrationId, organizationId, gauzyProjectId);
+					total += synced.length;
+				} catch (error) {
+					failed++;
+					this.logger.warn(`Time log group failed (${cursor.format('YYYY-MM-DD')}): ${error?.message}`);
+				}
+			}
+			this.logger.log(
+				`Hubstaff activities week ${cursor.format('YYYY-MM-DD')}: slots=${(activities || []).length} logs total=${total} failed groups=${failed}`
+			);
+			cursor = next;
+		}
+		return new Array(total).fill(true);
+	}
+
+	/**
 	 * Auto sync activities (time slot) for separate projects.
 	 *
 	 * @param {IIntegrationMap[]} projectsMap - Array of projects to sync activities for.
@@ -1562,26 +1770,15 @@ export class HubstaffService {
 							(res) => res.entity === IntegrationEntity.ACTIVITY
 						);
 						if (isObject(activitySetting) && activitySetting.sync) {
-							activities = await this._handleActivities(
+							// [GARD] The time of the whole organization, a week at a time; the activity of applications
+							// and URLs is not imported.
+							activities = await this._handleWeeklyActivities(
 								projectsMap,
 								integrationId,
 								token,
 								gauzyId,
-								dateRange
-							);
-							activities.application = await this._handleAppActivities(
-								projectsMap,
-								integrationId,
-								token,
-								gauzyId,
-								dateRange
-							);
-							activities.urls = await this._handleUrlActivities(
-								projectsMap,
-								integrationId,
-								token,
-								gauzyId,
-								dateRange
+								dateRange,
+								sourceId
 							);
 						}
 

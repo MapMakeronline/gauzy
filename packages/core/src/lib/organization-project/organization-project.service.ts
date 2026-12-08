@@ -706,6 +706,13 @@ export class OrganizationProjectService extends TenantAwareCrudService<Organizat
 	 * @returns A promise that resolves with the paginated result of organization projects.
 	 */
 	public async pagination(options?: BaseQueryDTO<OrganizationProject>): Promise<IPagination<OrganizationProject>> {
+		// [GARD] The webapp's project search sends the name as `filters[project]`: it is searched as `where.name`
+		// (ILike below), or the search would return every project.
+		const search = (options as { filters?: { project?: unknown } } | undefined)?.filters?.project;
+		if (options && typeof search === 'string' && search.trim()) {
+			options.where = { ...(options.where || {}), name: search.trim() };
+		}
+
 		// Check if there is a `where` clause and handle the `tags` filter
 		if (options?.where?.tags) {
 			options.where.tags = {

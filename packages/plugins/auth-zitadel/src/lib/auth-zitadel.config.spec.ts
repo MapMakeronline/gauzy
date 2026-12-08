@@ -101,6 +101,14 @@ describe('Ever ID plugin settings', () => {
 		expect(settings.refusedIssuers.map((entry) => entry.reason)).toEqual(['insecure_url', 'too_many', 'invalid_url']);
 	});
 
+	it('keeps the trailing slash of an issuer only when asked (Authentik signs with it)', () => {
+		const issuer = 'https://login.example.test/application/o/gauzy/';
+		expect(parseZitadelSettings({ ...base, ZITADEL_ISSUERS: issuer }).issuers).toEqual([issuer.slice(0, -1)]);
+		expect(
+			parseZitadelSettings({ ...base, ZITADEL_ISSUERS: issuer, ZITADEL_ISSUER_KEEP_TRAILING_SLASH: 'true' }).issuers
+		).toEqual([issuer]);
+	});
+
 	it('never requests an organization-scoped login', () => {
 		const settings = parseZitadelSettings({ ...base, ZITADEL_SCOPES: 'profile email urn:zitadel:iam:org:id:123' });
 		expect(settings.scopes).toEqual(['openid', 'profile', 'email']);

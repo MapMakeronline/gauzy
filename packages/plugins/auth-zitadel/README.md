@@ -32,6 +32,9 @@ Settings on the API (defaults in brackets):
   value, leaves it out entirely: no route, no timer, no outbound request.
 - `ZITADEL_ISSUERS`: 1-3 issuer URLs, comma-separated; the first is used for
   the sign-in button. https only (http only for `localhost`).
+- `ZITADEL_ISSUER_KEEP_TRAILING_SLASH` (`false`): `true` keeps a trailing `/`
+  of the issuers (an issuer such as Authentik's `…/application/o/<app>/`
+  signs its tokens with the slash). Otherwise it is removed.
 - `ZITADEL_CLIENT_ID`, `ZITADEL_CLIENT_SECRET`: the confidential client
   registered at the issuer.
 - `ZITADEL_CALLBACK_URL` (`<API_BASE_URL>/api/auth/zitadel/callback`):
