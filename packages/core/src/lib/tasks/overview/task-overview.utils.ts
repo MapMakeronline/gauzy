@@ -88,3 +88,60 @@ export function uniquePeople(people: ITaskOverviewPerson[]): ITaskOverviewPerson
 	for (const person of people) if (person?.id && person.name && !byId.has(person.id)) byId.set(person.id, person);
 	return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
 }
+
+/** One finished task as the estimate guess learns from it: its project, type and the seconds it took. */
+export interface IFinishedTaskSample {
+	projectId?: ID | null;
+	issueType?: string | null;
+	seconds: number;
+}
+
+/** Fewer finished tasks than this make no guess. */
+export const GUESS_MIN_SAMPLES = 3;
+
+/** Guesses are rounded to this many seconds (a quarter of an hour). */
+const GUESS_STEP = 900;
+
+function median(values: number[]): number {
+	const sorted = [...values].sort((a, b) => a - b);
+	const mid = Math.floor(sorted.length / 2);
+	return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * A guess for a task without an estimate: the median time of finished tasks of its type in its project, else of its type
+ * in the organization, else of any type in its project, each needing {@link GUESS_MIN_SAMPLES} tasks; `null` when none
+ * has enough.
+ */
+export function estimateGuesser(
+	samples: IFinishedTaskSample[],
+	minSamples = GUESS_MIN_SAMPLES
+): (task: { projectId?: ID | null; issueType?: string | null }) => { seconds: number; from: number } | null {
+	const groups = new Map<string, number[]>();
+	const add = (key: string, seconds: number) => {
+		const list = groups.get(key) ?? [];
+		list.push(seconds);
+		groups.set(key, list);
+	};
+	const type = (value?: string | null) => String(value || '').trim().toLowerCase();
+	for (const sample of samples) {
+		if (!(sample.seconds > 0)) continue;
+		if (sample.projectId) add(`p:${sample.projectId}|t:${type(sample.issueType)}`, sample.seconds);
+		add(`t:${type(sample.issueType)}`, sample.seconds);
+		if (sample.projectId) add(`p:${sample.projectId}`, sample.seconds);
+	}
+	return (task) => {
+		const keys = [
+			...(task.projectId ? [`p:${task.projectId}|t:${type(task.issueType)}`] : []),
+			`t:${type(task.issueType)}`,
+			...(task.projectId ? [`p:${task.projectId}`] : [])
+		];
+		for (const key of keys) {
+			const list = groups.get(key);
+			if (list && list.length >= minSamples) {
+				return { seconds: Math.max(GUESS_STEP, Math.round(median(list) / GUESS_STEP) * GUESS_STEP), from: list.length };
+			}
+		}
+		return null;
+	};
+}

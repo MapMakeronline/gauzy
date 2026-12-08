@@ -98,6 +98,13 @@ describe('task overview page', () => {
 		expect(timeBars(row({ workedThisWeek: 0 }), scale)[2].width).toBe('0%');
 	});
 
+	it('marks a guessed estimate and does not call the work past it over', () => {
+		const r = row({ estimate: 4 * H, estimateGuessedFrom: 5, worked: 6 * H });
+		const [estimate, worked] = timeBars(r, timeScale([r]));
+		expect(estimate).toEqual(expect.objectContaining({ label: '≈ 4 h', guessedFrom: 5 }));
+		expect(worked.over).toBe(false);
+	});
+
 	it('exports CSV for Polish Excel', () => {
 		const csv = toCsv([row({ title: 'Raport "Q4"', document: { name: 'x', url: 'https://d/x' } })], () => '05.12.2026');
 		expect(csv.startsWith('﻿"Zadanie";')).toBe(true);

@@ -163,6 +163,8 @@ export interface ITimeBar {
 	inside: boolean;
 	/** The worked bar past the estimate. */
 	over: boolean;
+	/** The estimate bar of a task without one: a guess from finished tasks like it, how many. */
+	guessedFrom?: number;
 }
 
 /** The scale the time bars share: the longest value on the page, at least {@link MIN_SCALE_HOURS}. */
@@ -172,20 +174,22 @@ export function timeScale(rows: ITaskOverviewRow[]): number {
 }
 
 export function timeBars(row: ITaskOverviewRow, scale: number): ITimeBar[] {
-	const bar = (kind: ITimeBar['kind'], seconds: number, over = false): ITimeBar => {
+	const bar = (kind: ITimeBar['kind'], seconds: number, over = false, guessedFrom?: number): ITimeBar => {
 		const share = scale ? Math.min(seconds, scale) / scale : 0;
 		return {
 			kind,
 			seconds,
-			label: hoursLabel(seconds),
+			label: guessedFrom ? `≈ ${hoursLabel(seconds)}` : hoursLabel(seconds),
 			width: seconds > 0 ? `${Math.max(Math.round(share * 100), 3)}%` : '0%',
 			inside: share >= LABEL_INSIDE_SHARE,
-			over
+			over,
+			...(guessedFrom ? { guessedFrom } : {})
 		};
 	};
 	return [
-		bar('estimate', row.estimate),
-		bar('worked', row.worked, row.estimate > 0 && row.worked > row.estimate),
+		bar('estimate', row.estimate, false, row.estimateGuessedFrom),
+		// Past a guess is not past an estimate anyone set.
+		bar('worked', row.worked, row.estimate > 0 && !row.estimateGuessedFrom && row.worked > row.estimate),
 		bar('week', row.workedThisWeek)
 	];
 }

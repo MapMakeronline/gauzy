@@ -1,6 +1,7 @@
 import { TaskStatusEnum } from '@gauzy/contracts';
 import { isSafeDocumentUrl } from './task-overview.service';
 import {
+	estimateGuesser,
 	isOverdue,
 	isOverviewTaskDone,
 	mondayOf,
@@ -91,6 +92,36 @@ describe('task overview', () => {
 		expect(isSafeDocumentUrl('javascript:alert(1)')).toBe(false);
 		expect(isSafeDocumentUrl('data:text/html,hi')).toBe(false);
 		expect(isSafeDocumentUrl('not a url')).toBe(false);
+	});
+});
+
+describe('task overview: estimate guess', () => {
+	const H = 3600;
+	const samples = [
+		{ projectId: 'p1', issueType: 'Bug', seconds: 2 * H },
+		{ projectId: 'p1', issueType: 'Bug', seconds: 3 * H },
+		{ projectId: 'p1', issueType: 'Bug', seconds: 10 * H },
+		{ projectId: 'p2', issueType: 'Story', seconds: 6 * H },
+		{ projectId: 'p2', issueType: 'Story', seconds: 8 * H },
+		{ projectId: 'p3', issueType: 'Story', seconds: 4 * H },
+		{ projectId: 'p3', issueType: null, seconds: 0 }
+	];
+	const guess = estimateGuesser(samples);
+
+	it('takes the median of the same type in the same project', () => {
+		expect(guess({ projectId: 'p1', issueType: 'bug' })).toEqual({ seconds: 3 * H, from: 3 });
+	});
+
+	it('falls back to the type across the organization, then to the project', () => {
+		// p2 has only two stories: the organization's three stories decide.
+		expect(guess({ projectId: 'p2', issueType: 'Story' })).toEqual({ seconds: 6 * H, from: 3 });
+		// p1 has no stories and the organization's tasks have only three bugs (of another type): the project's tasks decide.
+		expect(guess({ projectId: 'p1', issueType: 'Task' })).toEqual({ seconds: 3 * H, from: 3 });
+	});
+
+	it('guesses nothing from too few tasks, ignores tasks without time and rounds to a quarter of an hour', () => {
+		expect(guess({ projectId: 'p3', issueType: 'Task' })).toBeNull();
+		expect(estimateGuesser([1000, 2000, 2700].map((seconds) => ({ seconds })))({})).toEqual({ seconds: 1800, from: 3 });
 	});
 });
 
