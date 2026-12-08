@@ -1,0 +1,217 @@
+import { ID, ITaskOverviewPerson, ITaskOverviewRow } from '@gauzy/contracts';
+
+/** The hours a person has in a week, for their load bar. */
+export const WEEKLY_CAPACITY_HOURS = 40;
+/** Above this share of the week a person's bar turns red. */
+export const OVERLOAD_SHARE = 0.8;
+/** The bars of the time column share one scale, at least this many hours wide. */
+export const MIN_SCALE_HOURS = 8;
+/** On a bar shorter than this share of its scale the hours sit after the bar, not on it. */
+export const LABEL_INSIDE_SHARE = 0.28;
+
+export type OverviewGroupBy = 'none' | 'person' | 'project' | 'manager';
+
+export interface IOverviewFilters {
+	search: string;
+	personId: ID | '';
+	projectId: ID | '';
+	managerId: ID | '';
+	overdueOnly: boolean;
+}
+
+export const EMPTY_FILTERS: IOverviewFilters = { search: '', personId: '', projectId: '', managerId: '', overdueOnly: false };
+
+/** Seconds as the page writes hours: `7,5 h`, `0 h`. */
+export function hoursLabel(seconds: number): string {
+	const hours = Math.round(((seconds || 0) / 3600) * 10) / 10;
+	return `${String(hours).replace('.', ',')} h`;
+}
+
+/** Whether a row passes the filters. */
+export function matchesFilters(row: ITaskOverviewRow, filters: IOverviewFilters): boolean {
+	if (filters.overdueOnly && !row.isOverdue) return false;
+	if (filters.personId && !row.assignees.some((p) => p.id === filters.personId)) return false;
+	if (filters.projectId && row.project?.id !== filters.projectId) return false;
+	if (filters.managerId && !row.managers.some((p) => p.id === filters.managerId)) return false;
+	const words = filters.search.trim().toLowerCase();
+	if (words) {
+		const text = `${row.key} ${row.title} ${row.project?.name || ''} ${row.assignees.map((p) => p.name).join(' ')}`.toLowerCase();
+		if (!words.split(/\s+/).every((word) => text.includes(word))) return false;
+	}
+	return true;
+}
+
+/** The people, projects and managers the filter lists offer, from the rows. */
+export function filterOptions(rows: ITaskOverviewRow[]): {
+	people: ITaskOverviewPerson[];
+	projects: ITaskOverviewPerson[];
+	managers: ITaskOverviewPerson[];
+} {
+	const collect = (pick: (row: ITaskOverviewRow) => ITaskOverviewPerson[]) => {
+		const byId = new Map<ID, ITaskOverviewPerson>();
+		for (const row of rows) for (const p of pick(row)) if (p?.id && p.name) byId.set(p.id, p);
+		return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+	};
+	return {
+		people: collect((row) => row.assignees),
+		projects: collect((row) => (row.project ? [row.project] : [])),
+		managers: collect((row) => row.managers)
+	};
+}
+
+/** One group of the table: its heading and rows. A row with several people is in each of their groups. */
+export interface IOverviewGroup {
+	key: string;
+	label: string;
+	rows: ITaskOverviewRow[];
+}
+
+export function groupRows(rows: ITaskOverviewRow[], by: OverviewGroupBy, noneLabel: string): IOverviewGroup[] {
+	if (by === 'none') return [{ key: 'all', label: '', rows }];
+	const groups = new Map<string, IOverviewGroup>();
+	const add = (key: string, label: string, row: ITaskOverviewRow) => {
+		if (!groups.has(key)) groups.set(key, { key, label, rows: [] });
+		groups.get(key).rows.push(row);
+	};
+	for (const row of rows) {
+		const people =
+			by === 'person' ? row.assignees : by === 'manager' ? row.managers : row.project ? [row.project] : [];
+		if (!people.length) add('', noneLabel, row);
+		for (const p of people) add(p.id, p.name, row);
+	}
+	return [...groups.values()].sort((a, b) =>
+		!a.key ? 1 : !b.key ? -1 : a.label.localeCompare(b.label, 'pl')
+	);
+}
+
+/** The tiles at the top. */
+export interface IOverviewSummary {
+	open: number;
+	projects: number;
+	overdue: ITaskOverviewRow[];
+	dueThisWeek: number;
+	estimate: number;
+	worked: number;
+	workedThisWeek: number;
+}
+
+export function summarise(rows: ITaskOverviewRow[], weekStart: Date): IOverviewSummary {
+	const weekEnd = weekStart.getTime() + 7 * 24 * 3600 * 1000;
+	const open = rows.filter((r) => !r.isDone);
+	return {
+		open: open.length,
+		projects: new Set(open.map((r) => r.project?.id).filter(Boolean)).size,
+		overdue: open.filter((r) => r.isOverdue),
+		dueThisWeek: open.filter((r) => {
+			if (!r.dueDate) return false;
+			const due = new Date(r.dueDate).getTime();
+			return due >= weekStart.getTime() && due < weekEnd;
+		}).length,
+		estimate: rows.reduce((s, r) => s + r.estimate, 0),
+		worked: rows.reduce((s, r) => s + r.worked, 0),
+		workedThisWeek: rows.reduce((s, r) => s + r.workedThisWeek, 0)
+	};
+}
+
+/** One person's load: their open tasks, the estimates' sum against the week, and how many are overdue. */
+export interface IPersonLoad {
+	id: ID;
+	name: string;
+	initials: string;
+	tasks: number;
+	overdue: number;
+	estimate: number;
+	share: number;
+	overloaded: boolean;
+}
+
+export function workload(rows: ITaskOverviewRow[], capacityHours = WEEKLY_CAPACITY_HOURS): IPersonLoad[] {
+	const byId = new Map<ID, IPersonLoad>();
+	for (const row of rows) {
+		if (row.isDone) continue;
+		for (const p of row.assignees) {
+			const load =
+				byId.get(p.id) ??
+				({
+					id: p.id,
+					name: p.name,
+					initials: p.name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join(''),
+					tasks: 0,
+					overdue: 0,
+					estimate: 0,
+					share: 0,
+					overloaded: false
+				} as IPersonLoad);
+			load.tasks++;
+			if (row.isOverdue) load.overdue++;
+			load.estimate += row.estimate;
+			byId.set(p.id, load);
+		}
+	}
+	for (const load of byId.values()) {
+		load.share = load.estimate / (capacityHours * 3600);
+		load.overloaded = load.share > OVERLOAD_SHARE;
+	}
+	return [...byId.values()].sort((a, b) => b.estimate - a.estimate || a.name.localeCompare(b.name, 'pl'));
+}
+
+/** One bar of the time column. */
+export interface ITimeBar {
+	kind: 'estimate' | 'worked' | 'week';
+	seconds: number;
+	label: string;
+	/** CSS width of the fill. */
+	width: string;
+	inside: boolean;
+	/** The worked bar past the estimate. */
+	over: boolean;
+}
+
+/** The scale the time bars share: the longest value on the page, at least {@link MIN_SCALE_HOURS}. */
+export function timeScale(rows: ITaskOverviewRow[]): number {
+	const longest = Math.max(0, ...rows.map((r) => Math.max(r.estimate, r.worked, r.workedThisWeek)));
+	return Math.max(longest, MIN_SCALE_HOURS * 3600);
+}
+
+export function timeBars(row: ITaskOverviewRow, scale: number): ITimeBar[] {
+	const bar = (kind: ITimeBar['kind'], seconds: number, over = false): ITimeBar => {
+		const share = scale ? Math.min(seconds, scale) / scale : 0;
+		return {
+			kind,
+			seconds,
+			label: hoursLabel(seconds),
+			width: seconds > 0 ? `${Math.max(Math.round(share * 100), 3)}%` : '0%',
+			inside: share >= LABEL_INSIDE_SHARE,
+			over
+		};
+	};
+	return [
+		bar('estimate', row.estimate),
+		bar('worked', row.worked, row.estimate > 0 && row.worked > row.estimate),
+		bar('week', row.workedThisWeek)
+	];
+}
+
+/** The rows as CSV (semicolons, as Polish Excel opens it), in the table's columns. */
+export function toCsv(rows: ITaskOverviewRow[], dueLabel: (row: ITaskOverviewRow) => string): string {
+	const cell = (value: string) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+	const header = ['Zadanie', 'Projekt', 'Nazwisko', 'Kierownik projektu', 'Szacowany (h)', 'Rzeczywisty (h)', 'W tym tygodniu (h)', 'Termin', 'Dokument'];
+	const hours = (s: number) => String(Math.round((s / 3600) * 100) / 100).replace('.', ',');
+	const lines = rows.map((r) =>
+		[
+			`${r.key} ${r.title}`.trim(),
+			r.project?.name || '',
+			r.assignees.map((p) => p.name).join(', '),
+			r.managers.map((p) => p.name).join(', '),
+			hours(r.estimate),
+			hours(r.worked),
+			hours(r.workedThisWeek),
+			dueLabel(r),
+			r.document?.url || ''
+		]
+			.map(cell)
+			.join(';')
+	);
+	// The byte order mark makes Excel read the file as UTF-8 (Polish letters).
+	return '﻿' + [header.map(cell).join(';'), ...lines].join('\r\n');
+}

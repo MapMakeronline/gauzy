@@ -169,6 +169,7 @@ export * from '../../tasks/former-reference/task-former-reference.entity';
 export * from '../../tasks/issue-type/issue-type.entity';
 export * from '../../tasks/linked-issue/task-linked-issue.entity';
 export * from '../../tasks/completed-notify/task-completion-notice.entity';
+export * from '../../tasks/overview/task-document-link.entity';
 export * from '../../tasks/priorities/priority.entity';
 export * from '../../tasks/related-issue-type/related-issue-type.entity';
 export * from '../../tasks/sizes/size.entity';
