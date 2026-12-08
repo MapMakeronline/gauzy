@@ -32,6 +32,9 @@ export const TASK_REFERENCE_EXTENSION_ID = 'task-views-reference';
 /** A page of a view's tasks (the API's default; its maximum is 200). */
 export const TASK_VIEWS_PAGE_SIZE = 50;
 
+/** A page of a view's tasks on a board, where every column shows at once (the API's maximum). */
+export const TASK_VIEWS_BOARD_PAGE_SIZE = 200;
+
 /** A page of saved views, and the most the switcher lists. */
 export const SAVED_VIEWS_PAGE_SIZE = 100;
 export const SAVED_VIEWS_MAX = 500;

@@ -361,7 +361,7 @@
 									<span class="pill">{{ filterCount() }}</span>
 								}
 							</button>
-							@if (!isTimeline()) {
+							@if (isList()) {
 								<div
 									class="properties"
 									role="group"
@@ -385,6 +385,14 @@
 							<p class="hint" data-test="ordering-pending">
 								{{ 'TASK_VIEWS.ORDER.PENDING' | translate }}
 							</p>
+						} @else if (boardReadOnly()) {
+							<p class="hint" data-test="board-read-only">
+								{{ 'TASK_VIEWS.BOARD.READ_ONLY' | translate }}
+							</p>
+						} @else if (isBoard()) {
+							@if (canEdit()) {
+								<p class="hint">{{ 'TASK_VIEWS.BOARD.DRAG_HINT' | translate }}</p>
+							}
 						} @else if (draft().orderBy.field === 'manual') {
 							<p class="hint">
 								{{
@@ -421,8 +429,23 @@
 						@if (isTimeline()) {
 							<ngx-task-views-timeline
 								[tasks]="items()"
+								[editable]="canEdit()"
 								(opened)="openTask($event)"
+								(rescheduled)="reschedule($event)"
 							></ngx-task-views-timeline>
+						} @else if (isBoard()) {
+							<!-- The board (SVAR Kanban, through the React bridge) is loaded when a view first shows one. -->
+							@defer (on immediate) {
+								<ngx-task-views-board
+									[tasks]="items()"
+									[field]="boardField()"
+									[records]="boardRecords()"
+									[counts]="boardCounts()"
+									[editable]="canEdit()"
+									(opened)="openTask($event)"
+									(moved)="moveCard($event)"
+								></ngx-task-views-board>
+							}
 						} @else {
 							<ngx-task-views-task-list
 								[groups]="rowGroups()"

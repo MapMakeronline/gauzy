@@ -1,0 +1,149 @@
+import { formatDate, formatNumber } from '@angular/common';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	computed,
+	effect,
+	inject,
+	input,
+	LOCALE_ID,
+	NgZone,
+	output,
+	signal,
+	untracked,
+	ViewEncapsulation
+} from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
+import { ID, ITask, ITaskViewGroupCount } from '@gauzy/contracts';
+import { dueDateShown } from '@gauzy/ui-core/common';
+import { TimesheetStatisticsService } from '@gauzy/ui-core/core';
+import { ReactHostDirective } from '@gauzy/ui-react';
+import { BoardField, BoardMove, boardOf, BoardRecord, moveChanges } from '../../models/board';
+import { isOverdue } from '../task-list/task-list.component';
+import { TaskBoard, TaskBoardProps } from './TaskBoard';
+
+/** How many tasks one read of the logged time asks for. */
+const WORKED_PART = 200;
+/** The logged time is counted from this day on: all of it. */
+const WORKED_FROM = '2000-01-01T00:00:00.000Z';
+
+/**
+ * The board layout of a saved view: its loaded tasks as cards in columns, drawn by SVAR Kanban (React, MIT) through
+ * the React bridge. The columns are the view's grouping (statuses when it names none). A card dragged to another
+ * column of a status, priority, size, project or sprint board emits the change for the page to send; the boards of
+ * assignees, teams and labels (a task shows in each of its columns) are read only. The title of a card opens its
+ * task. The board follows the view's rows as loaded.
+ */
+@Component({
+	selector: 'ngx-task-views-board',
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	imports: [ReactHostDirective],
+	template: `<div class="board" [gaReactHost]="component" [props]="props()"></div>`,
+	styleUrl: './board.component.scss',
+	// The board is drawn by React, outside Angular's scoped styles: the rules are global, each under the host's tag.
+	encapsulation: ViewEncapsulation.None
+})
+export class BoardComponent {
+	private readonly translate = inject(TranslateService);
+	private readonly locale = inject(LOCALE_ID);
+	private readonly zone = inject(NgZone);
+	private readonly statistics = inject(TimesheetStatisticsService);
+
+	readonly tasks = input<ITask[]>([]);
+	readonly field = input<BoardField>('status');
+	/** The organization's records of the field (statuses, projects, …): what the columns are named and ordered by. */
+	readonly records = input<BoardRecord[]>([]);
+	/** The platform's counts per column, when the tasks were counted by the board's field. */
+	readonly counts = input<ITaskViewGroupCount[] | null>(null);
+	readonly editable = input(false);
+
+	readonly opened = output<ID>();
+	readonly moved = output<BoardMove>();
+
+	protected readonly component = TaskBoard as never;
+	/** The language, so the words of the board follow a change of it. */
+	private readonly language = this.translate.currentLang;
+
+	/** The time logged on each loaded task (seconds, by task id), read from the platform's timesheet statistics. */
+	private readonly worked = signal<ReadonlyMap<string, number>>(new Map());
+	/** The read the board waits for: an older one that answers late is dropped. */
+	private workedRead = 0;
+
+	constructor() {
+		effect(() => {
+			const tasks = this.tasks();
+			untracked(() => this.readWorked(tasks));
+		});
+	}
+
+	/** Reads the time logged on the tasks, all of it (no date range), in parts of {@link WORKED_PART} tasks. */
+	private async readWorked(tasks: readonly ITask[]): Promise<void> {
+		const read = ++this.workedRead;
+		const first = tasks[0];
+		if (!first) {
+			this.worked.set(new Map());
+			return;
+		}
+		const ids = [...new Set(tasks.map((task) => String(task.id)))];
+		// A task the statistics leave out has no time logged on it.
+		const worked = new Map<string, number>(ids.map((id) => [id, 0]));
+		try {
+			for (let start = 0; start < ids.length; start += WORKED_PART) {
+				const rows = await this.statistics.getTasksStatistics({
+					organizationId: first.organizationId,
+					tenantId: first.tenantId,
+					taskIds: ids.slice(start, start + WORKED_PART),
+					startDate: WORKED_FROM,
+					endDate: new Date(Date.now() + 86_400_000).toISOString(),
+					defaultRange: false
+				} as never);
+				for (const row of rows ?? []) worked.set(String(row.id), Number(row.duration) || 0);
+			}
+		} catch {
+			// Without the reader's right to the timesheets the cards show the estimate alone.
+			worked.clear();
+		}
+		if (read === this.workedRead) this.worked.set(worked);
+	}
+
+	protected readonly board = computed(() => {
+		this.language();
+		const none = this.translate.instant('TASK_VIEWS.GROUP.NO_VALUE');
+		return boardOf(this.tasks(), this.field(), this.records(), this.counts(), (key) => (key ? '' : none));
+	});
+
+	protected readonly props = computed<Record<string, unknown>>(() => {
+		this.language();
+		const board = this.board();
+		const worked = this.worked();
+		const field = board.field;
+		const records = this.records();
+		const props: TaskBoardProps = {
+			columns: board.columns.map((column) => ({
+				...column,
+				label: column.label || this.translate.instant('TASK_VIEWS.FILTER.UNKNOWN')
+			})),
+			cards: board.cards.map(({ task, ...card }) => ({
+				...card,
+				due: task.dueDate ? formatDate(dueDateShown(task.dueDate), 'mediumDate', this.locale) : null,
+				overdue: isOverdue(task),
+				estimate: Number(task.estimate) > 0 ? Number(task.estimate) : null,
+				worked: worked.get(String(task.id)) ?? null
+			})),
+			editable: this.editable() && board.movable,
+			canDrop: (column) => !!moveChanges(field, column, records),
+			onMove: (taskId, column) => {
+				const changes = moveChanges(field, column, records);
+				if (changes) this.zone.run(() => this.moved.emit({ taskId, field, changes }));
+			},
+			onOpen: (taskId) => this.zone.run(() => this.opened.emit(taskId)),
+			words: {
+				logged: this.translate.instant('TASK_VIEWS.BOARD.LOGGED'),
+				estimate: this.translate.instant('TASK_VIEWS.BOARD.ESTIMATE')
+			},
+			// One decimal when not whole: `5,5 h` (in the app's locale, as the due dates).
+			hours: (seconds) => `${formatNumber(Math.round((seconds / 3600) * 10) / 10, this.locale, '1.0-1')} h`
+		};
+		return props as unknown as Record<string, unknown>;
+	});
+}

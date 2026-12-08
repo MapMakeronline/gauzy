@@ -50,6 +50,16 @@ export const operatorKey = (operator: string) =>
 export const invalidKey = (reason: string) => `TASK_VIEWS.FILTER.INVALID.${reason.replace(/-/g, '_').toUpperCase()}`;
 
 /**
+ * The ids among `values` that `options` do not name yet, as one key (empty once every one is named). It changes when
+ * the records that name a picked id are read, and not when a named option is picked or unpicked: the select is drawn
+ * anew for the first, and stays open through the second.
+ */
+export function unnamedValuesKey(values: readonly ID[] | null | undefined, options: readonly TaskViewOption[]): string {
+	const named = new Set(options.filter((option) => !!option.label).map((option) => option.id));
+	return (values ?? []).filter((id) => !named.has(id)).join(',');
+}
+
+/**
  * The filter-tree editor of a view: conditions on the fields the platform filters on (status, priority, size,
  * labels, assignees, project, team, sprint, and the dates), joined by "all of" (and) or "any of" (or), with nested
  * groups. Each change answers the whole new tree (`treeChange`); the conditions the platform reported as invalid
@@ -335,22 +345,26 @@ export const invalidKey = (reason: string) => `TASK_VIEWS.FILTER.INVALID.${reaso
 		</ng-template>
 
 		<ng-template #valuesTemplate let-condition let-path="path">
-			<nb-select
-				size="tiny"
-				class="values"
-				multiple
-				[disabled]="disabled()"
-				[placeholder]="'TASK_VIEWS.FILTER.PICK' | translate"
-				[selected]="condition.values ?? []"
-				(selectedChange)="setValues(path, $event)"
-				[attr.aria-label]="'TASK_VIEWS.FILTER.VALUES' | translate"
-			>
-				@for (option of choicesOf(condition); track option.id) {
-					<nb-option [value]="option.id">{{
-						option.label || ('TASK_VIEWS.FILTER.UNKNOWN' | translate)
-					}}</nb-option>
-				}
-			</nb-select>
+			<!-- The select keeps the text of a picked option as it was when picked: it is drawn anew once the records
+			     that name the picked ids are read, so a value shown before they came is not left as "Unknown". -->
+			@for (named of [namedKey(condition)]; track named) {
+				<nb-select
+					size="tiny"
+					class="values"
+					multiple
+					[disabled]="disabled()"
+					[placeholder]="'TASK_VIEWS.FILTER.PICK' | translate"
+					[selected]="condition.values ?? []"
+					(selectedChange)="setValues(path, $event)"
+					[attr.aria-label]="'TASK_VIEWS.FILTER.VALUES' | translate"
+				>
+					@for (option of choicesOf(condition); track option.id) {
+						<nb-option [value]="option.id">{{
+							option.label || ('TASK_VIEWS.FILTER.UNKNOWN' | translate)
+						}}</nb-option>
+					}
+				</nb-select>
+			}
 		</ng-template>
 	`,
 	styleUrl: './filter-editor.component.scss'
@@ -392,6 +406,15 @@ export class FilterEditorComponent {
 		const known = new Set(options.map((option) => option.id));
 		const unknown = (condition.values ?? []).filter((id) => !known.has(id)).map((id) => ({ id, label: '' }));
 		return [...options, ...unknown];
+	}
+
+	/**
+	 * The picked ids of a condition the option lists cannot name yet, as one key: it changes when the records are
+	 * read, and with it the select is drawn anew with their names. Picking an option leaves it as it is (the
+	 * dropdown stays open for the next pick).
+	 */
+	protected namedKey(condition: ITaskViewFilterCondition): string {
+		return unnamedValuesKey(condition.values, optionsOfField(this.options(), condition.field));
 	}
 
 	protected day(

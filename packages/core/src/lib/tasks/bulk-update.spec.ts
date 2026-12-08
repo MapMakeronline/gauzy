@@ -302,3 +302,17 @@ describe('relationsTreeOf', () => {
 		expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
 	});
 });
+
+describe('bulk update: start date (timeline drag)', () => {
+	it('changes the start date and keeps the previous one for the undo', () => {
+		const { changesToUpdate: apply, hasChanges: asks } = jest.requireActual('./bulk-update');
+		const task = { id: 't1', startDate: new Date('2026-12-01T00:00:00Z'), dueDate: new Date('2026-12-05T00:00:00Z') };
+		const next = { startDate: new Date('2026-12-03T00:00:00Z'), dueDate: new Date('2026-12-07T00:00:00Z') };
+
+		expect(asks({ startDate: next.startDate })).toBe(true);
+		const { update, previous } = apply(task, next);
+
+		expect(update).toEqual(expect.objectContaining(next));
+		expect(previous).toEqual({ startDate: task.startDate, dueDate: task.dueDate });
+	});
+});

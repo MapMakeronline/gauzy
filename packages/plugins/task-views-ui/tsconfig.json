@@ -10,7 +10,8 @@
 		"noImplicitReturns": false,
 		"noFallthroughCasesInSwitch": false,
 		"module": "preserve",
-		"moduleResolution": "bundler"
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx"
 	},
 	"files": [],
 	"include": [],
