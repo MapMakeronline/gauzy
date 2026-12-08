@@ -26,9 +26,6 @@
 		</div>
 	</div>
 
-	@if (editable() && rows().length) {
-		<p class="hint" data-test="timeline-drag-hint">{{ 'TASK_VIEWS.TIMELINE.DRAG_HINT' | translate }}</p>
-	}
 	@if (isEmpty()) {
 		<p class="empty" data-test="timeline-empty">{{ 'TASK_VIEWS.TIMELINE.EMPTY' | translate }}</p>
 	} @else {

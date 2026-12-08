@@ -139,7 +139,7 @@
 		"TIMELINE": "Timeline"
 	},
 	"BOARD": {
-		"DRAG_HINT": "Drag a card to another column to change the task. The columns follow Group by (statuses when no grouping is set).",
+		"DRAG_HINT": "Drag to move the dates; drag an end to change one.",
 		"READ_ONLY": "A task can have several assignees, teams and labels, so cards on this board cannot be dragged. Group by status, priority, size, project or sprint to move cards.",
 		"LOGGED": "Logged",
 		"ESTIMATE": "Estimate"
@@ -150,7 +150,7 @@
 		"MONTHS": "Months",
 		"EMPTY": "No tasks match this view.",
 		"UNSCHEDULED": "Without dates ({{count}})",
-		"DRAG_HINT": "Drag a bar to move its dates, or its ends to change the start or due date (Alt + arrows with the keyboard).",
+		"DRAG_HINT": "Drag to move the dates; drag an end to change one.",
 		"RANGE": "{{start}} – {{end}}",
 		"DUE_ONLY": "due date only",
 		"START_ONLY": "start date only",
@@ -184,7 +184,7 @@
 		"ASC": "Ascending",
 		"DESC": "Descending",
 		"DRAG": "Drag to reorder",
-		"DRAG_HINT": "Drag the rows to order them; the order is the same for everyone who opens the view.",
+		"DRAG_HINT": "Drag to move the dates; drag an end to change one.",
 		"DRAG_UNAVAILABLE": "Save the view, and turn grouping off, to order its rows by dragging.",
 		"PENDING": "The new order applies once the view is saved.",
 		"FAILED": "The order could not be saved."
