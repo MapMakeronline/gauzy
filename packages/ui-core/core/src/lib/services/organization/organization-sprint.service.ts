@@ -31,6 +31,19 @@ export class SprintService extends TranslationBaseComponent {
 			.pipe(catchError((error) => this.errorHandler(error)));
 	}
 
+	/**
+	 * The sprints of one project, without their tasks, newest start first (sprints without a start date last).
+	 * Errors are left to the caller: a picker shows no sprint rather than a toast.
+	 */
+	async getProjectSprints(findInput: IGetSprintsOptions & { projectId: string }): Promise<IOrganizationSprint[]> {
+		const data = JSON.stringify({ relations: [], findInput });
+		const { items = [] } = await firstValueFrom(
+			this._http.get<{ items: IOrganizationSprint[] }>(this.API_URL, { params: { data } })
+		);
+		const startOf = (sprint: IOrganizationSprint) => (sprint.startDate ? new Date(sprint.startDate).getTime() : -Infinity);
+		return [...items].sort((a, b) => startOf(b) - startOf(a) || (a.name || '').localeCompare(b.name || ''));
+	}
+
 	getById(id: string) {
 		return firstValueFrom(this._http.get<ITask>(`${this.API_URL}/${id}`));
 	}

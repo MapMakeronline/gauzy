@@ -4799,6 +4799,17 @@
 		"SETTINGS": "Instellingen",
 		"MODULE": "Module",
 		"SELECT_MODULE": "Module(s)",
+		"START_DATE": "Start date",
+		"TASK_TYPE": "Type",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "No sprint (backlog)",
+		"TASK_TYPES": {
+			"EPIC": "Epic",
+			"STORY": "Story",
+			"TASK": "Task",
+			"BUG": "Bug",
+			"MEMO": "Memo"
+		},
 		"TRASH": {
 			"TITLE": "Prullenbak",
 			"BACK": "Terug naar de taken",

@@ -5,14 +5,22 @@ import {
 	IOrganization,
 	IOrganizationProject,
 	IOrganizationProjectModule,
+	IOrganizationSprint,
 	IPagination,
 	ITask,
 	IUser,
-	TaskStatusEnum
+	TaskStatusEnum,
+	TaskTypeEnum
 } from '@gauzy/contracts';
 import { AddTaskDialogComponent } from './add-task-dialog.component';
 import { AddTaskDialogModule } from './add-task-dialog.module';
-import { AuthService, EmployeesService, OrganizationProjectModuleService, Store } from '@gauzy/ui-core/core';
+import {
+	AuthService,
+	EmployeesService,
+	OrganizationProjectModuleService,
+	SprintService,
+	Store
+} from '@gauzy/ui-core/core';
 import { ProjectSelectorComponent } from '../../selectors/project/project/project.component';
 import { ContactSelectorComponent } from '../../contact-selector/contact-selector.component';
 describe('AddTaskDialogComponent', () => {
@@ -279,6 +287,116 @@ describe('AddTaskDialogComponent', () => {
 
 			expect(dialog.form.get('projectId').value).toBe('project-1');
 			expect(dialog.availableModules).toEqual([checkout]);
+		});
+	});
+
+	/*
+	 * Fields Hubstaff Tasks users have in the task itself: start date, kind of task and sprint.
+	 */
+	describe('start date, type and sprint', () => {
+		const website = { id: 'project-1', name: 'Website' } as IOrganizationProject;
+		const sprint50 = { id: 'sprint-50', name: 'Sprint 50', projectId: 'project-1' } as IOrganizationSprint;
+		const sprint49 = { id: 'sprint-49', name: 'Sprint 49', projectId: 'project-1' } as IOrganizationSprint;
+		let store: Store;
+		let getProjectSprints: jest.SpyInstance;
+
+		beforeEach(() => {
+			jest.spyOn(TestBed.inject(OrganizationProjectModuleService), 'getAllModulesByProjectId').mockReturnValue(
+				of({ items: [], total: 0 })
+			);
+			getProjectSprints = jest
+				.spyOn(TestBed.inject(SprintService), 'getProjectSprints')
+				.mockResolvedValue([sprint50, sprint49]);
+			store = TestBed.inject(Store);
+			store.user = { id: 'user-1', tenantId: 'tenant-1' } as IUser;
+			store.selectedOrganization = { id: 'organization-1', tenantId: 'tenant-1' } as IOrganization;
+		});
+
+		afterEach(() => {
+			store.selectedProject = null;
+			store.selectedOrganization = null;
+		});
+
+		const open = async (task?: ITask) => {
+			const dialog = TestBed.createComponent(AddTaskDialogComponent);
+			dialog.componentInstance.task = task;
+			dialog.detectChanges();
+			await dialog.whenStable();
+			return dialog.componentInstance;
+		};
+
+		it('makes a new task a plain task, with no dates and no sprint', async () => {
+			const dialog = await open();
+
+			expect(dialog.form.get('issueType').value).toBe(TaskTypeEnum.TASK);
+			expect(dialog.form.get('startDate').value).toBeFalsy();
+			expect(dialog.form.get('organizationSprintId').value).toBeNull();
+		});
+
+		it("offers the project's sprints", async () => {
+			store.selectedProject = website;
+
+			const dialog = await open();
+
+			expect(getProjectSprints).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'project-1' }));
+			expect(dialog.availableSprints).toEqual([sprint50, sprint49]);
+		});
+
+		it('shows what an edited task has and sends it back', async () => {
+			const dialog = await open({
+				id: 'task-1',
+				title: 'Checkout flow',
+				status: TaskStatusEnum.OPEN,
+				project: website,
+				issueType: TaskTypeEnum.BUG,
+				startDate: new Date('2026-12-01'),
+				organizationSprintId: 'sprint-50',
+				members: [],
+				teams: []
+			} as ITask);
+
+			expect(dialog.form.get('issueType').value).toBe(TaskTypeEnum.BUG);
+			expect(dialog.form.get('startDate').value).toEqual(new Date('2026-12-01'));
+			expect(dialog.form.get('organizationSprintId').value).toBe('sprint-50');
+			expect(dialog.form.value).toEqual(
+				expect.objectContaining({ issueType: TaskTypeEnum.BUG, organizationSprintId: 'sprint-50' })
+			);
+		});
+
+		it("drops a sprint that is not the project's", async () => {
+			getProjectSprints.mockResolvedValue([sprint49]);
+
+			const dialog = await open({
+				id: 'task-1',
+				title: 'Checkout flow',
+				status: TaskStatusEnum.OPEN,
+				project: website,
+				organizationSprintId: 'sprint-of-another-project',
+				members: [],
+				teams: []
+			} as ITask);
+
+			expect(dialog.form.get('organizationSprintId').value).toBeNull();
+		});
+
+		it('clears the sprint with the project', async () => {
+			store.selectedProject = website;
+			const dialog = await open();
+			dialog.form.patchValue({ organizationSprintId: 'sprint-50' });
+
+			dialog.organizationContactControl.setValue('another-client');
+
+			expect(dialog.form.get('organizationSprintId').value).toBeNull();
+			expect(dialog.availableSprints).toEqual([]);
+		});
+
+		it('offers no sprint when the sprints cannot be read', async () => {
+			getProjectSprints.mockRejectedValue(new Error('403'));
+			store.selectedProject = website;
+
+			const dialog = await open();
+
+			expect(dialog.availableSprints).toEqual([]);
 		});
 	});
 });

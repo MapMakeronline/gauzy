@@ -4620,6 +4620,17 @@
 		"SETTINGS": "crwdns10372:0crwdne10372:0",
 		"MODULE": "Mudil",
 		"SELECT_MODULE": "Mudil",
+		"START_DATE": "Start date",
+		"TASK_TYPE": "Type",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "No sprint (backlog)",
+		"TASK_TYPES": {
+			"EPIC": "Epic",
+			"STORY": "Story",
+			"TASK": "Task",
+			"BUG": "Bug",
+			"MEMO": "Memo"
+		},
 		"TRASH": {
 			"TITLE": "Trash",
 			"BACK": "Back to tasks",
