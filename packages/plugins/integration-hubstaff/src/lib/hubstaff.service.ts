@@ -68,6 +68,7 @@ import {
 	OrganizationContactCreateCommand,
 	RequestContext,
 	TimeLogService,
+	OrganizationContactService,
 	DEFAULT_ENTITY_SETTINGS,
 	PROJECT_TIED_ENTITIES,
 	mergeOverlappingDateRanges
@@ -130,6 +131,14 @@ export function hubstaffFailure(error: unknown, message: string): Error {
 	const status = typeof (error as any)?.getStatus === 'function' ? (error as any).getStatus() : (error as any)?.status;
 	if (status === HttpStatus.UNAUTHORIZED) return new HttpException({ message }, HttpStatus.UNAUTHORIZED);
 	return new Error(message);
+}
+
+/** [GARD] A contact's name as compared with a Hubstaff client's: case and spacing aside. */
+export function contactNameKey(name: unknown): string {
+	return String(name ?? '')
+		.trim()
+		.replace(/\s+/g, ' ')
+		.toLocaleLowerCase('pl');
 }
 
 /** [GARD] The time slots of one week of a Hubstaff organization, read ahead by an update. */
@@ -273,7 +282,9 @@ export class HubstaffService {
 		private readonly _integrationService: IntegrationService,
 		private readonly _integrationTenantSyncService: IntegrationTenantSyncService,
 		/** [GARD] To extend an imported time log rather than add one over it (optional: absent in some tests). */
-		@Optional() private readonly _timeLogService?: TimeLogService
+		@Optional() private readonly _timeLogService?: TimeLogService,
+		/** [GARD] To match a Hubstaff client to the organization's contact of the same name (optional in tests). */
+		@Optional() private readonly _organizationContactService?: OrganizationContactService
 	) {}
 
 	/**
@@ -858,6 +869,19 @@ export class HubstaffService {
 		clients: Array<{ id: string; name: string; emails: string[]; phone: string; budget?: any }>;
 	}): Promise<IIntegrationMap[]> {
 		try {
+			// [GARD] The organization's contacts by name: a Hubstaff client with no map yet is matched to the contact of
+			// its name (the contacts were entered in Gauzy before the clients were ever synced), and created only when
+			// there is none, so a sync does not add every client a second time.
+			const contactsByName = new Map<string, Promise<any>>();
+			if (this._organizationContactService) {
+				const contacts = await this._organizationContactService
+					.find({ where: { organizationId } } as never)
+					.catch(() => [] as any[]);
+				for (const contact of contacts || []) {
+					const key = contactNameKey(contact?.name);
+					if (key && !contactsByName.has(key)) contactsByName.set(key, Promise.resolve(contact));
+				}
+			}
 			return await Promise.all(
 				clients.map(async ({ id, name, emails, phone, budget = {} as any }) => {
 					const { record } = await this._integrationMapService.findOneOrFailByOptions({
@@ -880,16 +904,23 @@ export class HubstaffService {
 						clientBudget['budget'] = wholeBudget(budget[clientBudget['budgetType']]);
 					}
 
-					const gauzyClient = await this._commandBus.execute(
-						new OrganizationContactCreateCommand({
-							name,
-							organizationId,
-							primaryEmail: emails[0],
-							primaryPhone: phone,
-							contactType: ContactType.CLIENT,
-							...clientBudget
-						})
-					);
+					const key = contactNameKey(name);
+					let contact$ = key ? contactsByName.get(key) : undefined;
+					if (!contact$) {
+						contact$ = this._commandBus.execute(
+							new OrganizationContactCreateCommand({
+								name,
+								organizationId,
+								primaryEmail: emails?.[0],
+								primaryPhone: phone,
+								contactType: ContactType.CLIENT,
+								...clientBudget
+							})
+						);
+						// A client named twice in one run is created once.
+						if (key) contactsByName.set(key, contact$);
+					}
+					const gauzyClient = await contact$;
 					return await this._commandBus.execute(
 						new IntegrationMapSyncEntityCommand({
 							gauzyId: gauzyClient.id,

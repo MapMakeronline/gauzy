@@ -380,3 +380,60 @@ describe('HubstaffService.syncOrganizations keeps the first map and the organiza
 		expect(execute).toHaveBeenCalledTimes(1);
 	});
 });
+
+/**
+ * [GARD] GARD's contacts were entered in Gauzy before the Hubstaff clients were ever synced: a client with no map was
+ * created a second time. It is now matched to the contact of its name.
+ */
+describe('HubstaffService.syncClients matches a client to the contact of its name (GARD)', () => {
+	const setup = (contacts: Array<{ id: string; name: string }>) => {
+		const execute = jest.fn(async (command: any) =>
+			command.input?.entity === 'Client' ? { id: 'map-' + command.input.sourceId, ...command.input } : { id: 'new-contact' }
+		);
+		const subject = new HubstaffService(
+			{} as never,
+			{ execute } as never,
+			{} as never,
+			{} as never,
+			{ findOneOrFailByOptions: jest.fn(async () => ({ success: false, record: null })) } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			undefined,
+			{ find: jest.fn(async () => contacts) } as never
+		);
+		return { subject, execute };
+	};
+	const client = (id: string, name: string) => ({ id, name, emails: [], phone: null as never });
+
+	it('maps a client to the existing contact of its name, case and spacing aside, and creates none', async () => {
+		const { subject, execute } = setup([{ id: 'contact-1', name: 'Gmina  Pilchowice' }]);
+
+		const maps = await subject.syncClients({
+			integrationId: 'integration-1',
+			organizationId: 'org-1',
+			clients: [client('h1', 'gmina pilchowice ')]
+		});
+
+		expect(execute).toHaveBeenCalledTimes(1);
+		expect(execute.mock.calls[0][0].input).toMatchObject({ entity: 'Client', gauzyId: 'contact-1', sourceId: 'h1' });
+		expect(maps[0]).toMatchObject({ gauzyId: 'contact-1' });
+	});
+
+	it('creates a client with no contact of its name once, even when it is listed twice', async () => {
+		const { subject, execute } = setup([]);
+
+		await subject.syncClients({
+			integrationId: 'integration-1',
+			organizationId: 'org-1',
+			clients: [client('h1', 'Nowy Klient'), client('h2', 'Nowy  klient')]
+		});
+
+		const created = execute.mock.calls.filter(([command]: any[]) => command.input?.entity !== 'Client');
+		expect(created).toHaveLength(1);
+		const mapped = execute.mock.calls.filter(([command]: any[]) => command.input?.entity === 'Client');
+		expect(mapped.map(([command]: any[]) => command.input.gauzyId)).toEqual(['new-contact', 'new-contact']);
+	});
+});
