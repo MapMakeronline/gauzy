@@ -4817,6 +4817,16 @@
 		"TASK_VIEW_MODE": "Режим просмотра задач",
 		"PROJECT": "Проект",
 		"COMPLETE_SPRINT": "Полный спринт",
+		"SHOW_COMPLETED_SPRINTS": "Show completed sprints ({{ count }})",
+		"HIDE_COMPLETED_SPRINTS": "Hide completed sprints",
+		"COMPLETE_SPRINT_DIALOG": {
+			"TITLE": "Complete {{ name }}",
+			"SUMMARY": "{{ done }} finished, {{ open }} unfinished.",
+			"MOVE_TO_NEXT": "Move unfinished tasks to the next sprint",
+			"MOVE_TO_BACKLOG": "Move unfinished tasks to the backlog",
+			"DONE_MOVED": "Sprint completed: {{ count }} unfinished tasks moved to {{ name }}.",
+			"DONE_BACKLOG": "Sprint completed: {{ count }} unfinished tasks moved to the backlog."
+		},
 		"DATE_START": "Дата начала",
 		"DATE_END": "Дата окончания",
 		"BACKLOG": "Отложенные",

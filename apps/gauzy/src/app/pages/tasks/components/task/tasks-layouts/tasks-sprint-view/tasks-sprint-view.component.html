@@ -1,12 +1,22 @@
 <div class="sprints">
+	@if (completedCount > 0) {
+		<div class="sprints__toolbar d-flex justify-content-end mb-2">
+			<button nbButton ghost size="small" (click)="showCompleted = !showCompleted">
+				{{
+					(showCompleted ? 'TASKS_PAGE.HIDE_COMPLETED_SPRINTS' : 'TASKS_PAGE.SHOW_COMPLETED_SPRINTS')
+						| translate: { count: completedCount }
+				}}
+			</button>
+		</div>
+	}
 	<nb-accordion multi>
-		@for (sprint of sprints; track sprint) {
-			<nb-accordion-item [expanded]="false">
+		@for (sprint of shownSprints; track sprint.id) {
+			<nb-accordion-item [expanded]="false" [class.sprint--completed]="isCompleted(sprint)">
 				<nb-accordion-item-header class="d-flex flex-column align-items-start">
 					<div class="sprint__title w-100 d-flex flex-row justify-content-between">
 						<div class="h6">{{ sprint.name }}</div>
 						<div class="sprint__actions mr-5">
-							@if (sprint.isActive) {
+							@if (!isCompleted(sprint)) {
 								<button nbButton size="tiny" (click)="completeSprint(sprint, $event)">
 									{{ 'TASKS_PAGE.COMPLETE_SPRINT' | translate }}
 								</button>

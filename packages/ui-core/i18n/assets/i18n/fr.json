@@ -4789,6 +4789,16 @@
 		"TASK_VIEW_MODE": "Mode de vue des tâches",
 		"PROJECT": "Projet",
 		"COMPLETE_SPRINT": "Compléter Sprint",
+		"SHOW_COMPLETED_SPRINTS": "Show completed sprints ({{ count }})",
+		"HIDE_COMPLETED_SPRINTS": "Hide completed sprints",
+		"COMPLETE_SPRINT_DIALOG": {
+			"TITLE": "Complete {{ name }}",
+			"SUMMARY": "{{ done }} finished, {{ open }} unfinished.",
+			"MOVE_TO_NEXT": "Move unfinished tasks to the next sprint",
+			"MOVE_TO_BACKLOG": "Move unfinished tasks to the backlog",
+			"DONE_MOVED": "Sprint completed: {{ count }} unfinished tasks moved to {{ name }}.",
+			"DONE_BACKLOG": "Sprint completed: {{ count }} unfinished tasks moved to the backlog."
+		},
 		"DATE_START": "Date de début",
 		"DATE_END": "Date de fin",
 		"BACKLOG": "Retard",
