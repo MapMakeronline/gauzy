@@ -5304,6 +5304,18 @@
 		"ESTIMATE_HOURS": "时",
 		"ESTIMATE_MINUTES": "Mins - 分钟",
 		"TASKS_STATUS": "状态",
+		"WORKFLOW": {
+			"TITLE": "Workflow buttons",
+			"ADD": "Add button",
+			"EMPTY": "No buttons yet. A button shows on a task in a status and moves it on in one click.",
+			"WHEN": "On tasks in",
+			"LABEL": "Button",
+			"LABEL_EXAMPLE": "e.g. Ready for review",
+			"MOVE_TO": "Moves to",
+			"HAND_TO": "Hands to",
+			"REPLACE": "Instead of the current people",
+			"SAVED": "Button saved"
+		},
 		"CREATE_STATUS": "创建状态",
 		"TASK_PRIORITY": "优先",
 		"TASK_SIZE": "大小",

@@ -226,6 +226,7 @@ export * from './lib/task-automation.model';
 export * from './lib/task-template.model';
 export * from './lib/task-version.model';
 export * from './lib/task-view.model';
+export * from './lib/task-workflow-button.model';
 export * from './lib/task.model';
 export * from './lib/tax-engine.model';
 export * from './lib/tax-line.model';

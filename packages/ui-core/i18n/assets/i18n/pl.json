@@ -4772,6 +4772,18 @@
 		"ESTIMATE_HOURS": "Godziny",
 		"ESTIMATE_MINUTES": "Minuty",
 		"TASKS_STATUS": "Status",
+		"WORKFLOW": {
+			"TITLE": "Przyciski workflow",
+			"ADD": "Dodaj przycisk",
+			"EMPTY": "Brak przycisków. Przycisk pojawia się na zadaniu w danym statusie i jednym kliknięciem przenosi je dalej.",
+			"WHEN": "Na zadaniach w",
+			"LABEL": "Przycisk",
+			"LABEL_EXAMPLE": "np. Do przeglądu",
+			"MOVE_TO": "Przenosi do",
+			"HAND_TO": "Przekazuje",
+			"REPLACE": "Zamiast obecnych osób",
+			"SAVED": "Zapisano przycisk"
+		},
 		"CREATE_STATUS": "Utwórz status",
 		"TASK_PRIORITY": "Priorytet",
 		"TASK_SIZE": "Rozmiar",
