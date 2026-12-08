@@ -169,7 +169,7 @@ export class TaskOverviewService {
 	private async finishedSamples(tenantId: ID, organizationId: ID, hidden: Set<ID>): Promise<IFinishedTaskSample[]> {
 		const manager = this.documentLinks.manager;
 		const recent = await manager.getRepository(Task).find({
-			select: { id: true, projectId: true, issueType: true, estimate: true, status: true, taskStatus: { id: true, name: true, isDone: true } },
+			select: { id: true, projectId: true, issueType: true, estimate: true, status: true, updatedAt: true, taskStatus: { id: true, name: true, isDone: true } },
 			where: { tenantId, organizationId },
 			relations: { taskStatus: true },
 			order: { updatedAt: 'DESC' },
