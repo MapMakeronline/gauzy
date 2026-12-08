@@ -1,0 +1,101 @@
+import { ITaskOverviewRow } from '@gauzy/contracts';
+import {
+	EMPTY_FILTERS,
+	filterOptions,
+	groupRows,
+	hoursLabel,
+	matchesFilters,
+	summarise,
+	timeBars,
+	timeScale,
+	toCsv,
+	workload
+} from './task-overview.utils';
+
+const H = 3600;
+const row = (over: Partial<ITaskOverviewRow>): ITaskOverviewRow => ({
+	id: 'x',
+	key: 'STR-1',
+	title: 'Task',
+	isDone: false,
+	isOverdue: false,
+	dueDate: null,
+	project: { id: 'p1', name: 'Strona www' },
+	assignees: [{ id: 'e1', name: 'Anna Kowalska' }],
+	managers: [{ id: 'm1', name: 'Marek Wójcik' }],
+	estimate: 6 * H,
+	worked: 7.5 * H,
+	workedThisWeek: 3 * H,
+	document: null,
+	...over
+});
+
+describe('task overview page', () => {
+	it('writes hours the Polish way', () => {
+		expect(hoursLabel(7.5 * H)).toBe('7,5 h');
+		expect(hoursLabel(0)).toBe('0 h');
+	});
+
+	it('filters by person, project, manager, overdue and words', () => {
+		const a = row({ id: 'a', title: 'Formularz kontaktowy', isOverdue: true });
+		const b = row({ id: 'b', key: 'MAP-2', title: 'Warstwa działek', project: { id: 'p2', name: 'Mapy' }, assignees: [{ id: 'e2', name: 'Tomasz Rutkowski' }], managers: [] });
+		const rows = [a, b];
+		const ids = (f: Partial<typeof EMPTY_FILTERS>) => rows.filter((r) => matchesFilters(r, { ...EMPTY_FILTERS, ...f })).map((r) => r.id);
+		expect(ids({})).toEqual(['a', 'b']);
+		expect(ids({ personId: 'e2' })).toEqual(['b']);
+		expect(ids({ projectId: 'p1' })).toEqual(['a']);
+		expect(ids({ managerId: 'm1' })).toEqual(['a']);
+		expect(ids({ overdueOnly: true })).toEqual(['a']);
+		expect(ids({ search: 'działek map' })).toEqual(['b']);
+		expect(filterOptions(rows).people.map((p) => p.name)).toEqual(['Anna Kowalska', 'Tomasz Rutkowski']);
+	});
+
+	it('groups a task under each of its people, those without one last', () => {
+		const groups = groupRows(
+			[
+				row({ id: 'a', assignees: [{ id: 'e1', name: 'Zofia' }, { id: 'e2', name: 'Anna' }] }),
+				row({ id: 'b', assignees: [] })
+			],
+			'person',
+			'—'
+		);
+		expect(groups.map((g) => [g.label, g.rows.map((r) => r.id)])).toEqual([
+			['Anna', ['a']],
+			['Zofia', ['a']],
+			['—', ['b']]
+		]);
+	});
+
+	it('sums the tiles and the load', () => {
+		const weekStart = new Date('2026-12-07T00:00:00');
+		const rows = [
+			row({ id: 'a', isOverdue: true, dueDate: new Date('2026-12-05T00:00:00') }),
+			row({ id: 'b', dueDate: new Date('2026-12-10T00:00:00'), estimate: 30 * H, assignees: [{ id: 'e1', name: 'Anna Kowalska' }] }),
+			row({ id: 'c', isDone: true })
+		];
+		const summary = summarise(rows, weekStart);
+		expect(summary.open).toBe(2);
+		expect(summary.overdue.map((r) => r.id)).toEqual(['a']);
+		expect(summary.dueThisWeek).toBe(1);
+
+		const [anna] = workload(rows);
+		expect(anna).toEqual(expect.objectContaining({ name: 'Anna Kowalska', initials: 'AK', tasks: 2, overdue: 1, estimate: 36 * H, overloaded: true }));
+	});
+
+	it('draws the three bars on one scale, the hours on a long bar and after a short one, orange past the estimate', () => {
+		const r = row({ estimate: 6 * H, worked: 7.5 * H, workedThisWeek: 1 * H });
+		const scale = timeScale([r]);
+		expect(scale).toBe(8 * H); // at least eight hours wide
+		const [estimate, worked, week] = timeBars(r, scale);
+		expect(estimate).toEqual(expect.objectContaining({ width: '75%', inside: true, over: false }));
+		expect(worked).toEqual(expect.objectContaining({ width: '94%', inside: true, over: true }));
+		expect(week).toEqual(expect.objectContaining({ width: '13%', inside: false, label: '1 h' }));
+		expect(timeBars(row({ workedThisWeek: 0 }), scale)[2].width).toBe('0%');
+	});
+
+	it('exports CSV for Polish Excel', () => {
+		const csv = toCsv([row({ title: 'Raport "Q4"', document: { name: 'x', url: 'https://d/x' } })], () => '05.12.2026');
+		expect(csv.startsWith('﻿"Zadanie";')).toBe(true);
+		expect(csv).toContain('"STR-1 Raport ""Q4""";"Strona www";"Anna Kowalska";"Marek Wójcik";"6";"7,5";"3";"05.12.2026";"https://d/x"');
+	});
+});
