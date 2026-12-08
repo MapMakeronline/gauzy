@@ -86,7 +86,7 @@ describe('task overview', () => {
 	});
 
 	it('takes only web links for documents', () => {
-		expect(isSafeDocumentUrl('https://chmura.biurogard.com/f/123')).toBe(true);
+		expect(isSafeDocumentUrl('https://docs.example.com/f/123')).toBe(true);
 		expect(isSafeDocumentUrl('http://intranet/doc.pdf')).toBe(true);
 		expect(isSafeDocumentUrl('javascript:alert(1)')).toBe(false);
 		expect(isSafeDocumentUrl('data:text/html,hi')).toBe(false);
