@@ -8625,6 +8625,16 @@
 		"HOURS_PER_DAY": "Horas por día",
 		"LAST_DAYS": "Últimos {{ count }} días",
 		"RECURRENCE": {
+			"SET": "Set",
+			"CHANGE": "Change",
+			"SUMMARY": {
+				"DAILY_ONE": "Daily{{ until }}",
+				"DAILY_MANY": "Every {{ count }} days{{ until }}",
+				"WEEKLY_ONE": "Weekly{{ on }}{{ until }}",
+				"WEEKLY_MANY": "Every {{ count }} weeks{{ on }}{{ until }}",
+				"MONTHLY_ONE": "Monthly{{ on }}{{ until }}",
+				"MONTHLY_MANY": "Every {{ count }} months{{ on }}{{ until }}"
+			},
 			"TITLE": "Recurring",
 			"REPEAT": "Repeat",
 			"EVERY": "Every",
@@ -8633,8 +8643,6 @@
 			"ON_MONTH_DAY": "Day of month",
 			"UNTIL": "Until",
 			"SAVED": "Recurrence saved",
-			"HINT_ON": "When this task is finished, the next one is created with the next due date ({{ count }} created so far).",
-			"HINT_OFF": "The task does not repeat.",
 			"FREQUENCY": {
 				"NONE": "Never",
 				"DAILY": "Daily",
