@@ -89,3 +89,29 @@ nb-accordion {
 .sprint--completed {
 	opacity: 0.65;
 }
+
+.sprints__toolbar {
+	gap: 0.5rem;
+
+	.whose {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.search {
+		max-width: 16rem;
+	}
+}
+
+.sprints__toolbar {
+	gap: 0.5rem;
+
+	.whose {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.search {
+		max-width: 16rem;
+	}
+}

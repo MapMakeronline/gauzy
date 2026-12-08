@@ -4819,6 +4819,15 @@
 		"COMPLETE_SPRINT": "Полный спринт",
 		"SHOW_COMPLETED_SPRINTS": "Show completed sprints ({{ count }})",
 		"HIDE_COMPLETED_SPRINTS": "Hide completed sprints",
+		"SPRINT_TASKS": "Tasks: {{ count }}",
+		"SPRINT_ESTIMATE": "Estimate: {{ hours }} h",
+		"SPRINT_FILTER": {
+			"WHOSE": "Whose tasks",
+			"ME": "Me",
+			"ALL": "All",
+			"OTHERS": "Members",
+			"SEARCH": "Search tasks"
+		},
 		"COMPLETE_SPRINT_DIALOG": {
 			"TITLE": "Complete {{ name }}",
 			"SUMMARY": "{{ done }} finished, {{ open }} unfinished.",

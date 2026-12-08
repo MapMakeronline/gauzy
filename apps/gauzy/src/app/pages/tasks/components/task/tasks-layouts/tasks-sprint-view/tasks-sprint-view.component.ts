@@ -83,6 +83,48 @@ export class TasksSprintViewComponent extends GauzyEditableGridComponent<ITask> 
 		return this.sprints.filter((sprint) => this.isCompleted(sprint)).length;
 	}
 
+	/** Whose tasks are shown, as Hubstaff's Me / All / Members switch: mine, everyone's, or the others'. */
+	whose: 'all' | 'me' | 'others' = 'all';
+	/** Words a shown task's title or number must contain. */
+	search = '';
+
+	/** Filtering hides tasks, so the lists are no longer what is dragged: dragging waits until it is off. */
+	get isFiltering(): boolean {
+		return this.whose !== 'all' || !!this.search.trim();
+	}
+
+	private get myEmployeeId(): string | undefined {
+		const user = this.storeService.user;
+		return user?.employee?.id || user?.employeeId;
+	}
+
+	/** Whether a task is shown under the current switch and search. */
+	isShown(task: ITask): boolean {
+		if (this.whose !== 'all') {
+			const me = this.myEmployeeId;
+			const people = [...(task.members || []), ...(((task as any).employees as { id: string }[]) || [])];
+			const mine = !!me && people.some((person) => person?.id === me);
+			if (this.whose === 'me' ? !mine : mine) return false;
+		}
+		const words = this.search.trim().toLowerCase();
+		if (words) {
+			const text = `${(task as any).taskNumber || ''} ${task.number ?? ''} ${task.title || ''}`.toLowerCase();
+			if (!words.split(/\s+/).every((word) => text.includes(word))) return false;
+		}
+		return true;
+	}
+
+	/** The tasks of a list that are shown. */
+	shown(tasks: ITask[] = []): ITask[] {
+		return this.isFiltering ? tasks.filter((task) => this.isShown(task)) : tasks;
+	}
+
+	/** The sum of the estimates of a list's tasks, in hours rounded to a tenth; Hubstaff adds them up too. */
+	estimateHours(tasks: ITask[] = []): number {
+		const seconds = tasks.reduce((sum, task) => sum + (Number(task.estimate) || 0), 0);
+		return Math.round((seconds / 3600) * 10) / 10;
+	}
+
 	ngOnInit(): void {
 		this.backlogTasks = this.tasks;
 		this.sprintActions = [

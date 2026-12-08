@@ -1,14 +1,36 @@
 <div class="sprints">
-	@if (completedCount > 0) {
-		<div class="sprints__toolbar d-flex justify-content-end mb-2">
-			<button nbButton ghost size="small" (click)="showCompleted = !showCompleted">
+	<div class="sprints__toolbar d-flex flex-wrap align-items-center mb-2">
+		<div class="whose" role="group" [attr.aria-label]="'TASKS_PAGE.SPRINT_FILTER.WHOSE' | translate">
+			@for (option of ['me', 'all', 'others']; track option) {
+				<button
+					nbButton
+					size="small"
+					[status]="whose === option ? 'primary' : 'basic'"
+					[attr.aria-pressed]="whose === option"
+					(click)="whose = $any(option)"
+				>
+					{{ 'TASKS_PAGE.SPRINT_FILTER.' + (option | uppercase) | translate }}
+				</button>
+			}
+		</div>
+		<input
+			nbInput
+			fieldSize="small"
+			class="search"
+			type="search"
+			[(ngModel)]="search"
+			[placeholder]="'TASKS_PAGE.SPRINT_FILTER.SEARCH' | translate"
+			[attr.aria-label]="'TASKS_PAGE.SPRINT_FILTER.SEARCH' | translate"
+		/>
+		@if (completedCount > 0) {
+			<button nbButton ghost size="small" class="ml-auto" (click)="showCompleted = !showCompleted">
 				{{
 					(showCompleted ? 'TASKS_PAGE.HIDE_COMPLETED_SPRINTS' : 'TASKS_PAGE.SHOW_COMPLETED_SPRINTS')
 						| translate: { count: completedCount }
 				}}
 			</button>
-		</div>
-	}
+		}
+	</div>
 	<nb-accordion multi>
 		@for (sprint of shownSprints; track sprint.id) {
 			<nb-accordion-item [expanded]="false" [class.sprint--completed]="isCompleted(sprint)">
@@ -24,7 +46,14 @@
 						</div>
 					</div>
 					<div class="sprint__details row">
-						<div class="col">Tasks: {{ sprint.tasks?.length }}</div>
+						<div class="col">
+							{{ 'TASKS_PAGE.SPRINT_TASKS' | translate: { count: shown(sprint.tasks).length } }}
+						</div>
+						@if (estimateHours(shown(sprint.tasks)) > 0) {
+							<div class="col">
+								{{ 'TASKS_PAGE.SPRINT_ESTIMATE' | translate: { hours: estimateHours(shown(sprint.tasks)) } }}
+							</div>
+						}
 						@if (sprint.startDate) {
 							<div class="col">
 								<div class="d-flex flex-column">
@@ -52,9 +81,10 @@
 							cdkDropList
 							[cdkDropListData]="sprint.tasks"
 							[cdkDropListConnectedTo]="sprintIds"
+							[cdkDropListDisabled]="isFiltering"
 							(cdkDropListDropped)="drop($event)"
 						>
-							@for (task of sprint.tasks; track trackByFn($index, task)) {
+							@for (task of shown(sprint.tasks); track trackByFn($index, task)) {
 								<ga-sprint-task
 									(taskActionEvent)="taskAction($event)"
 									(changeStatusEvent)="changeTaskStatus($event)"
@@ -79,9 +109,10 @@
 					cdkDropList
 					[cdkDropListData]="backlogTasks"
 					[cdkDropListConnectedTo]="sprintIds"
+					[cdkDropListDisabled]="isFiltering"
 					(cdkDropListDropped)="drop($event)"
 				>
-					@for (task of backlogTasks; track task) {
+					@for (task of shown(backlogTasks); track task) {
 						<ga-sprint-task
 							(changeStatusEvent)="changeTaskStatus($event)"
 							(taskActionEvent)="taskAction($event)"
