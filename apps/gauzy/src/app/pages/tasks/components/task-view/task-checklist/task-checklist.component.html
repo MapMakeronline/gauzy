@@ -1,3 +1,4 @@
+@if (!hidden) {
 <section class="panel project-view-panel checklist" [nbSpinner]="loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
 	<header class="panel-header">
 		<div class="panel-heading">
@@ -9,7 +10,13 @@
 				<span class="panel-caption">{{ progress.done }}/{{ progress.total }}</span>
 			}
 		</div>
+		@if (canEdit && !items.length && !adding) {
+			<button nbButton ghost size="tiny" (click)="startAdding()">
+				<nb-icon icon="plus-outline"></nb-icon>{{ 'TASK_VIEW.CHECKLIST.ADD' | translate }}
+			</button>
+		}
 	</header>
+	@if (items.length || adding) {
 	<div class="panel-body">
 		@if (progress.total) {
 			<nb-progress-bar
@@ -90,11 +97,12 @@
 				class="checklist__new"
 				[(ngModel)]="newTitle"
 				(keydown.enter)="add()"
+				(keydown.escape)="adding = false"
 				[placeholder]="'TASK_VIEW.CHECKLIST.ADD_PLACEHOLDER' | translate"
 				[attr.aria-label]="'TASK_VIEW.CHECKLIST.ADD' | translate"
 			/>
-		} @else if (!loading && !items.length) {
-			<p class="checklist__empty">{{ 'TASK_VIEW.CHECKLIST.EMPTY' | translate }}</p>
 		}
 	</div>
+	}
 </section>
+}

@@ -1,9 +1,6 @@
 <div class="overview" [nbSpinner]="loading" nbSpinnerSize="large">
 	<header class="overview__header">
-		<div>
-			<h1 class="overview__title">{{ 'TASKS_PAGE.OVERVIEW.TITLE' | translate }}</h1>
-			<p class="overview__lead">{{ 'TASKS_PAGE.OVERVIEW.LEAD' | translate }}</p>
-		</div>
+		<h1 class="overview__title">{{ 'TASKS_PAGE.OVERVIEW.TITLE' | translate }}</h1>
 		<div class="overview__actions">
 			<button nbButton size="small" [attr.aria-expanded]="phoneOpen" (click)="togglePhone()">
 				<nb-icon icon="smartphone-outline"></nb-icon>{{ 'TASKS_PAGE.OVERVIEW.PHONE.BUTTON' | translate }}

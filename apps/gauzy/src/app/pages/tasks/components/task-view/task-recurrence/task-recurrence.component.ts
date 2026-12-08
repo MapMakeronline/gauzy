@@ -73,6 +73,8 @@ export class TaskRecurrenceComponent implements OnChanges {
 	form: IRecurrenceForm = formOf(null);
 	loading = false;
 	saving = false;
+	/** The rule's form shows only when asked for: otherwise the panel is one line. */
+	editing = false;
 	private sequence = 0;
 
 	ngOnChanges(changes: SimpleChanges): void {
@@ -85,6 +87,42 @@ export class TaskRecurrenceComponent implements OnChanges {
 
 	get dirty(): boolean {
 		return JSON.stringify(this.form) !== JSON.stringify(formOf(this.saved));
+	}
+
+	/** Nothing to show to someone who cannot set a rule on a task that has none. */
+	get hidden(): boolean {
+		return !this.loading && !this.saved && !this.canEdit;
+	}
+
+	/** The saved rule in a few words: "Every 2 weeks, Monday, until 31.03.2027". */
+	get summary(): { key: string; params: Record<string, unknown> } | null {
+		const rule = this.saved;
+		if (!rule) return null;
+		const every = rule.interval > 1 ? 'MANY' : 'ONE';
+		const on =
+			rule.frequency === TaskRecurrenceFrequencyEnum.WEEKLY && rule.weekday !== null && rule.weekday !== undefined
+				? this.weekdayName(rule.weekday)
+				: rule.frequency === TaskRecurrenceFrequencyEnum.MONTHLY && rule.monthDay
+				? `${rule.monthDay}.`
+				: '';
+		return {
+			key: `TASK_VIEW.RECURRENCE.SUMMARY.${rule.frequency.toUpperCase()}_${every}`,
+			params: {
+				count: rule.interval,
+				on: on ? `, ${on}` : '',
+				until: rule.endsOn ? ` · ${moment(rule.endsOn).format('DD.MM.YYYY')}` : ''
+			}
+		};
+	}
+
+	edit(): void {
+		this.form = formOf(this.saved);
+		this.editing = true;
+	}
+
+	cancel(): void {
+		this.form = formOf(this.saved);
+		this.editing = false;
 	}
 
 	weekdayName(day: number): string {
@@ -147,6 +185,7 @@ export class TaskRecurrenceComponent implements OnChanges {
 				);
 			}
 			this.form = formOf(this.saved);
+			this.editing = false;
 			this._toastr.success('TASK_VIEW.RECURRENCE.SAVED');
 		} catch (error) {
 			this._toastr.danger(error);
