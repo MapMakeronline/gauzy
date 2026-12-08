@@ -3,20 +3,29 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	inject,
 	input,
 	LOCALE_ID,
 	NgZone,
 	output,
+	signal,
+	untracked,
 	ViewEncapsulation
 } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ID, ITask, ITaskViewGroupCount } from '@gauzy/contracts';
 import { dueDateShown } from '@gauzy/ui-core/common';
+import { TimesheetStatisticsService } from '@gauzy/ui-core/core';
 import { ReactHostDirective } from '@gauzy/ui-react';
 import { BoardField, BoardMove, boardOf, BoardRecord, moveChanges } from '../../models/board';
 import { isOverdue } from '../task-list/task-list.component';
 import { TaskBoard, TaskBoardProps } from './TaskBoard';
+
+/** How many tasks one read of the logged time asks for. */
+const WORKED_PART = 200;
+/** The logged time is counted from this day on: all of it. */
+const WORKED_FROM = '2000-01-01T00:00:00.000Z';
 
 /**
  * The board layout of a saved view: its loaded tasks as cards in columns, drawn by SVAR Kanban (React, MIT) through
@@ -38,6 +47,7 @@ export class BoardComponent {
 	private readonly translate = inject(TranslateService);
 	private readonly locale = inject(LOCALE_ID);
 	private readonly zone = inject(NgZone);
+	private readonly statistics = inject(TimesheetStatisticsService);
 
 	readonly tasks = input<ITask[]>([]);
 	readonly field = input<BoardField>('status');
@@ -54,6 +64,48 @@ export class BoardComponent {
 	/** The language, so the words of the board follow a change of it. */
 	private readonly language = this.translate.currentLang;
 
+	/** The time logged on each loaded task (seconds, by task id), read from the platform's timesheet statistics. */
+	private readonly worked = signal<ReadonlyMap<string, number>>(new Map());
+	/** The read the board waits for: an older one that answers late is dropped. */
+	private workedRead = 0;
+
+	constructor() {
+		effect(() => {
+			const tasks = this.tasks();
+			untracked(() => this.readWorked(tasks));
+		});
+	}
+
+	/** Reads the time logged on the tasks, all of it (no date range), in parts of {@link WORKED_PART} tasks. */
+	private async readWorked(tasks: readonly ITask[]): Promise<void> {
+		const read = ++this.workedRead;
+		const first = tasks[0];
+		if (!first) {
+			this.worked.set(new Map());
+			return;
+		}
+		const ids = [...new Set(tasks.map((task) => String(task.id)))];
+		// A task the statistics leave out has no time logged on it.
+		const worked = new Map<string, number>(ids.map((id) => [id, 0]));
+		try {
+			for (let start = 0; start < ids.length; start += WORKED_PART) {
+				const rows = await this.statistics.getTasksStatistics({
+					organizationId: first.organizationId,
+					tenantId: first.tenantId,
+					taskIds: ids.slice(start, start + WORKED_PART),
+					startDate: WORKED_FROM,
+					endDate: new Date(Date.now() + 86_400_000).toISOString(),
+					defaultRange: false
+				} as never);
+				for (const row of rows ?? []) worked.set(String(row.id), Number(row.duration) || 0);
+			}
+		} catch {
+			// Without the reader's right to the timesheets the cards show the estimate alone.
+			worked.clear();
+		}
+		if (read === this.workedRead) this.worked.set(worked);
+	}
+
 	protected readonly board = computed(() => {
 		this.language();
 		const none = this.translate.instant('TASK_VIEWS.GROUP.NO_VALUE');
@@ -62,6 +114,7 @@ export class BoardComponent {
 
 	protected readonly props = computed<Record<string, unknown>>(() => {
 		const board = this.board();
+		const worked = this.worked();
 		const field = board.field;
 		const records = this.records();
 		const props: TaskBoardProps = {
@@ -72,7 +125,9 @@ export class BoardComponent {
 			cards: board.cards.map(({ task, ...card }) => ({
 				...card,
 				due: task.dueDate ? formatDate(dueDateShown(task.dueDate), 'mediumDate', this.locale) : null,
-				overdue: isOverdue(task)
+				overdue: isOverdue(task),
+				estimate: Number(task.estimate) > 0 ? Number(task.estimate) : null,
+				worked: worked.get(String(task.id)) ?? null
 			})),
 			editable: this.editable() && board.movable,
 			canDrop: (column) => !!moveChanges(field, column, records),

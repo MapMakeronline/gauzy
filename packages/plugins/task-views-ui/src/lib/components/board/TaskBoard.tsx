@@ -21,6 +21,10 @@ export interface TaskBoardCard {
 	due: string | null;
 	overdue: boolean;
 	people: BoardPerson[];
+	/** The task's estimate, in seconds (null when it has none). */
+	estimate: number | null;
+	/** The time logged on the task, in seconds (null while unknown). */
+	worked: number | null;
 }
 
 export interface TaskBoardColumn {
@@ -66,6 +70,10 @@ const styles: Record<string, CSSProperties> = {
 		overflowWrap: 'anywhere',
 		color: 'var(--text-basic-color)'
 	},
+	time: { display: 'flex', flexDirection: 'column', gap: 3 },
+	timeText: { display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-hint-color)' },
+	timeOver: { color: 'var(--color-danger-default)', fontWeight: 600 },
+	bar: { height: 4, borderRadius: 2, background: 'var(--background-basic-color-3)', overflow: 'hidden' },
 	foot: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 },
 	due: { fontSize: '0.75rem', color: 'var(--text-hint-color)', whiteSpace: 'nowrap' },
 	overdue: { color: 'var(--color-danger-default)' },
@@ -87,6 +95,38 @@ const styles: Record<string, CSSProperties> = {
 		boxSizing: 'content-box',
 		textTransform: 'uppercase'
 	}
+};
+
+/** Seconds as hours, one decimal when not whole: `5.5 h`. */
+function hoursOf(seconds: number): string {
+	const hours = Math.round((seconds / 3600) * 10) / 10;
+	return `${hours.toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+}
+
+/** The estimate and the logged time of a task, with a bar of the share used (red past the estimate). */
+const TimeLine: FC<{ estimate: number | null; worked: number | null }> = ({ estimate, worked }) => {
+	if (!estimate && !worked) return null;
+	const over = !!estimate && !!worked && worked > estimate;
+	const share = estimate ? Math.min(1, (worked ?? 0) / estimate) : 0;
+	return (
+		<div style={styles.time} data-test="board-card-time">
+			<div style={{ ...styles.timeText, ...(over ? styles.timeOver : {}) }}>
+				<span title="Logged">⏱ {hoursOf(worked ?? 0)}</span>
+				{estimate ? <span title="Estimate">/ {hoursOf(estimate)}</span> : null}
+			</div>
+			{estimate ? (
+				<div style={styles.bar}>
+					<div
+						style={{
+							width: `${Math.round(share * 100)}%`,
+							height: '100%',
+							background: over ? 'var(--color-danger-default)' : 'var(--color-primary-default)'
+						}}
+					/>
+				</div>
+			) : null}
+		</div>
+	);
 };
 
 function initialsOf(name: string): string {
@@ -178,6 +218,7 @@ export const TaskBoard: FC<TaskBoardProps> = ({ columns, cards, editable, canDro
 						>
 							{task.title}
 						</a>
+						<TimeLine estimate={task.estimate} worked={task.worked} />
 						{(task.due || task.people.length > 0) && (
 							<div style={styles.foot}>
 								{task.due && (
