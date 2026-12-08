@@ -342,6 +342,30 @@ $warning: #8a4b00;
 	}
 }
 
+.doc-add {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	cursor: pointer;
+	color: var(--text-hint-color);
+	opacity: 0.45;
+	display: inline-flex;
+
+	nb-icon {
+		font-size: 1rem;
+	}
+
+	&:hover,
+	&:focus-visible {
+		opacity: 1;
+		color: var(--text-primary-color);
+	}
+}
+
+.doc-input {
+	min-width: 12rem;
+}
+
 .doc {
 	display: inline-flex;
 	align-items: center;

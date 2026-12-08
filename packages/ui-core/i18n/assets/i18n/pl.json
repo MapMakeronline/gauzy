@@ -4817,6 +4817,8 @@
 			"COL_TIME": "Czas pracy",
 			"COL_DUE": "Termin",
 			"COL_DOCUMENT": "Dokument",
+			"ADD_DOCUMENT": "Dodaj link do dokumentu",
+			"DOCUMENT_URL": "Wklej link do dokumentu, Enter zapisuje",
 			"ESTIMATE": "Szacowany",
 			"WORKED": "Rzeczywisty",
 			"THIS_WEEK": "W tym tygodniu",

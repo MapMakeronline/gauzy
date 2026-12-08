@@ -4647,6 +4647,8 @@
 			"COL_TIME": "Time",
 			"COL_DUE": "Due date",
 			"COL_DOCUMENT": "Document",
+			"ADD_DOCUMENT": "Add a document link",
+			"DOCUMENT_URL": "Paste the document link, Enter to save",
 			"ESTIMATE": "Estimated",
 			"WORKED": "Actual",
 			"THIS_WEEK": "This week",
