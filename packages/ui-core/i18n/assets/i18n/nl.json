@@ -4761,6 +4761,15 @@
 		"TASK_DELETED": "Taak is verwijderd",
 		"TASK_MOVED_TO_TRASH": "Taak naar de prullenbak verplaatst",
 		"TASKS_PROJECT": "Project",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Gemaakt door",
 		"TASK_MEMBERS": "Werknemers",
 		"TASK_ASSIGNED_TO": "Toegewezen aan",

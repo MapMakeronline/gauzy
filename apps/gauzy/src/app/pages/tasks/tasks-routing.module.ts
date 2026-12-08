@@ -6,6 +6,7 @@ import { TaskComponent } from './components/task/task.component';
 import { TaskSettingsComponent } from './components/task/task-settings/task-settings.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
 import { TaskTrashPageComponent } from './components/task-trash/task-trash-page.component';
+import { OrgSprintsPageComponent } from './components/org-sprints/org-sprints-page.component';
 
 const routes: Routes = [
 	{
@@ -37,6 +38,19 @@ const routes: Routes = [
 				data: {
 					permissions: {
 						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+						redirectTo: '/pages/tasks/dashboard'
+					},
+					selectors: { project: false, team: false, employee: false, date: false }
+				}
+			},
+			{
+				// The current and next sprints of every project, as Hubstaff Tasks' Sprints page.
+				path: 'sprints',
+				component: OrgSprintsPageComponent,
+				canActivate: [PermissionsGuard],
+				data: {
+					permissions: {
+						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_SPRINT_VIEW],
 						redirectTo: '/pages/tasks/dashboard'
 					},
 					selectors: { project: false, team: false, employee: false, date: false }

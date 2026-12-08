@@ -4760,6 +4760,15 @@
 		"TASK_DELETED": "Zadanie zostało usunięte",
 		"TASK_MOVED_TO_TRASH": "Zadanie przeniesiono do kosza",
 		"TASKS_PROJECT": "Projekt",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprinty",
+			"CURRENT": "Bieżące",
+			"NEXT": "Następne",
+			"ME": "Ja",
+			"ALL": "Wszyscy",
+			"NO_TASKS": "Brak zadań.",
+			"EMPTY": "Brak bieżących i zaplanowanych sprintów."
+		},
 		"TASKS_CREATOR": "Stworzone przez",
 		"TASK_MEMBERS": "Pracownicy",
 		"TASK_ASSIGNED_TO": "Przypisany do",

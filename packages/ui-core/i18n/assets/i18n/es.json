@@ -4763,6 +4763,15 @@
 		"TASK_DELETED": "La tarea fue eliminada.",
 		"TASK_MOVED_TO_TRASH": "Tarea movida a la papelera",
 		"TASKS_PROJECT": "Proyecto",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Creado por",
 		"TASK_MEMBERS": "Empleados",
 		"TASK_ASSIGNED_TO": "Asignado a",

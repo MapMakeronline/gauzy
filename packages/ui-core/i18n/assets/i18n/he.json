@@ -4787,6 +4787,15 @@
 		"TASK_DELETED": "Task was removed",
 		"TASK_MOVED_TO_TRASH": "המשימה הועברה לסל המחזור",
 		"TASKS_PROJECT": "פרויקטים",
+		"ORG_SPRINTS": {
+			"TITLE": "Sprints",
+			"CURRENT": "Current",
+			"NEXT": "Next",
+			"ME": "Me",
+			"ALL": "All",
+			"NO_TASKS": "No tasks.",
+			"EMPTY": "No current or upcoming sprints."
+		},
 		"TASKS_CREATOR": "Created By",
 		"TASK_MEMBERS": "עובדים",
 		"TASK_ASSIGNED_TO": "Assigned To",
