@@ -76,6 +76,8 @@ export class TaskOverviewPageComponent implements OnInit {
 	truncated = false;
 	weekStart = moment().startOf('isoWeek').toDate();
 	includeDone = false;
+	/** The manager filter, grouping and checkboxes, out of sight until asked for. */
+	moreFilters = false;
 
 	filters: IOverviewFilters = { ...EMPTY_FILTERS };
 	groupBy: OverviewGroupBy = 'none';
@@ -210,17 +212,6 @@ export class TaskOverviewPageComponent implements OnInit {
 
 	loadWidth(person: IPersonLoad): string {
 		return `${Math.min(100, Math.round(person.share * 100))}%`;
-	}
-
-	get overdueKeys(): string {
-		return this.view.summary.overdue
-			.slice(0, 3)
-			.map((r) => r.key)
-			.join(', ');
-	}
-
-	get weekEndLabel(): string {
-		return moment(this.weekStart).add(6, 'days').format('DD.MM');
 	}
 
 	exportCsv(): void {
