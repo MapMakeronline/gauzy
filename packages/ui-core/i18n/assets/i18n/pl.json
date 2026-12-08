@@ -8740,6 +8740,11 @@
 		"SUBTASKS_DONE": "Ukończono {{ done }} z {{ total }}",
 		"NO_SUBTASKS": "Brak podzadań",
 		"ADD_SUBTASK": "Dodaj podzadanie",
+		"FOLLOW": {
+			"FOLLOW": "Obserwuj",
+			"FOLLOWING": "Obserwujesz",
+			"HINT": "Obserwujący dostają powiadomienia o zmianach w zadaniu"
+		},
 		"LINKED_ISSUES": "Powiązane zadania",
 		"DOCUMENTS": {
 			"TITLE": "Dokumenty",

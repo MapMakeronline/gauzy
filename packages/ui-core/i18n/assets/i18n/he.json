@@ -8749,6 +8749,11 @@
 		"SUBTASKS_DONE": "{{ done }} מתוך {{ total }} הושלמו",
 		"NO_SUBTASKS": "אין תתי־משימות",
 		"ADD_SUBTASK": "הוספת תת־משימה",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "משימות מקושרות",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

@@ -8737,6 +8737,11 @@
 		"SUBTASKS_DONE": "{{ done }} von {{ total }} erledigt",
 		"NO_SUBTASKS": "Keine Unteraufgaben",
 		"ADD_SUBTASK": "Unteraufgabe hinzufügen",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Verknüpfte Aufgaben",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

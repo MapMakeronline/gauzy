@@ -8784,6 +8784,11 @@
 		"SUBTASKS_DONE": "{{ done }} от {{ total }} готови",
 		"NO_SUBTASKS": "Няма подзадачи",
 		"ADD_SUBTASK": "Добавяне на подзадача",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Свързани задачи",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

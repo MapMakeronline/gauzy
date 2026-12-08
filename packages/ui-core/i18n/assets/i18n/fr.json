@@ -8738,6 +8738,11 @@
 		"SUBTASKS_DONE": "{{ done }} sur {{ total }} terminées",
 		"NO_SUBTASKS": "Aucune sous-tâche",
 		"ADD_SUBTASK": "Ajouter une sous-tâche",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Tâches liées",
 		"DOCUMENTS": {
 			"TITLE": "Documents",

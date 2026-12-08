@@ -8743,6 +8743,11 @@
 		"SUBTASKS_DONE": "{{ done }} de {{ total }} hechas",
 		"NO_SUBTASKS": "Sin subtareas",
 		"ADD_SUBTASK": "Añadir subtarea",
+		"FOLLOW": {
+			"FOLLOW": "Follow",
+			"FOLLOWING": "Following",
+			"HINT": "Followers hear of the task’s changes"
+		},
 		"LINKED_ISSUES": "Tareas vinculadas",
 		"DOCUMENTS": {
 			"TITLE": "Documents",
