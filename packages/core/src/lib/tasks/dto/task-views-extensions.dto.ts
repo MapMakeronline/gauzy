@@ -125,6 +125,13 @@ export class TaskBulkChangesDTO implements ITaskBulkChanges {
 	@ApiPropertyOptional({ type: () => Date, nullable: true })
 	@IsOptional()
 	@Transform(toNullOrDate)
+	@ValidateIf((it) => nullOrUuid(it, 'startDate'))
+	@IsDateString()
+	readonly startDate?: Date | null;
+
+	@ApiPropertyOptional({ type: () => Date, nullable: true })
+	@IsOptional()
+	@Transform(toNullOrDate)
 	@ValidateIf((it) => nullOrUuid(it, 'dueDate'))
 	@IsDateString()
 	readonly dueDate?: Date | null;

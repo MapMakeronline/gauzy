@@ -150,6 +150,7 @@
 		"MONTHS": "Months",
 		"EMPTY": "No tasks match this view.",
 		"UNSCHEDULED": "Without dates ({{count}})",
+		"DRAG_HINT": "Drag a bar to move its dates, or its ends to change the start or due date (Alt + arrows with the keyboard).",
 		"RANGE": "{{start}} – {{end}}",
 		"DUE_ONLY": "due date only",
 		"START_ONLY": "start date only",

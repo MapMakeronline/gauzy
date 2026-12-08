@@ -26,6 +26,9 @@
 		</div>
 	</div>
 
+	@if (editable() && rows().length) {
+		<p class="hint" data-test="timeline-drag-hint">{{ 'TASK_VIEWS.TIMELINE.DRAG_HINT' | translate }}</p>
+	}
 	@if (isEmpty()) {
 		<p class="empty" data-test="timeline-empty">{{ 'TASK_VIEWS.TIMELINE.EMPTY' | translate }}</p>
 	} @else {
@@ -113,15 +116,29 @@
 											"
 											[class.clipped-start]="row.bar.isClippedStart"
 											[class.clipped-end]="row.bar.isClippedEnd"
-											[style.left.px]="row.left"
-											[style.width.px]="row.width"
+											[class.editable]="editable()"
+											[class.dragging]="drag()?.taskId === row.bar.taskId"
+											[style.left.px]="barLeft(row)"
+											[style.width.px]="barWidth(row)"
 											[attr.data-test]="'timeline-bar-' + row.task.id"
 											[attr.aria-label]="row.task.title + ' — ' + row.dates"
 											[title]="row.task.title + '\n' + row.dates"
+											[attr.aria-keyshortcuts]="editable() ? 'Alt+ArrowLeft Alt+ArrowRight' : null"
+											(pointerdown)="beginDrag($event, row, 'move')"
+											(pointermove)="moveDrag($event)"
+											(pointerup)="endDrag(row)"
+											(pointercancel)="cancelDrag()"
+											(keydown)="keyReschedule($event, row)"
 											(click)="open(row.task)"
 										>
+											@if (editable() && row.bar.taskStartDay !== null && !row.bar.isClippedStart) {
+												<span class="handle handle--start" aria-hidden="true" (pointerdown)="beginDrag($event, row, 'start')"></span>
+											}
 											@if (showsTitleInBar(row)) {
 												<span class="text">{{ row.task.title }}</span>
+											}
+											@if (editable() && row.bar.taskDueDay !== null && !row.bar.isClippedEnd) {
+												<span class="handle handle--end" aria-hidden="true" (pointerdown)="beginDrag($event, row, 'end')"></span>
 											}
 										</button>
 									}

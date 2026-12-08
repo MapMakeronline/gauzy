@@ -21,11 +21,14 @@ import {
 	dateOfDayNumber,
 	dayNumberOf,
 	isDoneTask,
+	rescheduleOf,
 	ticksOf,
 	timelineOf,
 	TIMELINE_DAY_WIDTH,
 	TaskTimelineBar,
-	TaskTimelineZoom
+	TaskTimelineZoom,
+	TimelineDragMode,
+	TimelineReschedule
 } from '../../models/timeline';
 
 /** The width of the titles column, in pixels: the calendar scrolls beside it. */
@@ -73,7 +76,16 @@ export class TimelineComponent {
 	private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
 	readonly tasks = input<ITask[]>([]);
+	/** Whether the reader may change the tasks' dates by dragging the bars (and with Alt + arrows). */
+	readonly editable = input(false);
 	readonly opened = output<ID>();
+	/** A bar dragged to other days: the task's new days. */
+	readonly rescheduled = output<TimelineReschedule>();
+
+	/** The drag under way: which bar, how, from where, and by how many days so far. */
+	protected readonly drag = signal<{ taskId: string; mode: TimelineDragMode; startX: number; days: number } | null>(null);
+	/** A drag that moved swallows the click its release makes, so the task does not open. */
+	private swallowClick = false;
 
 	protected readonly titleWidth = TIMELINE_TITLE_WIDTH;
 	protected readonly zoom = signal<TaskTimelineZoom>('week');
@@ -198,7 +210,64 @@ export class TimelineComponent {
 	}
 
 	protected open(task: ITask): void {
+		if (this.swallowClick) {
+			this.swallowClick = false;
+			return;
+		}
 		if (task.id) this.opened.emit(task.id as ID);
+	}
+
+	/** The bar's left edge and width while it is dragged (as it will be), else as it is. */
+	protected barLeft(row: TimelineRow): number {
+		const drag = this.drag();
+		if (!drag || drag.taskId !== row.bar.taskId || !drag.days) return row.left;
+		const shift = drag.days * this.dayWidth();
+		return drag.mode === 'end' ? row.left : drag.mode === 'start' ? Math.min(row.left + shift, row.left + row.width - this.dayWidth()) : row.left + shift;
+	}
+
+	protected barWidth(row: TimelineRow): number {
+		const drag = this.drag();
+		if (!drag || drag.taskId !== row.bar.taskId || !drag.days) return row.width;
+		const shift = drag.days * this.dayWidth();
+		if (drag.mode === 'end') return Math.max(this.dayWidth(), row.width + shift);
+		if (drag.mode === 'start') return Math.max(this.dayWidth(), row.width - shift);
+		return row.width;
+	}
+
+	/** A press on a bar (or on one of its ends) starts a drag; the bar keeps the pointer until it is let go. */
+	protected beginDrag(event: PointerEvent, row: TimelineRow, mode: TimelineDragMode): void {
+		if (!this.editable() || row.bar.outside || event.button !== 0) return;
+		event.stopPropagation();
+		(event.currentTarget as HTMLElement | null)?.closest('.bar')?.setPointerCapture?.(event.pointerId);
+		this.drag.set({ taskId: row.bar.taskId, mode, startX: event.clientX, days: 0 });
+	}
+
+	protected moveDrag(event: PointerEvent): void {
+		const drag = this.drag();
+		if (!drag) return;
+		const days = Math.round((event.clientX - drag.startX) / this.dayWidth());
+		if (days !== drag.days) this.drag.set({ ...drag, days });
+	}
+
+	protected endDrag(row: TimelineRow): void {
+		const drag = this.drag();
+		this.drag.set(null);
+		if (!drag || drag.taskId !== row.bar.taskId) return;
+		if (drag.days) this.swallowClick = true;
+		const change = rescheduleOf(row.bar, drag.mode, drag.days);
+		if (change) this.rescheduled.emit(change);
+	}
+
+	protected cancelDrag(): void {
+		this.drag.set(null);
+	}
+
+	/** Alt + ← / → moves the bar by a day; with Shift, its due date only: the keyboard's way to reschedule. */
+	protected keyReschedule(event: KeyboardEvent, row: TimelineRow): void {
+		if (!this.editable() || !event.altKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+		event.preventDefault();
+		const change = rescheduleOf(row.bar, event.shiftKey ? 'end' : 'move', event.key === 'ArrowLeft' ? -1 : 1);
+		if (change) this.rescheduled.emit(change);
 	}
 
 	protected showsTitleInBar(row: TimelineRow): boolean {

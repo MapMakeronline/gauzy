@@ -150,6 +150,7 @@
 		"MONTHS": "Miesiące",
 		"EMPTY": "Żadne zadanie nie pasuje do tego widoku.",
 		"UNSCHEDULED": "Bez dat ({{count}})",
+		"DRAG_HINT": "Przeciągnij pasek, by przesunąć daty, albo jego krawędź, by zmienić początek lub termin (z klawiatury: Alt + strzałki).",
 		"RANGE": "{{start}} – {{end}}",
 		"DUE_ONLY": "tylko termin",
 		"START_ONLY": "tylko data rozpoczęcia",

@@ -22,6 +22,7 @@ const CHANGE_KEYS: readonly (keyof ITaskBulkChanges)[] = [
 	'setMemberIds',
 	'projectId',
 	'organizationSprintId',
+	'startDate',
 	'dueDate',
 	'isArchived'
 ];
@@ -261,7 +262,7 @@ export interface IBulkChangeApplication {
 	previous: ITaskBulkChanges;
 }
 
-type TaskRow = Pick<ITask, 'id' | 'status' | 'priority' | 'size' | 'projectId' | 'organizationSprintId' | 'dueDate' | 'tags' | 'members'> & {
+type TaskRow = Pick<ITask, 'id' | 'status' | 'priority' | 'size' | 'projectId' | 'organizationSprintId' | 'startDate' | 'dueDate' | 'tags' | 'members'> & {
 	taskStatusId?: ID | null;
 	taskPriorityId?: ID | null;
 	taskSizeId?: ID | null;
@@ -290,6 +291,7 @@ export function changesToUpdate(task: TaskRow, changes: ITaskBulkChanges): IBulk
 	scalar('taskSizeId', task.taskSizeId);
 	scalar('projectId', task.projectId);
 	scalar('organizationSprintId', task.organizationSprintId);
+	scalar('startDate', task.startDate);
 	scalar('dueDate', task.dueDate);
 	scalar('isArchived', task.isArchived ?? false);
 

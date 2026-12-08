@@ -268,6 +268,8 @@ export interface ITaskBulkChanges {
 	setMemberIds?: ID[];
 	projectId?: ID | null;
 	organizationSprintId?: ID | null;
+	/** The day the work starts: dragged on the timeline with the due date. */
+	startDate?: Date | null;
 	dueDate?: Date | null;
 	isArchived?: boolean;
 }
