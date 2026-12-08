@@ -1,0 +1,101 @@
+<div class="standup" [nbSpinner]="loading" nbSpinnerSize="large">
+	<header class="standup__header">
+		<div>
+			<h1 class="standup__title">{{ 'TASKS_PAGE.STANDUP.TITLE' | translate }}</h1>
+			<p class="standup__lead">{{ 'TASKS_PAGE.STANDUP.LEAD' | translate }}</p>
+		</div>
+		<div class="day">
+			<button nbButton ghost size="small" (click)="shiftDay(-1)" [attr.aria-label]="'TASKS_PAGE.STANDUP.PREVIOUS_DAY' | translate">
+				<nb-icon icon="chevron-left-outline"></nb-icon>
+			</button>
+			<input type="date" class="day__input" [ngModel]="day" (ngModelChange)="pickDay($event)" [attr.aria-label]="'TASKS_PAGE.STANDUP.DAY' | translate" />
+			@if (dayLabel) {<span class="day__label">{{ 'TASKS_PAGE.STANDUP.' + dayLabel | translate }}</span>}
+			<button nbButton ghost size="small" (click)="shiftDay(1)" [attr.aria-label]="'TASKS_PAGE.STANDUP.NEXT_DAY' | translate">
+				<nb-icon icon="chevron-right-outline"></nb-icon>
+			</button>
+		</div>
+	</header>
+
+	<div class="standup__body">
+		<section class="card mine" [attr.aria-label]="'TASKS_PAGE.STANDUP.MY_UPDATE' | translate">
+			<div class="card__head">
+				<h2 class="card__title">{{ 'TASKS_PAGE.STANDUP.MY_UPDATE' | translate }}</h2>
+				@if (canManage && !editingQuestions) {
+					<button nbButton ghost size="tiny" (click)="editQuestions()">{{ 'TASKS_PAGE.STANDUP.EDIT_QUESTIONS' | translate }}</button>
+				}
+			</div>
+
+			@if (editingQuestions) {
+				<div class="questions-edit">
+					@for (draft of drafts; track $index) {
+						<div class="question-edit">
+							<input nbInput fullWidth fieldSize="small" [(ngModel)]="draft.text" [attr.aria-label]="'TASKS_PAGE.STANDUP.QUESTION' | translate" />
+							<nb-checkbox [(checked)]="draft.isRequired">{{ 'TASKS_PAGE.STANDUP.REQUIRED' | translate }}</nb-checkbox>
+							<nb-checkbox [(checked)]="draft.flagsBlocker">{{ 'TASKS_PAGE.STANDUP.BLOCKER_QUESTION' | translate }}</nb-checkbox>
+							<button nbButton ghost size="tiny" (click)="removeQuestion($index)" [attr.aria-label]="'TASKS_PAGE.STANDUP.REMOVE_QUESTION' | translate">
+								<nb-icon icon="close-outline"></nb-icon>
+							</button>
+						</div>
+					}
+					<div class="actions">
+						<button nbButton ghost size="small" (click)="addQuestion()" [disabled]="drafts.length >= 10">
+							<nb-icon icon="plus-outline"></nb-icon>{{ 'TASKS_PAGE.STANDUP.ADD_QUESTION' | translate }}
+						</button>
+						<span class="spacer"></span>
+						<button nbButton ghost size="small" (click)="editingQuestions = false">{{ 'BUTTONS.CANCEL' | translate }}</button>
+						<button nbButton status="primary" size="small" (click)="saveQuestions()">{{ 'BUTTONS.SAVE' | translate }}</button>
+					</div>
+				</div>
+			} @else if (!myEmployeeId) {
+				<p class="muted">{{ 'TASKS_PAGE.STANDUP.NOT_EMPLOYEE' | translate }}</p>
+			} @else if (isFuture) {
+				<p class="muted">{{ 'TASKS_PAGE.STANDUP.FUTURE' | translate }}</p>
+			} @else {
+				@for (question of questions; track $index) {
+					<label class="answer">
+						<span class="answer__question">
+							{{ question.text }}
+							@if (question.isRequired) {<span class="required" aria-hidden="true">*</span>}
+						</span>
+						<textarea nbInput fullWidth rows="3" [(ngModel)]="answers[$index]"></textarea>
+					</label>
+				}
+				<div class="actions">
+					@if (mine) {<span class="muted">{{ 'TASKS_PAGE.STANDUP.ALREADY_SENT' | translate }}</span>}
+					<span class="spacer"></span>
+					<button nbButton status="primary" size="small" [disabled]="!sendable || saving" (click)="send()">
+						{{ (mine ? 'TASKS_PAGE.STANDUP.UPDATE' : 'TASKS_PAGE.STANDUP.SEND') | translate }}
+					</button>
+				</div>
+			}
+		</section>
+
+		<section class="team" [attr.aria-label]="'TASKS_PAGE.STANDUP.TEAM' | translate">
+			<h2 class="card__title team__title">
+				{{ 'TASKS_PAGE.STANDUP.TEAM' | translate }}
+				<span class="muted">({{ updates.length }})</span>
+			</h2>
+			@for (update of updates; track update.id) {
+				<article class="card update" [class.is-blocked]="update.hasBlocker">
+					<header class="update__head">
+						<span class="avatar" aria-hidden="true">{{ initials(update.employeeName) }}</span>
+						<span class="update__name">{{ update.employeeName || '—' }}</span>
+						@if (update.hasBlocker) {
+							<span class="badge">{{ 'TASKS_PAGE.STANDUP.BLOCKED' | translate }}</span>
+						}
+					</header>
+					<dl class="update__answers">
+						@for (answer of update.answers; track $index) {
+							@if (answer.answer) {
+								<dt>{{ answer.question }}</dt>
+								<dd [class.is-blocker]="answer.flagsBlocker && update.hasBlocker">{{ answer.answer }}</dd>
+							}
+						}
+					</dl>
+				</article>
+			} @empty {
+				@if (!loading) {<p class="muted">{{ 'TASKS_PAGE.STANDUP.NO_UPDATES' | translate }}</p>}
+			}
+		</section>
+	</div>
+</div>

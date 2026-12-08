@@ -214,6 +214,7 @@ export * from './lib/soundshot.model';
 export * from './lib/stock-closing.model';
 export * from './lib/stock-integrity.model';
 export * from './lib/stock-valuation.model';
+export * from './lib/standup.model';
 export * from './lib/tag.model';
 export * from './lib/task-checklist.model';
 export * from './lib/task-epic.model';
