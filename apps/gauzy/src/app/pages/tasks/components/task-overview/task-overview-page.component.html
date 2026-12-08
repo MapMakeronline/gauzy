@@ -64,7 +64,7 @@
 	<section class="card load" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.LOAD' | translate">
 		<div class="card__head">
 			<h2 class="card__title">{{ 'TASKS_PAGE.OVERVIEW.LOAD' | translate }}</h2>
-			<span class="card__note">{{ 'TASKS_PAGE.OVERVIEW.LOAD_NOTE' | translate: { hours: capacity } }}</span>
+			<span class="card__note">{{ 'TASKS_PAGE.OVERVIEW.LOAD_NOTE' | translate }}</span>
 		</div>
 		<div class="load__grid">
 			@for (person of view.people; track person.id) {
@@ -78,9 +78,9 @@
 						}
 					</div>
 					<div class="person__track">
-						<div class="person__fill" [class.is-over]="person.overloaded" [style.width]="loadWidth(person)"></div>
+						<div class="person__fill" [style.width]="loadWidth(person)"></div>
 					</div>
-					<div class="person__hours">{{ 'TASKS_PAGE.OVERVIEW.OF_HOURS' | translate: { hours: hoursLabel(person.estimate), capacity: capacity } }}</div>
+					<div class="person__hours">{{ hoursLabel(person.estimate) }}</div>
 				</div>
 			} @empty {
 				<p class="card__note">{{ 'TASKS_PAGE.OVERVIEW.NO_LOAD' | translate }}</p>
