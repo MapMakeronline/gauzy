@@ -98,7 +98,7 @@ describe('view definition', () => {
 		const from = {
 			filterOptions: { status: ['open'] },
 			properties: { size: true },
-			displayOptions: { layout: 'board' }
+			displayOptions: { density: 'compact' }
 		} as Partial<ITaskView>;
 		const input = createInput(
 			{ ...DEFAULT_DEFINITION, filter: tree },
@@ -116,7 +116,7 @@ describe('view definition', () => {
 			projectId: null,
 			filterOptions: { status: ['open'], filter: tree, groupBy: 'none' },
 			properties: { size: true },
-			displayOptions: { layout: 'board' }
+			displayOptions: { density: 'compact' }
 		});
 		expect(
 			createInput(
@@ -161,24 +161,32 @@ describe('the layout of a view', () => {
 	const viewWith = (displayOptions: unknown) =>
 		({ id: 'v' as ID, name: 'A', version: 3, displayOptions }) as unknown as ITaskView;
 
-	it('reads a timeline, and anything else (none, a list, an Ever Teams board, unreadable) as the list', () => {
+	it('reads a timeline and a board, and anything else (none, a list, unknown, unreadable) as the list', () => {
 		expect(layoutOf({ layout: 'timeline' })).toBe('timeline');
 		expect(layoutOf(JSON.stringify({ layout: 'timeline' }))).toBe('timeline');
-		for (const other of [null, undefined, {}, { layout: 'list' }, { layout: 'board' }, '{not json']) {
+		expect(layoutOf({ layout: 'board' })).toBe('board');
+		for (const other of [null, undefined, {}, { layout: 'list' }, { layout: 'calendar' }, '{not json']) {
 			expect(layoutOf(other)).toBe('list');
 		}
 		expect(definitionOf(viewWith({ layout: 'timeline' })).layout).toBe('timeline');
+		expect(definitionOf(viewWith({ layout: 'board' })).layout).toBe('board');
 		expect(definitionOf(null).layout).toBe('list');
 	});
 
-	it('writes a timeline over the keys kept there; the list clears a timeline and leaves a board', () => {
+	it('writes a timeline or a board over the keys kept there; the list clears either and leaves an unknown layout', () => {
 		const timeline = { ...DEFAULT_DEFINITION, layout: 'timeline' as const };
 		expect(displayOptionsOf(timeline, { zoom: 'month', layout: 'board' })).toEqual({
 			zoom: 'month',
 			layout: 'timeline'
 		});
 		expect(displayOptionsOf(DEFAULT_DEFINITION, { zoom: 'month', layout: 'timeline' })).toEqual({ zoom: 'month' });
-		expect(displayOptionsOf(DEFAULT_DEFINITION, { layout: 'board' })).toEqual({ layout: 'board' });
+		const board = { ...DEFAULT_DEFINITION, layout: 'board' as const };
+		expect(displayOptionsOf(board, { zoom: 'month', layout: 'timeline' })).toEqual({
+			zoom: 'month',
+			layout: 'board'
+		});
+		expect(displayOptionsOf(DEFAULT_DEFINITION, { zoom: 'month', layout: 'board' })).toEqual({ zoom: 'month' });
+		expect(displayOptionsOf(DEFAULT_DEFINITION, { layout: 'calendar' })).toEqual({ layout: 'calendar' });
 	});
 
 	it('tells a changed layout apart, and saves it only when it changes', () => {
@@ -189,8 +197,15 @@ describe('the layout of a view', () => {
 			zoom: 'month'
 		});
 		expect(saveInput(viewWith({ layout: 'timeline' }), DEFAULT_DEFINITION, scope).displayOptions).toEqual({});
-		// A save that leaves the layout as it is does not touch the column (a board stays a board).
-		expect('displayOptions' in saveInput(viewWith({ layout: 'board' }), DEFAULT_DEFINITION, scope)).toBe(false);
+		const board = { ...DEFAULT_DEFINITION, layout: 'board' as const };
+		expect(isSameDefinition(DEFAULT_DEFINITION, board)).toBe(false);
+		expect(saveInput(viewWith({ zoom: 'month' }), board, scope).displayOptions).toEqual({
+			layout: 'board',
+			zoom: 'month'
+		});
+		// A save that leaves the layout as it is does not touch the column.
+		expect('displayOptions' in saveInput(viewWith({ layout: 'board' }), board, scope)).toBe(false);
+		expect('displayOptions' in saveInput(viewWith({ layout: 'calendar' }), DEFAULT_DEFINITION, scope)).toBe(false);
 		expect('displayOptions' in saveInput(viewWith({ layout: 'timeline' }), timeline, scope)).toBe(false);
 	});
 

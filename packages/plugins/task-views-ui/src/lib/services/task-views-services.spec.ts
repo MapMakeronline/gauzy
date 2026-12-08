@@ -7,6 +7,7 @@ jest.mock('@gauzy/ui-core/core', () => ({
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { BehaviorSubject, firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { ID } from '@gauzy/contracts';
@@ -186,6 +187,24 @@ describe('task views services', () => {
 			}
 			return requests.length;
 		};
+
+		it('names the built-in statuses, priorities and sizes in the language in use, and reads them anew in another', async () => {
+			const translate = TestBed.inject(TranslateService);
+			translate.setTranslation('pl', { TASK_VIEWS: { NAMES: { STATUS: { IN_PROGRESS: 'W toku' } } } });
+			translate.use('pl');
+			const scope = { organizationId: 'org' as ID, tenantId: 't' as ID, userId: 'u1' };
+			const polish = firstValueFrom(service.options(scope));
+			answerAll();
+			expect((await polish).status[0]).toMatchObject({ label: 'W toku', value: 'in-progress' });
+			// A name with no words of the language is shown as the platform has it.
+			expect((await polish).priority[0]).toMatchObject({ label: 'in progress' });
+
+			translate.setTranslation('en', {});
+			translate.use('en');
+			const english = firstValueFrom(service.options(scope));
+			expect(answerAll()).toBeGreaterThan(0);
+			expect((await english).status[0]).toMatchObject({ label: 'in progress' });
+		});
 
 		it('reads the lists once per user and organization, and anew for another user', async () => {
 			const scope = { organizationId: 'org' as ID, tenantId: 't' as ID, userId: 'u1' };

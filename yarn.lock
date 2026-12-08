@@ -10923,6 +10923,167 @@
   resolved "https://registry.yarnpkg.com/@standard-schema/spec/-/spec-1.1.0.tgz#a79b55dbaf8604812f52d140b2c9ab41bc150bb8"
   integrity sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==
 
+"@svar-ui/core-locales@2.6.1":
+  version "2.6.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/core-locales/-/core-locales-2.6.1.tgz#a7c8cacb6a2b22d7a1faf0cd28dfbd0d6eddce28"
+  integrity sha512-18xu7qn8Bxwi2EHguVV3Xya5kS+A+6Gnuo2wl55dofp9y948iZ5z7HIRh1+Mj1BgzbdVt6+B04JOCDMLJXyjtg==
+
+"@svar-ui/editor-locales@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/editor-locales/-/editor-locales-2.7.0.tgz#cb9cd63c70f31eea484c088d000e8fc732d3ab39"
+  integrity sha512-Bp3yK6zoUC21ejfbzPclWJylICHrXVhvy/ebXrOJ3rvhEvX1C1lmqe/1rEXqZi4ETUY7/q5AoLRjLgDiTTrw7Q==
+
+"@svar-ui/excel-import-locales@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/excel-import-locales/-/excel-import-locales-2.7.0.tgz#8d48dbda0381ee4ae7e46626b3efe4615fddcf59"
+  integrity sha512-ERiTet5cS+ZYIxYPAjJzqIZHO1L6fGIPUUoRj9JoXk0vdWymFgyGJIpAk6kFxaTp62Ta9rXJ8KgvRpoSbw07fg==
+
+"@svar-ui/excel-import-store@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/excel-import-store/-/excel-import-store-2.7.0.tgz#0f9fbc9b5bc30c9a16419a4f331f3704378af4ae"
+  integrity sha512-0I0IbOxoICvW9Kp7gYEQ4piMzbzZ+ehaBTxb7E5/mvxaOT+vo7yxyxDpBkYMBRoOsUJlYrspO9cUGw9GnrXOyg==
+  dependencies:
+    "@svar-ui/lib-dom" "0.14.0"
+    xlsx-reader-lite "0.2.1"
+
+"@svar-ui/export-popup-locales@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/export-popup-locales/-/export-popup-locales-2.7.0.tgz#092a892aa047b0ef35e23ba6a8fc9c4129816c12"
+  integrity sha512-CUokajZ877pofMGz2TqQDkRPTPCRYMpGn3nJL3i2NaHbSLKD2Kf7r160odxuOqTI1FJGS3b4TJlHyf71lokVGQ==
+
+"@svar-ui/kanban-locales@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/kanban-locales/-/kanban-locales-2.7.0.tgz#cf2dd495c6ec069cc1faeac6b2cd50867a21d580"
+  integrity sha512-EbTv/q7BIHy+0CTaqOQwNxi+FUZeX9maf+nAwJBYVogpgJPpzWL5K13yywOXXjT0qGH8sgM07RG2oZu7AzBIGw==
+
+"@svar-ui/kanban-provider@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/kanban-provider/-/kanban-provider-2.7.0.tgz#ace97ea1f08af790802f5ff6d60697d632e29336"
+  integrity sha512-OsUxqVhJSVeX2y9Reern8qspW+um9aoOXKs+0WhUchKRbvos2LEYcgvcCS4OcBKWyv2bbfdYWZ1SqBmzDZC46w==
+
+"@svar-ui/kanban-store@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/kanban-store/-/kanban-store-2.7.0.tgz#e30bbb8b0f4bc7118dfa8e2ea9b7e9b9b2b37e22"
+  integrity sha512-Fx9TFrAOkG8xCMGPKae2a3Wxe2QofWmq93hmsn2hp2tlS3wL1G/fpG303iMfxz0uTJakqYzX2eG0nZKeZGYQkQ==
+  dependencies:
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-state" "1.9.7"
+
+"@svar-ui/lib-dom@0.14.0":
+  version "0.14.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-dom/-/lib-dom-0.14.0.tgz#150fb2dfa27213a211c89a57cf0ad1ecee266e66"
+  integrity sha512-9uao5ebcQmuW0RoMu1LCesPsZ7i6G3xIvYAQzX/aeg662Yy/ETsNVy1pXoSa2q5v6ccAMjVxFrFCYReK7fzaJQ==
+
+"@svar-ui/lib-dom@^0.11.1":
+  version "0.11.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-dom/-/lib-dom-0.11.1.tgz#926250ec75c76008ead9ef1a84a4cb96614b46e4"
+  integrity sha512-4wgerhDVttvrQ9t6OjHur34Of+VVr2VygA16HHGcWHytgdnOuGgfZb5PeBEhCJw/pO3RKfJvBHbaMIzL4IR//g==
+
+"@svar-ui/lib-dom@^0.12.1":
+  version "0.12.2"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-dom/-/lib-dom-0.12.2.tgz#cacc25163340fdeceed2b5416b3bf0a0239af548"
+  integrity sha512-tV9sJ7Xpedxf1dttTc8I190eqlP0UsassUw48uW3JuEQR0G3IRfmH53/X+mYEooc7bcpZDkzYukWEqJeEq9UlQ==
+
+"@svar-ui/lib-react@1.2.2":
+  version "1.2.2"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-react/-/lib-react-1.2.2.tgz#c8107601bf7623a14eae64218e9ab76b38fcc4aa"
+  integrity sha512-bB+Vou2NM0JhMuFW03MsjjoV5Y3xcFfuuK48+7uzUC9Ui1oSWpCK+txOZ+dnUFJISSVjSsXuF34AzMw/2CA63w==
+  dependencies:
+    "@svar-ui/lib-dom" "^0.11.1"
+
+"@svar-ui/lib-react@1.3.1":
+  version "1.3.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-react/-/lib-react-1.3.1.tgz#fc2676f543965b24f11e298037468aee4d3e2503"
+  integrity sha512-7wPBA5YyjHELs+VgTSSpGYxmVksJxP2lkN2i4WGjP0eaAE/4ZMjeM2TUfjCKb/KEX61Mq/sqR0bfoFsz4Lqv+A==
+  dependencies:
+    "@svar-ui/lib-dom" "^0.12.1"
+
+"@svar-ui/lib-state@1.9.7":
+  version "1.9.7"
+  resolved "https://registry.yarnpkg.com/@svar-ui/lib-state/-/lib-state-1.9.7.tgz#4f60647d3f4b8a56e4c41436db33a08fb0e0485c"
+  integrity sha512-nxRdk+54m1RJjGT2yDH7NjxAM5KECxA39kdTZezEIj1ixykyefssB9BrgxKy2jIseYxJMtd6lPZvQ3SZXuvn2g==
+
+"@svar-ui/react-core@2.6.1":
+  version "2.6.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-core/-/react-core-2.6.1.tgz#a237807474eedd76c525c4d5793cc018b9a1c2b5"
+  integrity sha512-1b0R+n4r/XLM2FC4mAxhyRYCI79HdrDbfe0nsOr/uJ0Ty+wxEfWglamCf6yJSM2tvmpGJQ388flDIXPbzep4Fg==
+  dependencies:
+    "@svar-ui/core-locales" "2.6.1"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-react" "1.2.2"
+
+"@svar-ui/react-editor@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-editor/-/react-editor-2.7.0.tgz#813db18cc769565a5606e4b5a3e33cfd96b0f71e"
+  integrity sha512-7+/AWGAaffwjBsyHXtDBe5UK7IAbALGAVqyd2NWjW6O9WqQs1vv1fjx2t7pxRww/g59ZqJjeLsp1eiZNqy/8Wg==
+  dependencies:
+    "@svar-ui/editor-locales" "2.7.0"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-react" "1.3.1"
+    "@svar-ui/lib-state" "1.9.7"
+    "@svar-ui/react-core" "2.6.1"
+    "@svar-ui/react-toolbar" "2.6.1"
+
+"@svar-ui/react-excel-import@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-excel-import/-/react-excel-import-2.7.0.tgz#fb4a79dc6b6ef76cbdba37e5cf995e3569c9a40b"
+  integrity sha512-hh6JGcQ4IlMnJGd7cqM6io6tv6iZzXc0rQVBapXMtXUYIQA6s6aKFa4qh8cOI3NSShCko4bZOyrQMQv9P6cK3Q==
+  dependencies:
+    "@svar-ui/excel-import-locales" "2.7.0"
+    "@svar-ui/excel-import-store" "2.7.0"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-react" "1.3.1"
+    "@svar-ui/react-core" "2.6.1"
+
+"@svar-ui/react-export-popup@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-export-popup/-/react-export-popup-2.7.0.tgz#dd823a2db54e7165a096621cab8b3e0ed4600ad4"
+  integrity sha512-KMcl5GdhjP9pVnxwhWqsT/9xxYdzav5aslRZxTHwNOD1te+j92oIgKMQcKFAGgVjb+KPcLx/gKkMmFfRcfxkPg==
+  dependencies:
+    "@svar-ui/core-locales" "2.6.1"
+    "@svar-ui/export-popup-locales" "2.7.0"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-react" "1.3.1"
+    "@svar-ui/react-core" "2.6.1"
+
+"@svar-ui/react-kanban@2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-kanban/-/react-kanban-2.7.0.tgz#78f3f70bdc5f3c8cca9dce458eb93bb0e7332248"
+  integrity sha512-+cUCNfqbL/0XihdYteoMcPWV1dBIMvk0YdNVEo7z/5wrs1AR/dYBiQrTV0VvcQy+vzfD+y++OouvZQDtF5Q5dg==
+  dependencies:
+    "@svar-ui/core-locales" "2.6.1"
+    "@svar-ui/kanban-locales" "2.7.0"
+    "@svar-ui/kanban-provider" "2.7.0"
+    "@svar-ui/kanban-store" "2.7.0"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/lib-react" "1.3.1"
+    "@svar-ui/lib-state" "1.9.7"
+    "@svar-ui/react-core" "2.6.1"
+    "@svar-ui/react-editor" "2.7.0"
+    "@svar-ui/react-excel-import" "2.7.0"
+    "@svar-ui/react-export-popup" "2.7.0"
+    "@svar-ui/react-menu" "2.6.1"
+    "@svar-ui/react-toolbar" "2.6.1"
+    xlsx-writer-lite "0.2.0"
+
+"@svar-ui/react-menu@2.6.1":
+  version "2.6.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-menu/-/react-menu-2.6.1.tgz#40a82b4fa501cfda3200ffc74a1a175320fecb54"
+  integrity sha512-/wu6vaLVPN2AJp8r+axIkjaSpoZOAgE46CRsdM2d0yc+hbJdeMo997LXZTGQzBziwLZttW1DDwOvL+uLIeTOug==
+  dependencies:
+    "@svar-ui/core-locales" "2.6.1"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/react-core" "2.6.1"
+
+"@svar-ui/react-toolbar@2.6.1":
+  version "2.6.1"
+  resolved "https://registry.yarnpkg.com/@svar-ui/react-toolbar/-/react-toolbar-2.6.1.tgz#7c9907c299da65bcfd359a12577085367c65e78c"
+  integrity sha512-jSxcTW8WNgpSgkxicGyu76cKjVuwwxOvdDXJqQpLnxIIdN/RNeWuY8ak4sD0IqhCOp7AicgfPg2t+K4YUp+LMQ==
+  dependencies:
+    "@svar-ui/core-locales" "2.6.1"
+    "@svar-ui/lib-dom" "0.14.0"
+    "@svar-ui/react-core" "2.6.1"
+
 "@swc-node/core@1.15.0":
   version "1.15.0"
   resolved "https://registry.npmjs.org/@swc-node/core/-/core-1.15.0.tgz#4b50da5f244c5b53a6bbf5a3fe6a7c75b895d1c8"
@@ -19497,6 +19658,11 @@ fflate@^0.4.8:
   version "0.4.9"
   resolved "https://registry.yarnpkg.com/fflate/-/fflate-0.4.9.tgz#b5d1fd9776e4d3cbcd1a83a1f163b984a0972e21"
   integrity sha512-zdxgIEddhfsyCaWpJ2SdXEP8ZMrKJ6+5jl4OupODcywU0IhRk6gdXuVGcPICyfx2H97hVK7xmJtRLPjkxAX8Vw==
+
+fflate@^0.8.2:
+  version "0.8.4"
+  resolved "https://registry.yarnpkg.com/fflate/-/fflate-0.8.4.tgz#a30a20ba2cadec377d4a029cb9e530e9af10c880"
+  integrity sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==
 
 figures@2.0.0, figures@^2.0.0:
   version "2.0.0"
@@ -30261,7 +30427,7 @@ read@^6.0.0:
   dependencies:
     mute-stream "^4.0.0"
 
-readable-stream@3, readable-stream@3.6.2, readable-stream@^3.0.2, readable-stream@^3.1.1, readable-stream@^3.4.0, readable-stream@^3.5.0, readable-stream@^3.6.0:
+"readable-stream@2 || 3", readable-stream@3, readable-stream@3.6.2, readable-stream@^3.0.2, readable-stream@^3.1.1, readable-stream@^3.4.0, readable-stream@^3.5.0, readable-stream@^3.6.0:
   version "3.6.2"
   resolved "https://registry.yarnpkg.com/readable-stream/-/readable-stream-3.6.2.tgz#56a9b36ea965c00c5a93ef31eb111a0f11056967"
   integrity sha512-9u/sniCrY3D5WdsERHzHE4G2YCXqoG5FTHUiCC4SIbr6XcLZBY05ya9EKjYek9O5xOAwjGq+1JdGBAS7Q9ScoA==
@@ -33178,6 +33344,14 @@ through2@^2.0.0, through2@^2.0.1, through2@^2.0.3, through2@~2.0.0:
     readable-stream "~2.3.6"
     xtend "~4.0.1"
 
+through2@^3.0.1:
+  version "3.0.2"
+  resolved "https://registry.yarnpkg.com/through2/-/through2-3.0.2.tgz#99f88931cfc761ec7678b41d5d7336b5b6a07bf4"
+  integrity sha512-enaDQ4MUyP2W6ZyT6EsMzqBPZaM/avg8iuo+l2d3QCs0J+6RaqkHV/2/lOwDTueBHeJ/2LG9lrLW3d5rWPucuQ==
+  dependencies:
+    inherits "^2.0.4"
+    readable-stream "2 || 3"
+
 through2@^4.0.2:
   version "4.0.2"
   resolved "https://registry.yarnpkg.com/through2/-/through2-4.0.2.tgz#a7ce3ac2a7a8b0b966c80e7c49f0484c3b239764"
@@ -33698,6 +33872,13 @@ twing@^7.3.1:
     snake-case "^2.1.0"
     source-map "^0.6.1"
     twig-lexer "^0.9.0"
+
+txml@^5.2.1:
+  version "5.2.1"
+  resolved "https://registry.yarnpkg.com/txml/-/txml-5.2.1.tgz#0cf92f1d3d77a29af502f717fcd9a8db66726d46"
+  integrity sha512-MGKvU6UjehglVhfQAtW/sxeqAky64fJGHAkaxXROh13quYOgKE71C1VPKhKGR8M+AhMWEdz/aaPL/rxpJ9fmKw==
+  dependencies:
+    through2 "^3.0.1"
 
 typanion@^3.8.0:
   version "3.14.0"
@@ -35274,6 +35455,21 @@ xdg-basedir@^5.1.0:
   version "5.1.0"
   resolved "https://registry.yarnpkg.com/xdg-basedir/-/xdg-basedir-5.1.0.tgz#1efba19425e73be1bc6f2a6ceb52a3d2c884c0c9"
   integrity sha512-GCPAHLvrIH13+c0SuacwvRYj2SxJXQ4kaVTT5xgL3kPrz56XxkF21IGhjSE1+W0aw7gpBWRGXLCPnPby6lSpmQ==
+
+xlsx-reader-lite@0.2.1:
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/xlsx-reader-lite/-/xlsx-reader-lite-0.2.1.tgz#4974a4588b3ae0ffd997ef66d39d847c3f63cdb6"
+  integrity sha512-8NECkQy/4l1DMfOki7aF3hZtUCpNuMhN6n6rfSoZ7VP0Ah2tECnwYSCjKAKMX5V8C4kf4S2GOqPbhqQPxXa49w==
+  dependencies:
+    fflate "^0.8.2"
+    txml "^5.2.1"
+
+xlsx-writer-lite@0.2.0:
+  version "0.2.0"
+  resolved "https://registry.yarnpkg.com/xlsx-writer-lite/-/xlsx-writer-lite-0.2.0.tgz#b161abd16a84bd10c45033ee074d17a57766ac00"
+  integrity sha512-5jEtri8cd9fZWkuqOqGjMdkkng5L0brk5jMybF5btt5kZbPTRPbjo2TLlvO7RbswUKqfESKkeHfrTRj8P0FkbA==
+  dependencies:
+    fflate "^0.8.2"
 
 xml-name-validator@^5.0.0:
   version "5.0.0"

@@ -14,10 +14,13 @@ import {
 } from '@gauzy/contracts';
 import { treeOf } from './filter-tree';
 
-/** How a view draws its tasks: as rows, or as bars on a calendar from their start to their due date. */
-export type TaskViewLayout = 'list' | 'timeline';
+/**
+ * How a view draws its tasks: as rows, as cards in the columns of a board, or as bars on a calendar from their start
+ * to their due date.
+ */
+export type TaskViewLayout = 'list' | 'board' | 'timeline';
 
-export const TASK_VIEW_LAYOUTS: readonly TaskViewLayout[] = ['list', 'timeline'];
+export const TASK_VIEW_LAYOUTS: readonly TaskViewLayout[] = ['list', 'board', 'timeline'];
 
 /** What a view shows: its filter tree, its grouping, its ordering, the properties the rows show, and its layout. */
 export interface TaskViewDefinition {
@@ -120,22 +123,26 @@ export function definitionOf(
 }
 
 /**
- * The layout a view's `displayOptions` names: the timeline, or else the list. Ever Teams writes the layout there too,
- * only when it is not the list (`'board'` or `'timeline'`); a board, which this page does not draw, shows as the list.
+ * The layout a view's `displayOptions` names: the board or the timeline, or else the list. Ever Teams writes the
+ * layout there too, only when it is not the list (`'board'` or `'timeline'`), so a board saved by either client opens
+ * as a board in both.
  */
 export function layoutOf(displayOptions: unknown): TaskViewLayout {
-	return jsonObjectOf(displayOptions)['layout'] === 'timeline' ? 'timeline' : 'list';
+	const layout = jsonObjectOf(displayOptions)['layout'];
+	return layout === 'timeline' || layout === 'board' ? layout : 'list';
 }
 
 /**
- * The `displayOptions` a definition is saved as, over what the view held: a timeline is written as such; the list
- * clears a timeline (the list is the layout of a view that names none) and leaves a layout this page does not draw
- * (an Ever Teams board) as it is. The other keys another client keeps there stay.
+ * The `displayOptions` a definition is saved as, over what the view held: a board or a timeline is written as such;
+ * the list clears either (the list is the layout of a view that names none) and leaves a layout this page does not
+ * know as it is. The other keys another client keeps there stay.
  */
 export function displayOptionsOf(definition: TaskViewDefinition, previous?: unknown): JsonData {
 	const options = jsonObjectOf(previous);
-	if (definition.layout === 'timeline') return { ...options, layout: 'timeline' } as JsonData;
-	if (options['layout'] === 'timeline') delete options['layout'];
+	if (definition.layout === 'timeline' || definition.layout === 'board') {
+		return { ...options, layout: definition.layout } as JsonData;
+	}
+	if (options['layout'] === 'timeline' || options['layout'] === 'board') delete options['layout'];
 	return options as JsonData;
 }
 
