@@ -139,7 +139,6 @@
 		"TIMELINE": "Oś czasu"
 	},
 	"BOARD": {
-		"DRAG_HINT": "Przeciągnij, by przesunąć daty; krawędź zmienia jedną z nich.",
 		"READ_ONLY": "Zadanie może mieć kilka osób, zespołów i etykiet, więc na tej tablicy kart nie można przeciągać. Pogrupuj po statusie, priorytecie, rozmiarze, projekcie lub sprincie, aby przenosić karty.",
 		"LOGGED": "Przepracowano",
 		"ESTIMATE": "Szacunek"
@@ -150,7 +149,6 @@
 		"MONTHS": "Miesiące",
 		"EMPTY": "Żadne zadanie nie pasuje do tego widoku.",
 		"UNSCHEDULED": "Bez dat ({{count}})",
-		"DRAG_HINT": "Przeciągnij, by przesunąć daty; krawędź zmienia jedną z nich.",
 		"RANGE": "{{start}} – {{end}}",
 		"DUE_ONLY": "tylko termin",
 		"START_ONLY": "tylko data rozpoczęcia",
@@ -184,7 +182,6 @@
 		"ASC": "Rosnąco",
 		"DESC": "Malejąco",
 		"DRAG": "Przeciągnij, aby zmienić kolejność",
-		"DRAG_HINT": "Przeciągnij, by przesunąć daty; krawędź zmienia jedną z nich.",
 		"DRAG_UNAVAILABLE": "Zapisz widok i wyłącz grupowanie, aby ustawiać kolejność przeciąganiem.",
 		"PENDING": "Nowa kolejność zacznie obowiązywać po zapisaniu widoku.",
 		"FAILED": "Nie udało się zapisać kolejności."
