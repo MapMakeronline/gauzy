@@ -186,10 +186,6 @@ $warning: #8a4b00;
 .person__fill {
 	height: 100%;
 	background: var(--color-primary-default);
-
-	&.is-over {
-		background: $danger;
-	}
 }
 
 .filters {

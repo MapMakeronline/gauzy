@@ -1,9 +1,5 @@
 import { ID, ITaskOverviewPerson, ITaskOverviewRow } from '@gauzy/contracts';
 
-/** The hours a person has in a week, for their load bar. */
-export const WEEKLY_CAPACITY_HOURS = 40;
-/** Above this share of the week a person's bar turns red. */
-export const OVERLOAD_SHARE = 0.8;
 /** The bars of the time column share one scale, at least this many hours wide. */
 export const MIN_SCALE_HOURS = 8;
 /** On a bar shorter than this share of its scale the hours sit after the bar, not on it. */
@@ -113,7 +109,10 @@ export function summarise(rows: ITaskOverviewRow[], weekStart: Date): IOverviewS
 	};
 }
 
-/** One person's load: their open tasks, the estimates' sum against the week, and how many are overdue. */
+/**
+ * One person's load this week: the open tasks assigned to them that are due this week or overdue,
+ * the sum of those tasks' estimates, and how many are overdue. `share` is the sum against the busiest person's.
+ */
 export interface IPersonLoad {
 	id: ID;
 	name: string;
@@ -122,13 +121,15 @@ export interface IPersonLoad {
 	overdue: number;
 	estimate: number;
 	share: number;
-	overloaded: boolean;
 }
 
-export function workload(rows: ITaskOverviewRow[], capacityHours = WEEKLY_CAPACITY_HOURS): IPersonLoad[] {
+export function workload(rows: ITaskOverviewRow[], weekStart: Date): IPersonLoad[] {
+	const weekEnd = weekStart.getTime() + 7 * 24 * 3600 * 1000;
 	const byId = new Map<ID, IPersonLoad>();
 	for (const row of rows) {
 		if (row.isDone) continue;
+		const dueThisWeek = !!row.dueDate && new Date(row.dueDate).getTime() < weekEnd;
+		if (!row.isOverdue && !dueThisWeek) continue;
 		for (const p of row.assignees) {
 			const load =
 				byId.get(p.id) ??
@@ -139,8 +140,7 @@ export function workload(rows: ITaskOverviewRow[], capacityHours = WEEKLY_CAPACI
 					tasks: 0,
 					overdue: 0,
 					estimate: 0,
-					share: 0,
-					overloaded: false
+					share: 0
 				} as IPersonLoad);
 			load.tasks++;
 			if (row.isOverdue) load.overdue++;
@@ -148,10 +148,8 @@ export function workload(rows: ITaskOverviewRow[], capacityHours = WEEKLY_CAPACI
 			byId.set(p.id, load);
 		}
 	}
-	for (const load of byId.values()) {
-		load.share = load.estimate / (capacityHours * 3600);
-		load.overloaded = load.share > OVERLOAD_SHARE;
-	}
+	const busiest = Math.max(0, ...[...byId.values()].map((l) => l.estimate));
+	for (const load of byId.values()) load.share = busiest ? load.estimate / busiest : 0;
 	return [...byId.values()].sort((a, b) => b.estimate - a.estimate || a.name.localeCompare(b.name, 'pl'));
 }
 
