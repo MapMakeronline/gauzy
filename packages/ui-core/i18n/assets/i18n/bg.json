@@ -4816,6 +4816,18 @@
 		"TASKS_LOADED": "Задачите са заредени",
 		"TASK_ADDED": "Задачата беше добавена",
 		"TASK_UPDATED": "Задачата беше променена",
+		"EPICS": {
+			"TITLE": "Epics",
+			"NEW": "New epic",
+			"EMPTY": "No epics yet. An epic is a task of the Epic type; its tasks are its subtasks.",
+			"TASKS": "{{ done }} of {{ total }} tasks done",
+			"OPEN": "{{ count }} open",
+			"ESTIMATE": "{{ hours }} h estimated",
+			"DUE": "Due {{ date }}",
+			"NO_PROJECT": "No project",
+			"OWNERS": "Owners",
+			"PROGRESS": "Progress"
+		},
 		"TASK_DELETED": "Задачата беше премахната",
 		"TASK_MOVED_TO_TRASH": "Задачата е преместена в кошчето",
 		"TASKS_PROJECT": "Проект",

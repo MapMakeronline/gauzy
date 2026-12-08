@@ -25,6 +25,7 @@ import {
 	ID,
 	ITaskBulkUpdateOutcome,
 	ITaskCreateInput,
+	ITaskEpicSummary,
 	ITaskReferenceResolution,
 	ITaskUpdateInput,
 	TaskBuiltInViewEnum
@@ -48,6 +49,7 @@ import { CrudController, BaseQueryDTO } from './../core/crud';
 import { TenantOrganizationBaseDTO } from './../core/dto';
 import { Task } from './task.entity';
 import { TaskService } from './task.service';
+import { TaskEpicsService } from './epics/task-epics.service';
 import { TaskCreateCommand, TaskUpdateCommand } from './commands';
 import {
 	CreateTaskDTO,
@@ -63,7 +65,8 @@ import {
 	TaskTrashQueryDTO,
 	TaskReferenceResolveDTO,
 	UpdateTaskDTO,
-	UpdateTaskStatusDTO
+	UpdateTaskStatusDTO,
+	TaskEpicsQueryDTO
 } from './dto';
 import { TaskViewsEnabledGuard } from './task-views-enabled';
 import { TaskTrashEnabledGuard } from './task-trash-enabled';
@@ -78,7 +81,9 @@ export class TaskController extends CrudController<Task> {
 	constructor(
 		private readonly taskService: TaskService,
 		private readonly commandBus: CommandBus,
-		private readonly bulkExecutor: BulkExecutor
+		private readonly bulkExecutor: BulkExecutor,
+		// Optional in the signature only: Nest always provides it; tests that build the controller by hand need not.
+		private readonly taskEpicsService?: TaskEpicsService
 	) {
 		super(taskService);
 	}
@@ -97,6 +102,19 @@ export class TaskController extends CrudController<Task> {
 	@ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Invalid input.' })
 	async getCount(@Query() options: CountQueryDTO<Task>): Promise<number> {
 		return this.taskService.countBy(options);
+	}
+
+	/**
+	 * GET the organization's epics (optionally one project's), each with the progress of its tasks: how many are
+	 * finished and open, a percent and the sum of their estimates, as Hubstaff Tasks' Epics page shows them.
+	 */
+	@Permissions(PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW)
+	@Get('/epics')
+	@UseValidationPipe({ whitelist: true })
+	@ApiOperation({ summary: "The organization's epics with the progress of their tasks." })
+	@ApiResponse({ status: HttpStatus.OK, description: 'The epics, newest first.' })
+	async findEpics(@Query() query: TaskEpicsQueryDTO): Promise<ITaskEpicSummary[]> {
+		return this.taskEpicsService!.findEpics(query);
 	}
 
 	/**

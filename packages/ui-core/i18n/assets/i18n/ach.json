@@ -4586,6 +4586,18 @@
 		"TASKS_LOADED": "crwdns3039:0crwdne3039:0",
 		"TASK_ADDED": "crwdns8824:0crwdne8824:0",
 		"TASK_UPDATED": "crwdns8826:0crwdne8826:0",
+		"EPICS": {
+			"TITLE": "Epics",
+			"NEW": "New epic",
+			"EMPTY": "No epics yet. An epic is a task of the Epic type; its tasks are its subtasks.",
+			"TASKS": "{{ done }} of {{ total }} tasks done",
+			"OPEN": "{{ count }} open",
+			"ESTIMATE": "{{ hours }} h estimated",
+			"DUE": "Due {{ date }}",
+			"NO_PROJECT": "No project",
+			"OWNERS": "Owners",
+			"PROGRESS": "Progress"
+		},
 		"TASK_DELETED": "crwdns8828:0crwdne8828:0",
 		"TASK_MOVED_TO_TRASH": "Task moved to the trash",
 		"TASKS_PROJECT": "crwdns3047:0crwdne3047:0",

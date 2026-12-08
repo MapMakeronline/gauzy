@@ -4760,6 +4760,18 @@
 		"TASKS_LOADED": "Tareas cargadas",
 		"TASK_ADDED": "Se agregó la tarea",
 		"TASK_UPDATED": "La tarea fue cambiada.",
+		"EPICS": {
+			"TITLE": "Epics",
+			"NEW": "New epic",
+			"EMPTY": "No epics yet. An epic is a task of the Epic type; its tasks are its subtasks.",
+			"TASKS": "{{ done }} of {{ total }} tasks done",
+			"OPEN": "{{ count }} open",
+			"ESTIMATE": "{{ hours }} h estimated",
+			"DUE": "Due {{ date }}",
+			"NO_PROJECT": "No project",
+			"OWNERS": "Owners",
+			"PROGRESS": "Progress"
+		},
 		"TASK_DELETED": "La tarea fue eliminada.",
 		"TASK_MOVED_TO_TRASH": "Tarea movida a la papelera",
 		"TASKS_PROJECT": "Proyecto",

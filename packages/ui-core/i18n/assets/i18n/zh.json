@@ -5289,6 +5289,18 @@
 		"TASKS_LOADED": "任务已加载",
 		"TASK_ADDED": "任务已添加",
 		"TASK_UPDATED": "任务被更改。",
+		"EPICS": {
+			"TITLE": "Epics",
+			"NEW": "New epic",
+			"EMPTY": "No epics yet. An epic is a task of the Epic type; its tasks are its subtasks.",
+			"TASKS": "{{ done }} of {{ total }} tasks done",
+			"OPEN": "{{ count }} open",
+			"ESTIMATE": "{{ hours }} h estimated",
+			"DUE": "Due {{ date }}",
+			"NO_PROJECT": "No project",
+			"OWNERS": "Owners",
+			"PROGRESS": "Progress"
+		},
 		"TASK_DELETED": "任务已被移除",
 		"TASK_MOVED_TO_TRASH": "任务已移至回收站",
 		"TASKS_PROJECT": "项目",
