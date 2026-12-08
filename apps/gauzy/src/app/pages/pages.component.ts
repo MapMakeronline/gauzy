@@ -327,22 +327,6 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		);
-		// Stand-ups: each person's daily update and the team's.
-		this._navMenuBuilderService.addNavMenuItem(
-			{
-				id: 'tasks-standups',
-				title: 'Stand-ups',
-				icon: 'fas fa-comments',
-				link: '/pages/tasks/standups',
-				data: {
-					translationKey: 'TASKS_PAGE.STANDUP.TITLE',
-					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
-					featureKey: FeatureEnum.FEATURE_MY_TASK
-				}
-			},
-			'tasks',
-			'tasks-team'
-		);
 	}
 
 	/**
