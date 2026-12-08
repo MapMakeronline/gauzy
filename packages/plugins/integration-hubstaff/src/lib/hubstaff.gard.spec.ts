@@ -1,3 +1,4 @@
+import { HttpException } from '@nestjs/common';
 import {
 	HUBSTAFF_UPDATE_MARGIN_MS,
 	HubstaffService,
@@ -229,5 +230,51 @@ describe('HubstaffService — an imported session that grows extends its time lo
 
 		expect(repository.update).not.toHaveBeenCalled();
 		expect(execute).toHaveBeenCalledTimes(1);
+	});
+});
+
+/**
+ * [GARD] An expired Hubstaff token answered the webapp a 500, so its interceptor (which refreshes on a 401) never
+ * refreshed it: the integration stayed broken from the day the token expired.
+ */
+describe('Hubstaff token expiry reaches the webapp as a 401 (GARD)', () => {
+	const service = (fetchIntegration: jest.Mock) => {
+		const subject = new HubstaffService(
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		jest.spyOn(subject, 'fetchIntegration').mockImplementation(fetchIntegration);
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		return subject;
+	};
+
+	it('answers a 401 when Hubstaff refuses the token, for organizations and for projects', async () => {
+		const refused = jest.fn(async () => {
+			throw new HttpException({ message: 'Request failed with status code 401' }, 401);
+		});
+		const subject = service(refused);
+		await expect(subject.fetchOrganizations('expired')).rejects.toMatchObject({ status: 401 });
+		await expect(subject.fetchOrganizationProjects({ organizationId: 'o', token: 'expired' })).rejects.toMatchObject({
+			status: 401
+		});
+	});
+
+	it('keeps any other failure a plain error', async () => {
+		const failing = jest.fn(async () => {
+			throw new HttpException({ message: 'Bad Gateway' }, 502);
+		});
+		const error = await service(failing)
+			.fetchOrganizations('token')
+			.catch((e) => e);
+		expect(error).not.toBeInstanceOf(HttpException);
+		expect(error.message).toBe('Unable to fetch organizations from Hubstaff');
 	});
 });

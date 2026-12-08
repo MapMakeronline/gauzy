@@ -121,6 +121,17 @@ export interface IHubstaffAccessTokenResponse {
 	scope?: string;
 }
 
+/**
+ * [GARD] The error a failed Hubstaff read answers the webapp with. An expired or revoked token (Hubstaff's 401) stays a
+ * 401: the webapp refreshes the token on a 401 of /integration/hubstaff/ (HubstaffTokenInterceptor) and asks again.
+ * It used to become a plain Error (a 500), so the token was never refreshed once it had expired.
+ */
+export function hubstaffFailure(error: unknown, message: string): Error {
+	const status = typeof (error as any)?.getStatus === 'function' ? (error as any).getStatus() : (error as any)?.status;
+	if (status === HttpStatus.UNAUTHORIZED) return new HttpException({ message }, HttpStatus.UNAUTHORIZED);
+	return new Error(message);
+}
+
 /** [GARD] The time slots of one week of a Hubstaff organization, read ahead by an update. */
 interface HubstaffActivityWeek {
 	start: moment.Moment;
@@ -632,7 +643,7 @@ export class HubstaffService {
 			return organizations;
 		} catch (error) {
 			console.error('Failed to fetch Hubstaff organizations:', error);
-			throw new Error('Unable to fetch organizations from Hubstaff');
+			throw hubstaffFailure(error, 'Unable to fetch organizations from Hubstaff');
 		}
 	}
 
@@ -661,7 +672,7 @@ export class HubstaffService {
 			return projects;
 		} catch (error) {
 			console.error('Failed to fetch Hubstaff projects:', error);
-			throw new Error('Unable to fetch projects from Hubstaff');
+			throw hubstaffFailure(error, 'Unable to fetch projects from Hubstaff');
 		}
 	}
 
