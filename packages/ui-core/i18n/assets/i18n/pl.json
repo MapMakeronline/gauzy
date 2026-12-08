@@ -8621,6 +8621,24 @@
 		"OVER_ESTIMATE": "{{ value }} ponad szacunek",
 		"HOURS_PER_DAY": "Godziny dziennie",
 		"LAST_DAYS": "Ostatnie {{ count }} dni",
+		"RECURRENCE": {
+			"TITLE": "Powtarzanie",
+			"REPEAT": "Powtarzaj",
+			"EVERY": "Co",
+			"ON_WEEKDAY": "W dniu",
+			"SAME_DAY": "Ten sam dzień tygodnia",
+			"ON_MONTH_DAY": "Dzień miesiąca",
+			"UNTIL": "Do",
+			"SAVED": "Zapisano powtarzanie",
+			"HINT_ON": "Po ukończeniu tego zadania powstanie kolejne z następnym terminem (dotąd utworzono: {{ count }}).",
+			"HINT_OFF": "Zadanie się nie powtarza.",
+			"FREQUENCY": {
+				"NONE": "Nigdy",
+				"DAILY": "Codziennie",
+				"WEEKLY": "Co tydzień",
+				"MONTHLY": "Co miesiąc"
+			}
+		},
 		"NO_HOURS": "Ostatnio nie zarejestrowano czasu dla tego zadania",
 		"TIME_ENTRIES": "Ostatnie wpisy czasu",
 		"NO_TIME_ENTRIES": "Ostatnio brak wpisów czasu",

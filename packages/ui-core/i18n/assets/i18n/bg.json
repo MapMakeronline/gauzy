@@ -8665,6 +8665,24 @@
 		"OVER_ESTIMATE": "{{ value }} над оценката",
 		"HOURS_PER_DAY": "Часове на ден",
 		"LAST_DAYS": "Последните {{ count }} дни",
+		"RECURRENCE": {
+			"TITLE": "Recurring",
+			"REPEAT": "Repeat",
+			"EVERY": "Every",
+			"ON_WEEKDAY": "On",
+			"SAME_DAY": "Same weekday",
+			"ON_MONTH_DAY": "Day of month",
+			"UNTIL": "Until",
+			"SAVED": "Recurrence saved",
+			"HINT_ON": "When this task is finished, the next one is created with the next due date ({{ count }} created so far).",
+			"HINT_OFF": "The task does not repeat.",
+			"FREQUENCY": {
+				"NONE": "Never",
+				"DAILY": "Daily",
+				"WEEKLY": "Weekly",
+				"MONTHLY": "Monthly"
+			}
+		},
 		"NO_HOURS": "Напоследък няма отчетено време по тази задача",
 		"TIME_ENTRIES": "Последни записи на време",
 		"NO_TIME_ENTRIES": "Напоследък няма записи на време",

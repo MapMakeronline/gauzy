@@ -8622,6 +8622,24 @@
 		"OVER_ESTIMATE": "{{ value }} oltre la stima",
 		"HOURS_PER_DAY": "Ore al giorno",
 		"LAST_DAYS": "Ultimi {{ count }} giorni",
+		"RECURRENCE": {
+			"TITLE": "Recurring",
+			"REPEAT": "Repeat",
+			"EVERY": "Every",
+			"ON_WEEKDAY": "On",
+			"SAME_DAY": "Same weekday",
+			"ON_MONTH_DAY": "Day of month",
+			"UNTIL": "Until",
+			"SAVED": "Recurrence saved",
+			"HINT_ON": "When this task is finished, the next one is created with the next due date ({{ count }} created so far).",
+			"HINT_OFF": "The task does not repeat.",
+			"FREQUENCY": {
+				"NONE": "Never",
+				"DAILY": "Daily",
+				"WEEKLY": "Weekly",
+				"MONTHLY": "Monthly"
+			}
+		},
 		"NO_HOURS": "Nessun tempo registrato di recente per quest'attività",
 		"TIME_ENTRIES": "Registrazioni di tempo recenti",
 		"NO_TIME_ENTRIES": "Nessuna registrazione di tempo recente",
