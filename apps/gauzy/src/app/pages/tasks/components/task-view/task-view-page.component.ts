@@ -461,6 +461,11 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 		}
 	}
 
+	/** A workflow button changed the task: read it again in place. */
+	onWorkflowApplied(taskId: string): void {
+		void this.refresh(taskId);
+	}
+
 	/**
 	 * Reads the task again in place, after a change to `taskId`: the page stays on screen while it does. A change
 	 * that lands once the page has moved on to another task leaves that task's load alone.

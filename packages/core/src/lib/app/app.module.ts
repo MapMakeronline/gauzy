@@ -210,6 +210,7 @@ import { TaskRecurrenceModule } from '../tasks/recurrence/task-recurrence.module
 import { TaskCompletedNotifyModule } from '../tasks/completed-notify/task-completed-notify.module';
 import { TaskOverviewModule } from '../tasks/overview/task-overview.module';
 import { StandupModule } from '../standup/standup.module';
+import { TaskWorkflowButtonModule } from '../tasks/workflow-buttons/task-workflow-button.module';
 import { TaskPriorityModule } from '../tasks/priorities/priority.module';
 import { TaskRelatedIssueTypeModule } from '../tasks/related-issue-type/related-issue-type.module';
 import { ScreeningTasksModule } from '../tasks/screening-tasks/screening-tasks.module';
@@ -650,6 +651,7 @@ if (environment.EVER_TEAMS_CLIENT_IP_SECRET?.trim() && !clientIpSecretOf(environ
 		TaskCompletedNotifyModule,
 		TaskOverviewModule,
 		StandupModule,
+		TaskWorkflowButtonModule,
 		OrganizationTaskSettingModule,
 		TaskEstimationModule,
 		FavoriteModule,

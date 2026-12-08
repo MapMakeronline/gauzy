@@ -13,6 +13,8 @@
           [project]="project"
           (changeEvent)="changeProject($event)"
         ></ngx-project-view>
+        <!-- The project's workflow buttons: one click moves a task to the next status and hands it on. -->
+        <ga-workflow-buttons-settings [project]="project"></ga-workflow-buttons-settings>
       </nb-card-body>
     </nb-card>
   }
