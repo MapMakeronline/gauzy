@@ -197,12 +197,14 @@ describe('HubstaffService — an imported session that grows extends its time lo
 	};
 
 	it('extends an overlapping Hubstaff log of the same person, project and task, and maps the new id to it', async () => {
-		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T10:00:00Z') };
+		const existing = { id: 'log-1', taskId: 't1', startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T10:00:00Z') };
 		const { subject, repository, execute, where } = setup({ existing });
 
 		const map = await (subject as any).extendImportedTimeLog(input);
 
-		expect(where).toEqual(expect.arrayContaining(['log.employeeId = :employeeId', 'log.taskId = :taskId']));
+		expect(where).toEqual(expect.arrayContaining(['log.employeeId = :employeeId', 'log.projectId = :projectId']));
+		// the task is not compared: a session imported before may now be named under another task
+		expect(where.some((clause) => clause.includes('taskId'))).toBe(false);
 		expect(repository.update).toHaveBeenCalledWith(
 			{ id: 'log-1', tenantId: 'tenant-1' },
 			{ startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T11:00:00Z') }
@@ -218,13 +220,37 @@ describe('HubstaffService — an imported session that grows extends its time lo
 
 		const alone = setup({});
 		expect(await (alone.subject as any).extendImportedTimeLog({ ...input, taskId: null })).toBeNull();
-		expect(alone.where).toContain('log.taskId IS NULL');
 		expect(alone.repository.update).not.toHaveBeenCalled();
 		expect(alone.execute).not.toHaveBeenCalled();
 	});
 
+	it('takes the task Hubstaff names now for the same session imported under another task, or under none', async () => {
+		const same = { id: 'log-1', taskId: 'old-task', startedAt: input.startedAt, stoppedAt: input.stoppedAt };
+		const renamed = setup({ existing: same });
+		await (renamed.subject as any).extendImportedTimeLog(input);
+		expect(renamed.repository.update).toHaveBeenCalledWith({ id: 'log-1', tenantId: 'tenant-1' }, { taskId: 't1' });
+
+		const untasked = { id: 'log-2', taskId: null, startedAt: new Date('2026-12-08T09:00:00Z'), stoppedAt: input.stoppedAt };
+		const filled = setup({ existing: untasked });
+		await (filled.subject as any).extendImportedTimeLog(input);
+		expect(filled.repository.update).toHaveBeenCalledWith(
+			{ id: 'log-2', tenantId: 'tenant-1' },
+			{ startedAt: input.startedAt, stoppedAt: input.stoppedAt, taskId: 't1' }
+		);
+	});
+
+	it('keeps the task of a log the new session overlaps only in part', async () => {
+		const longer = { id: 'log-3', taskId: 'other-task', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T09:00:00Z') };
+		const { subject, repository } = setup({ existing: longer });
+		await (subject as any).extendImportedTimeLog(input);
+		expect(repository.update).toHaveBeenCalledWith(
+			{ id: 'log-3', tenantId: 'tenant-1' },
+			{ startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T11:00:00Z') }
+		);
+	});
+
 	it('maps without an update when the log covers the session already', async () => {
-		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T12:00:00Z') };
+		const existing = { id: 'log-1', taskId: 't1', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T12:00:00Z') };
 		const { subject, repository, execute } = setup({ existing });
 
 		await (subject as any).extendImportedTimeLog(input);

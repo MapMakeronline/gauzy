@@ -1235,8 +1235,10 @@ export class HubstaffService {
 	/**
 	 * [GARD] The time log of a session is mapped by the id of its last slot, and a mapped log is never updated: a
 	 * session that grew after its import (or that an update's range cut) came back under a new id and was imported a
-	 * second time over the first. A time log imported from Hubstaff for the same person, project and task that overlaps
-	 * (or touches) the new one is extended to cover both, and the new id is mapped to it.
+	 * second time over the first. A time log imported from Hubstaff for the same person and project that overlaps (or
+	 * touches) the new one is extended to cover both, and the new id is mapped to it. The task is not compared: Hubstaff
+	 * may name another task (or one) for a session imported before, and a person works one task at a time. The log
+	 * takes Hubstaff's task when it had none, or when the new session covers it whole (the same session, renamed).
 	 *
 	 * @returns The map of the extended log, or null when there is none to extend (the log is created as before).
 	 */
@@ -1277,15 +1279,19 @@ export class HubstaffService {
 			.andWhere('log.source = :source', { source: TimeLogSourceEnum.HUBSTAFF })
 			.andWhere('log.startedAt <= :stoppedAt AND log.stoppedAt >= :startedAt', { startedAt, stoppedAt })
 			.orderBy('log.startedAt', 'ASC');
-		if (taskId) query.andWhere('log.taskId = :taskId', { taskId });
-		else query.andWhere('log.taskId IS NULL');
 		const existing = await query.getOne();
 		if (!existing) return null;
 
-		const from = new Date(Math.min(new Date(existing.startedAt).getTime(), startedAt.getTime()));
-		const to = new Date(Math.max(new Date(existing.stoppedAt).getTime(), stoppedAt.getTime()));
-		if (from.getTime() !== new Date(existing.startedAt).getTime() || to.getTime() !== new Date(existing.stoppedAt).getTime()) {
-			await repository.update({ id: existing.id, tenantId } as never, { startedAt: from, stoppedAt: to } as never);
+		const oldFrom = new Date(existing.startedAt).getTime();
+		const oldTo = new Date(existing.stoppedAt).getTime();
+		const from = new Date(Math.min(oldFrom, startedAt.getTime()));
+		const to = new Date(Math.max(oldTo, stoppedAt.getTime()));
+		const changes: Record<string, unknown> = {};
+		if (from.getTime() !== oldFrom || to.getTime() !== oldTo) Object.assign(changes, { startedAt: from, stoppedAt: to });
+		const coversWhole = startedAt.getTime() <= oldFrom && stoppedAt.getTime() >= oldTo;
+		if (taskId && existing.taskId !== taskId && (!existing.taskId || coversWhole)) changes['taskId'] = taskId;
+		if (Object.keys(changes).length) {
+			await repository.update({ id: existing.id, tenantId } as never, changes as never);
 		}
 		return await this._commandBus.execute(
 			new IntegrationMapSyncEntityCommand({
