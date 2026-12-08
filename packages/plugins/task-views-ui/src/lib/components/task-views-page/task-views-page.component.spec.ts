@@ -7,6 +7,9 @@ jest.mock('@gauzy/ui-core/core', () => ({
 	QuickActionsPreferencesService: class QuickActionsPreferencesService {}
 }));
 
+// The board draws with React and SVAR Kanban, which this spec does not load: the page only names it.
+jest.mock('../board/board.component', () => ({ BoardComponent: class BoardComponent {} }));
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
@@ -266,6 +269,62 @@ describe('TaskViewsPageComponent', () => {
 		component.current.set({ kind: 'built-in', key: 'mine' });
 		component.draft.update((draft: object) => ({ ...draft, layout: 'timeline' }));
 		expect(component.isTimeline()).toBe(false);
+	});
+
+	it('draws a saved view as a board: its own pages, a dropped card sets the column with an undo', async () => {
+		await create(savedView({ displayOptions: { layout: 'board' } }));
+		expect(component.isBoard()).toBe(true);
+		expect(component.isList()).toBe(false);
+		// A view without a grouping is a board of statuses, read a board's page at a time and counted by status.
+		expect(component.boardField()).toBe('status');
+		expect(api.viewTasks.mock.calls.at(-1)[2]).toMatchObject({ limit: 200, groupBy: 'status' });
+		// A manual order is dragged in the list only.
+		expect(component.draggable()).toBe(false);
+
+		api.bulkUpdate.mockReturnValueOnce(
+			of({ applied: 1, refused: 0, results: [{ taskId: 't1', ok: true, previous: { taskStatusId: 's0' } }] })
+		);
+		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 's1' } });
+		expect(api.bulkUpdate.mock.calls[0][0]).toMatchObject({ taskIds: ['t1'], changes: { taskStatusId: 's1' } });
+		expect(component.undo()?.request.items).toEqual([{ taskId: 't1', changes: { taskStatusId: 's0' } }]);
+
+		// A change the platform did not take: the tasks are read again, so the card goes back.
+		const reads = api.viewTasks.mock.calls.length;
+		api.bulkUpdate.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 's1' } });
+		await flush();
+		expect(api.viewTasks.mock.calls.length).toBe(reads + 1);
+		expect(toastr.danger).toHaveBeenCalled();
+
+		// A board of assignees is read only; back in the list the view reads its own pages again.
+		component.setGroupBy('assignee');
+		expect(component.boardField()).toBe('assignee');
+		expect(component.boardReadOnly()).toBe(true);
+		component.setLayout('list');
+		await flush();
+		expect(component.dirty()).toBe(true);
+		expect(api.viewTasks.mock.calls.at(-1)[2].limit).toBeUndefined();
+		expect(api.viewTasks.mock.calls.at(-1)[2]).toMatchObject({ groupBy: 'assignee' });
+	});
+
+	it('remembers the view opened as the last one of the person in the organization, and forgets it once it cannot be opened', async () => {
+		localStorage.clear();
+		await create();
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBe('saved:v1');
+
+		// Another view that is gone leaves the remembered one.
+		api.getView.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+		await openRoute('v2');
+		await flush();
+		expect(component.gone()).toBe(true);
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBe('saved:v1');
+
+		// The remembered view refused (no longer shared): the Views entry opens the default next time.
+		api.getView.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
+		await openRoute('v1');
+		await flush();
+		expect(component.error()).toBe(true);
+		expect(localStorage.getItem('gauzy_task_views_last_u1_org')).toBeNull();
 	});
 
 	it('keeps the row keys to the list: on a timeline only a selection takes the task keys', async () => {

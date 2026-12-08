@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { ID, IPagination, TaskViewFilterField } from '@gauzy/contracts';
+import { TranslateService } from '@ngx-translate/core';
 import { API_PREFIX } from '@gauzy/ui-core/common';
 import { TaskViewsScope, scopeParams, whereParams } from './task-views-api.service';
 
@@ -12,6 +13,8 @@ export interface TaskViewOption {
 	label: string;
 	/** The platform's name of a status, priority or size (`in-progress`): what a bulk change sends beside the id. */
 	value?: string;
+	/** Where a status, priority or size stands in the organization's own order (the columns of a board follow it). */
+	order?: number | null;
 	color?: string | null;
 	imageUrl?: string | null;
 }
@@ -45,10 +48,24 @@ export function humanize(name: string | null | undefined): string {
 		.trim();
 }
 
+/**
+ * The i18n key of a status, priority or size name (`in-progress` of a status → `TASK_VIEWS.NAMES.STATUS.IN_PROGRESS`):
+ * the platform's built-in names have words in each language; an organization's own names are shown as they are.
+ */
+export function nameKey(field: 'status' | 'priority' | 'size', name: string | null | undefined): string | null {
+	const key = String(name ?? '')
+		.trim()
+		.replace(/[^A-Za-z0-9]+/g, '_')
+		.replace(/^_+|_+$/g, '')
+		.toUpperCase();
+	return key ? `TASK_VIEWS.NAMES.${field.toUpperCase()}.${key}` : null;
+}
+
 type Named = {
 	id?: ID;
 	name?: string | null;
 	value?: string | null;
+	order?: number | null;
 	color?: string | null;
 	imageUrl?: string | null;
 	fullName?: string | null;
@@ -90,6 +107,7 @@ export function personName(record: Named): string {
 @Injectable({ providedIn: 'root' })
 export class TaskViewsOptionsService {
 	private readonly http = inject(HttpClient);
+	private readonly translate = inject(TranslateService);
 	private readonly cache = new Map<string, Observable<TaskViewOptions>>();
 
 	/**
@@ -97,7 +115,9 @@ export class TaskViewsOptionsService {
 	 * read for the previous one). A list that could not be read is empty this time and read again next time.
 	 */
 	options(scope: TaskViewsScope & { userId?: string }): Observable<TaskViewOptions> {
-		const key = `${scope.userId ?? ''}:${scope.tenantId ?? ''}:${scope.organizationId}`;
+		// The names of statuses, priorities and sizes are in the language in use: another language reads them anew.
+		const language = this.translate.getCurrentLang() ?? this.translate.getFallbackLang() ?? '';
+		const key = `${scope.userId ?? ''}:${scope.tenantId ?? ''}:${scope.organizationId}:${language}`;
 		let cached = this.cache.get(key);
 		if (!cached) {
 			const failed = { any: false };
@@ -132,13 +152,23 @@ export class TaskViewsOptionsService {
 		};
 		const flat = scopeParams(organization);
 		const nested = whereParams(organization);
-		const named = (records: Named[], withValue = false) =>
+		/** A built-in status, priority or size in the language in use; any other name as the platform has it. */
+		const wordsOf = (field: 'status' | 'priority' | 'size' | null, record: Named): string => {
+			for (const name of field ? [record.value, record.name] : []) {
+				const key = nameKey(field!, name);
+				const words = key ? this.translate.instant(key) : null;
+				if (typeof words === 'string' && words && words !== key) return words;
+			}
+			return humanize(record.name) || String(record.value ?? '');
+		};
+		const named = (records: Named[], field: 'status' | 'priority' | 'size' | null = null) =>
 			records
 				.filter((record) => !!record.id)
 				.map((record) => ({
 					id: record.id as ID,
-					label: humanize(record.name) || String(record.value ?? ''),
-					...(withValue ? { value: String(record.value ?? record.name ?? '') } : {}),
+					label: wordsOf(field, record),
+					...(field ? { value: String(record.value ?? record.name ?? '') } : {}),
+					...(field && typeof record.order === 'number' ? { order: record.order } : {}),
 					color: record.color ?? null
 				}))
 				.sort(byLabel);
@@ -156,9 +186,9 @@ export class TaskViewsOptionsService {
 			)
 		}).pipe(
 			map((lists) => ({
-				status: named(lists.status, true),
-				priority: named(lists.priority, true),
-				size: named(lists.size, true),
+				status: named(lists.status, 'status'),
+				priority: named(lists.priority, 'priority'),
+				size: named(lists.size, 'size'),
 				labels: named(lists.labels),
 				assignees: lists.assignees
 					.filter((record) => !!record.id)

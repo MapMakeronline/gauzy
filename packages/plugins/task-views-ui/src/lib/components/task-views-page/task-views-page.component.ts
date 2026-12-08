@@ -55,12 +55,16 @@ import {
 	TASK_PAGE_LINK,
 	TASK_SELECTION_LIMIT,
 	TASK_VIEW_ORDER_MAX,
+	TASK_VIEWS_BOARD_PAGE_SIZE,
 	TASK_VIEWS_BUILT_IN_SEGMENT,
 	TASK_VIEWS_LINK,
 	TASK_VIEWS_PAGE_SIZE
 } from '../../task-views-ui.constants';
+import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../models/board';
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
+import { browserStorage, lastViewStorageKey, ViewRef, writeLastView } from '../../models/last-view';
 import {
+	BulkAction,
 	bulkRequest,
 	BulkSummary,
 	changedTaskIds,
@@ -112,6 +116,7 @@ import {
 	TaskViewOptions,
 	TaskViewsOptionsService
 } from '../../services/task-views-options.service';
+import { BoardComponent } from '../board/board.component';
 import { BulkApply, BulkPicker, BulkToolbarComponent } from '../bulk-toolbar/bulk-toolbar.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { FilterEditorComponent } from '../filter-editor/filter-editor.component';
@@ -124,8 +129,7 @@ import {
 import { RowDrop, RowToggle, TaskListComponent } from '../task-list/task-list.component';
 import { TimelineComponent } from '../timeline/timeline.component';
 
-/** The view the page shows: one the platform computes, or a saved one. */
-export type ViewRef = { kind: 'built-in'; key: TaskBuiltInViewEnum } | { kind: 'saved'; id: ID };
+export type { ViewRef } from '../../models/last-view';
 
 /** The i18n key of a built-in view's name (`this-week` → `TASK_VIEWS.BUILT_IN.THIS_WEEK`). */
 export function builtInKey(key: string): string {
@@ -148,6 +152,18 @@ interface PendingUndo {
 	lossy: readonly ID[];
 }
 
+/** The option list each grouping (and so each board) is named by. */
+const GROUPING_OPTIONS: Readonly<Record<Exclude<TaskViewGroupBy, 'none'>, keyof TaskViewOptions>> = {
+	status: 'status',
+	priority: 'priority',
+	size: 'size',
+	project: 'project',
+	sprint: 'sprint',
+	assignee: 'assignees',
+	team: 'team',
+	label: 'labels'
+};
+
 /** How long an edit of the filter waits before the tasks are read again. */
 const FILTER_DEBOUNCE_MS = 350;
 
@@ -161,7 +177,7 @@ const SIDEBAR_SETTLE_MS = 600;
  * The task views page (`/pages/task-views`): the views switcher (the built-in views, then mine, the team's, the
  * projects' and the organization's saved views), the open view's tasks with its filter tree, grouping (with the
  * platform's counts) and ordering, cursor paging, manual order by drag and drop, multi-select with the bulk toolbar
- * and its undo, and the list's keyboard commands. Saves state the version they read: a stale one shows the conflict
+ * and its undo, the list's keyboard commands, and the board and timeline layouts of a saved view. Saves state the version they read: a stale one shows the conflict
  * with Reload and Overwrite.
  */
 @Component({
@@ -178,6 +194,7 @@ const SIDEBAR_SETTLE_MS = 600;
 		NbSpinnerModule,
 		NbTooltipModule,
 		TranslatePipe,
+		BoardComponent,
 		BulkToolbarComponent,
 		FilterEditorComponent,
 		GoToTaskBoxComponent,
@@ -272,6 +289,17 @@ export class TaskViewsPageComponent implements OnInit {
 	protected readonly isSaved = computed(() => this.current().kind === 'saved');
 	/** A saved view drawn as a timeline (a built-in view is always the list). */
 	protected readonly isTimeline = computed(() => this.isSaved() && this.draft().layout === 'timeline');
+	/** A saved view drawn as a board (a built-in view is always the list). */
+	protected readonly isBoard = computed(() => this.isSaved() && this.draft().layout === 'board');
+	/** The view shows rows: what the row keys, the row properties and the manual order belong to. */
+	protected readonly isList = computed(() => !this.isTimeline() && !this.isBoard());
+	/** What the columns of the board stand for: the view's grouping, statuses when it names none. */
+	protected readonly boardField = computed(() => boardFieldOf(this.draft().groupBy));
+	protected readonly boardRecords = computed(() => this.options()[GROUPING_OPTIONS[this.boardField()]] ?? []);
+	/** The platform's counts per column, once the tasks read were counted by the board's field. */
+	protected readonly boardCounts = computed(() => (this.countedBy() === this.boardField() ? this.counts() : null));
+	/** A board whose cards stay where they are: a task has several assignees, teams and labels. */
+	protected readonly boardReadOnly = computed(() => this.isBoard() && !isBoardMovable(this.boardField()));
 	protected readonly savedDefinition = computed(() => definitionOf(this.savedView()));
 	protected readonly dirty = computed(
 		() => this.isSaved() && !!this.savedView() && !isSameDefinition(this.draft(), this.savedDefinition())
@@ -425,6 +453,36 @@ export class TaskViewsPageComponent implements OnInit {
 
 	// ---------------------------------------------------------------- opening a view
 
+	/**
+	 * Remembers the view opened as the signed-in person's last in this organization: the Views entry opens it next
+	 * time.
+	 */
+	private remember(ref: ViewRef): void {
+		const scope = this.scope();
+		const userId = (this.store.user as IUser | undefined)?.id;
+		if (!scope || !userId) return;
+		writeLastView(browserStorage(), { userId: String(userId), organizationId: scope.organizationId }, ref);
+	}
+
+	/** Forgets `ref` as the last view, when it is the one remembered (another remembered view is kept). */
+	private forget(ref: ViewRef): void {
+		const scope = this.scope();
+		const userId = (this.store.user as IUser | undefined)?.id;
+		if (!scope || !userId) return;
+		if (ref.kind !== 'saved') return;
+		const storage = browserStorage();
+		const last = { userId: String(userId), organizationId: scope.organizationId };
+		const key = lastViewStorageKey(last);
+		// What is stored is compared as written (`saved:<id>`): reading it back as a view would drop an id it does not take.
+		let stored: string | null = null;
+		try {
+			stored = storage && key ? storage.getItem(key) : null;
+		} catch {
+			return;
+		}
+		if (stored === `saved:${ref.id}`) writeLastView(storage, last, null);
+	}
+
 	private refOf(key: string | null, viewId: string | null): ViewRef {
 		if (viewId) return { kind: 'saved', id: viewId as ID };
 		return { kind: 'built-in', key: isBuiltInViewKey(key) ? key : TaskBuiltInViewEnum.MINE };
@@ -472,6 +530,7 @@ export class TaskViewsPageComponent implements OnInit {
 		if (ref.kind === 'built-in') {
 			this.savedView.set(null);
 			this.draft.set({ ...DEFAULT_DEFINITION, properties: {} });
+			this.remember(ref);
 			await this.reload();
 			return;
 		}
@@ -487,6 +546,7 @@ export class TaskViewsPageComponent implements OnInit {
 			if (opening !== this.opening) return;
 			this.savedView.set(view);
 			this.draft.set(definitionOf(view));
+			this.remember(ref);
 			await this.reload();
 		} catch (error) {
 			if (opening !== this.opening) return;
@@ -496,6 +556,9 @@ export class TaskViewsPageComponent implements OnInit {
 			this.total.set(0);
 			if (isViewGone(error)) this.gone.set(true);
 			else this.error.set(true);
+			// A view that could not be opened (gone, no longer shared, refused, or a failed read) is not opened again by
+			// the Views entry: it opens the default until a view opens.
+			this.forget(ref);
 		}
 	}
 
@@ -574,10 +637,13 @@ export class TaskViewsPageComponent implements OnInit {
 		}
 		const sent = applicableTree(this.draft().filter);
 		this.lastSent = sent;
+		// A board shows every column at once: its pages are the largest, counted by what its columns stand for.
+		const board = this.isBoard();
 		const page: ITaskViewTasksPage = await firstValueFrom(
 			this.api.viewTasks(current.id, scope, {
 				cursor,
-				groupBy: this.draft().groupBy,
+				...(board ? { limit: TASK_VIEWS_BOARD_PAGE_SIZE } : {}),
+				groupBy: board ? this.boardField() : this.draft().groupBy,
 				filter: sent.tree ?? ({ op: 'and', conditions: [] } as ITaskViewFilterGroup),
 				timeZone
 			})
@@ -633,18 +699,8 @@ export class TaskViewsPageComponent implements OnInit {
 
 	private groupLabel(key: string): string {
 		if (!key) return '';
-		const options = this.options();
-		const lists: Record<string, keyof TaskViewOptions> = {
-			status: 'status',
-			priority: 'priority',
-			size: 'size',
-			project: 'project',
-			sprint: 'sprint',
-			assignee: 'assignees',
-			team: 'team',
-			label: 'labels'
-		};
-		const list = options[lists[this.countedBy()] ?? 'status'] ?? [];
+		const counted = this.countedBy();
+		const list = this.options()[counted === 'none' ? 'status' : GROUPING_OPTIONS[counted]] ?? [];
 		return humanize(list.find((option) => option.id === key)?.label ?? '');
 	}
 
@@ -680,9 +736,12 @@ export class TaskViewsPageComponent implements OnInit {
 
 	/** The layout is the view's: shown at once, saved with the view. */
 	protected setLayout(layout: TaskViewLayout): void {
+		const previous = this.draft().layout;
 		this.draft.update((draft) => ({ ...draft, layout }));
-		// The timeline shows no focused row; a selection stays, for the bulk toolbar.
-		if (layout === 'timeline') this.focusedId.set(null);
+		// Only the list shows a focused row; a selection stays, for the bulk toolbar.
+		if (layout !== 'list') this.focusedId.set(null);
+		// A board reads its own pages (larger, counted by its columns): to and from it, the tasks are read again.
+		if ((layout === 'board') !== (previous === 'board')) void this.reload();
 	}
 
 	protected setGroupBy(groupBy: TaskViewGroupBy): void {
@@ -962,17 +1021,44 @@ export class TaskViewsPageComponent implements OnInit {
 				this.toastr.warning('TASK_VIEWS.BULK.LIMIT', { limit: TASK_SELECTION_LIMIT });
 			return;
 		}
+		await this.sendBulk(built.request, apply.action, scope);
+	}
+
+	/**
+	 * A card of the board dropped in another column: the one task gets the column's value through the bulk route, so
+	 * the change is offered an Undo as the toolbar's are. The board has moved the card already: when the change is not
+	 * sent, or fails, the tasks are read again and the card goes back.
+	 */
+	protected async moveCard(move: BoardMove): Promise<void> {
+		const scope = this.scope();
+		const built =
+			scope && this.canEdit() && !this.busy()
+				? bulkRequest([move.taskId], move.changes, scope, TASK_SELECTION_LIMIT)
+				: null;
+		if (!scope || !built || 'refusal' in built) {
+			void this.reload();
+			return;
+		}
+		if (!(await this.sendBulk(built.request, move.field, scope))) void this.reload();
+	}
+
+	/** Sends one bulk change, offers its undo, and reads the rows again; `false` when the platform did not take it. */
+	private async sendBulk(
+		request: ITaskBulkUpdateInput,
+		action: BulkAction | BoardField,
+		scope: TaskViewsScope
+	): Promise<boolean> {
 		this.busy.set(true);
 		let wrote = false;
 		try {
-			const outcome = await firstValueFrom(this.api.bulkUpdate(built.request));
+			const outcome = await firstValueFrom(this.api.bulkUpdate(request));
 			wrote = true;
 			const summary = summarizeOutcome(outcome);
 			// Another organization opened meanwhile: its page offers no undo of this one's tasks.
 			if (this.scope() === scope)
 				this.offerUndo(
 					this.summaryMessage(summary),
-					{ ...this.summaryParams(summary), action: apply.action },
+					{ ...this.summaryParams(summary), action },
 					undoRequest(outcome, scope),
 					undoLosses(outcome)
 				);
@@ -988,6 +1074,7 @@ export class TaskViewsPageComponent implements OnInit {
 			this.busy.set(false);
 		}
 		if (wrote) await this.refreshAfterWrite(scope);
+		return wrote;
 	}
 
 	/**
@@ -1153,9 +1240,10 @@ export class TaskViewsPageComponent implements OnInit {
 	// ---------------------------------------------------------------- the keys of the list
 
 	private registerShortcuts(): void {
-		// The timeline shows no focused row: the row keys are the list's, and a task key acts on a selection only.
-		const hasRows = () => !this.isTimeline() && this.order().length > 0;
-		const focusedRow = () => (this.isTimeline() ? null : this.focusedId());
+		// The board and the timeline show no focused row: the row keys are the list's, and a task key acts on a
+		// selection only.
+		const hasRows = () => this.isList() && this.order().length > 0;
+		const focusedRow = () => (this.isList() ? this.focusedId() : null);
 		const hasTarget = () => this.canEdit() && (this.selection().ids.length > 0 || !!focusedRow());
 		const remove = this.registry.registerAll({
 			listDown: { run: ({ extend }) => this.moveFocus(1, extend), enabled: hasRows },
@@ -1212,7 +1300,7 @@ export class TaskViewsPageComponent implements OnInit {
 	}
 
 	private openPicker(picker: BulkPicker): void {
-		const focused = this.isTimeline() ? null : this.focusedId();
+		const focused = this.isList() ? this.focusedId() : null;
 		if (!this.selection().ids.length && focused) {
 			this.selection.set(toggleSelection(EMPTY_SELECTION, focused, TASK_SELECTION_LIMIT).selection);
 		}

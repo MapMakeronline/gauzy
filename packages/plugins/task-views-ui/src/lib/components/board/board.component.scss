@@ -1,0 +1,80 @@
+// The board is rendered by React (SVAR Kanban), so these rules are not encapsulated: each is under the host's tag.
+ngx-task-views-board {
+  display: block;
+
+  // SVAR's board fills its container and scrolls its columns inside it.
+  .board {
+    height: max(26rem, calc(100vh - 22rem));
+  }
+
+  .gz-task-board {
+    height: 100%;
+  }
+
+  // SVAR's variables under its Willow theme, taken from the Nebular theme in use (light or dark), so the board reads
+  // as the page around it. The font is the page's: Willow's own would be fetched from SVAR's CDN.
+  // Only SVAR Kanban's own stylesheet is loaded (the one of SVAR's core controls declares fonts from SVAR's CDN for
+  // the whole page), so what the board needs of the core theme is set here.
+  .wx-willow-theme {
+    font-family: var(--wx-font-family);
+    font-size: var(--wx-font-size);
+    line-height: var(--wx-line-height);
+    color: var(--wx-color-font);
+
+    --wx-line-height: 1.25rem;
+    --wx-line-height-sm: 1rem;
+    --wx-font-size-sm: 0.75rem;
+    --wx-font-weight-md: 600;
+    --wx-icon-size: 1.25rem;
+    --wx-border-radius: 0.25rem;
+    --wx-radius-major: 0.375rem;
+    --wx-background-hover: var(--background-basic-color-3);
+    --wx-color-font-disabled: var(--text-disabled-color);
+    --wx-font-family: var(--font-family-primary, sans-serif);
+    --wx-font-size: 0.8125rem;
+    --wx-color-font: var(--text-basic-color);
+    --wx-color-font-alt: var(--text-hint-color);
+    --wx-color-primary: var(--color-primary-default);
+    --wx-background: var(--background-basic-color-1);
+    --wx-background-alt: var(--background-basic-color-2);
+    --wx-kanban-bg: transparent;
+    --wx-kanban-column-bg: var(--background-basic-color-2);
+    --wx-kanban-card-bg: var(--background-basic-color-1);
+    --wx-kanban-tag-bg: var(--background-basic-color-3);
+    --wx-kanban-avatar-bg: var(--background-basic-color-4);
+    --wx-kanban-border-color: var(--border-basic-color-4);
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+  }
+
+  // The app styles every h3 as a page heading: a column's title is a label.
+  .wx-column-header h3.wx-title {
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  // SVAR's icons are a font of its core stylesheet: the one icon the board shows (fold a column) is drawn here.
+  .wx-toggle .wx-icon::before {
+    content: '';
+    display: block;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-left: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .wx-toggle .wxi-angle-right::before {
+    transform: rotate(-135deg);
+  }
+
+  .wx-kanban .wx-board {
+    padding: 0;
+  }
+}
