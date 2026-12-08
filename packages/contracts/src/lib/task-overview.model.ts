@@ -44,8 +44,10 @@ export interface ITaskOverviewRow {
 	assignees: ITaskOverviewPerson[];
 	/** The managers of the task's project. */
 	managers: ITaskOverviewPerson[];
-	/** Seconds. */
+	/** Seconds: the task's own estimate, or, when it has none, the guess from finished tasks like it. */
 	estimate: number;
+	/** Set when `estimate` is a guess: how many finished tasks it is the median of. */
+	estimateGuessedFrom?: number;
 	/** Seconds logged on the task, ever. */
 	worked: number;
 	/** Seconds logged on the task since `weekStart`. */

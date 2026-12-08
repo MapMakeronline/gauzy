@@ -156,8 +156,12 @@
 								<td class="col-time">
 									<div class="bars">
 										@for (bar of view.bars.get(row.id); track bar.kind) {
-											<div class="bar" [attr.aria-label]="('TASKS_PAGE.OVERVIEW.BAR_' + (bar.kind | uppercase) | translate) + ': ' + bar.label">
-												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [style.width]="bar.width">
+											<div
+												class="bar"
+												[attr.aria-label]="('TASKS_PAGE.OVERVIEW.BAR_' + (bar.kind | uppercase) | translate) + ': ' + bar.label"
+												[title]="bar.guessedFrom ? ('TASKS_PAGE.OVERVIEW.ESTIMATE_GUESSED' | translate: { count: bar.guessedFrom }) : ''"
+											>
+												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [class.is-guessed]="bar.guessedFrom" [style.width]="bar.width">
 													@if (bar.inside) {<span class="bar__label">{{ bar.label }}</span>}
 												</div>
 												@if (!bar.inside) {<span class="bar__label bar__label--out bar__label--{{ bar.kind }}" [class.is-over]="bar.over">{{ bar.label }}</span>}

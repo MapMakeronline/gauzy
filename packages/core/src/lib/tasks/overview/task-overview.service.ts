@@ -13,6 +13,8 @@ import { OrganizationProjectService } from '../../organization-project/organizat
 import { OrganizationProjectEmployee, Task, TimeLog } from '../../core/entities/internal';
 import { TypeOrmTaskDocumentLinkRepository } from './repository/type-orm-task-document-link.repository';
 import {
+	estimateGuesser,
+	IFinishedTaskSample,
 	isOverdue,
 	isOverviewTaskDone,
 	mondayOf,
@@ -25,6 +27,9 @@ import {
 
 /** How many tasks the overview reads at once. */
 export const TASK_OVERVIEW_LIMIT = 1000;
+
+/** How many of the latest finished tasks the estimate guess learns from. */
+export const ESTIMATE_HISTORY_LIMIT = 500;
 
 /** How many ids go into one `IN (…)`. */
 const CHUNK = 500;
@@ -123,9 +128,16 @@ export class TaskOverviewService {
 			}
 		}
 
+		// A task without an estimate gets a guess from finished tasks like it, unless none of them is without one.
+		const guess = tasks.some((task) => !(Number(task.estimate) > 0))
+			? estimateGuesser(await this.finishedSamples(tenantId, organizationId, hidden))
+			: null;
+
 		const rows: ITaskOverviewRow[] = tasks.map((task) => {
 			const done = isOverviewTaskDone(task as any);
 			const time = worked.get(task.id);
+			const own = Number(task.estimate) || 0;
+			const guessed = own > 0 || !guess ? null : guess(task);
 			return {
 				id: task.id,
 				key: overviewKeyOf(task as any),
@@ -139,7 +151,8 @@ export class TaskOverviewService {
 					(task.members || []).map((member) => ({ id: member.id, name: personName(member.user) }))
 				),
 				managers: uniquePeople(managersByProject.get(task.projectId) || []),
-				estimate: Number(task.estimate) || 0,
+				estimate: guessed ? guessed.seconds : own,
+				...(guessed ? { estimateGuessedFrom: guessed.from } : {}),
 				worked: time?.worked ?? 0,
 				workedThisWeek: time?.workedThisWeek ?? 0,
 				document: documents.get(task.id) ?? null
@@ -147,6 +160,42 @@ export class TaskOverviewService {
 		});
 
 		return { rows: sortOverview(rows), weekStart: weekStart.toISOString(), truncated };
+	}
+
+	/**
+	 * The latest finished tasks of the organization the caller may see, each with the time it took: the time logged on
+	 * it, else its estimate.
+	 */
+	private async finishedSamples(tenantId: ID, organizationId: ID, hidden: Set<ID>): Promise<IFinishedTaskSample[]> {
+		const manager = this.documentLinks.manager;
+		const recent = await manager.getRepository(Task).find({
+			select: { id: true, projectId: true, issueType: true, estimate: true, status: true, taskStatus: { id: true, name: true, isDone: true } },
+			where: { tenantId, organizationId },
+			relations: { taskStatus: true },
+			order: { updatedAt: 'DESC' },
+			take: ESTIMATE_HISTORY_LIMIT * 4
+		});
+		const finished = recent
+			.filter((task) => isOverviewTaskDone(task as any))
+			.filter((task) => !task.projectId || !hidden.has(task.projectId))
+			.slice(0, ESTIMATE_HISTORY_LIMIT);
+		if (!finished.length) return [];
+
+		const logs: TimeLog[] = [];
+		for (const ids of chunks(finished.map((task) => task.id))) {
+			logs.push(
+				...(await manager.getRepository(TimeLog).find({
+					select: { id: true, taskId: true, startedAt: true, stoppedAt: true, isRunning: true },
+					where: { tenantId, organizationId, taskId: In(ids) }
+				}))
+			);
+		}
+		const worked = sumWorked(logs, new Date(0));
+		return finished.map((task) => ({
+			projectId: task.projectId,
+			issueType: task.issueType,
+			seconds: worked.get(task.id)?.worked || Number(task.estimate) || 0
+		}));
 	}
 
 	/** A task's document links, in order. */

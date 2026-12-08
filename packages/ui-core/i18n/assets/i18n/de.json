@@ -4807,6 +4807,7 @@
 			"GROUP_NONE": "None",
 			"OVERDUE_ONLY": "Overdue only",
 			"MORE_FILTERS": "More filters",
+			"ESTIMATE_GUESSED": "No estimate set: the median of {{ count }} finished tasks like it",
 			"SHOW_DONE": "Show finished",
 			"COL_TASK": "Task",
 			"COL_NAME": "Name",
