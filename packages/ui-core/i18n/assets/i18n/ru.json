@@ -8688,6 +8688,16 @@
 		"REMAINING": "осталось",
 		"OVER_ESTIMATE": "На {{ value }} больше оценки",
 		"HOURS_PER_DAY": "Часы по дням",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "Последние {{ count }} дн.",
 		"NO_HOURS": "В последнее время по задаче не учтено время",
 		"TIME_ENTRIES": "Последние записи времени",

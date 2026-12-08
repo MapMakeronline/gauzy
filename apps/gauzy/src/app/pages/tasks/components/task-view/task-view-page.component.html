@@ -241,6 +241,14 @@
 						[placeholder]="'SM_TABLE.NONE' | translate"
 					></ngx-record-view>
 
+					<!-- The task's checklist, as Hubstaff's: lines ticked off inside the task. -->
+					<ga-task-checklist
+						[taskId]="task.id"
+						[organization]="organization"
+						[members]="task.members || []"
+						[canEdit]="canEdit"
+					></ga-task-checklist>
+
 					<!-- Hours per day, as Hubstaff charts them: tracked and manual, over the last fortnight. -->
 					<section class="panel project-view-panel" [nbSpinner]="hours.loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
 						<header class="panel-header">

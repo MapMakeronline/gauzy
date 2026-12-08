@@ -9993,6 +9993,16 @@
 		"REMAINING": "剩余",
 		"OVER_ESTIMATE": "超出预估 {{ value }}",
 		"HOURS_PER_DAY": "每日小时数",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "最近 {{ count }} 天",
 		"NO_HOURS": "最近此任务没有记录时间",
 		"TIME_ENTRIES": "最近的时间记录",

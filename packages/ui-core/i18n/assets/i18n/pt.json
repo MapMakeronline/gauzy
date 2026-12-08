@@ -9997,6 +9997,16 @@
 		"REMAINING": "restante",
 		"OVER_ESTIMATE": "{{ value }} acima da estimativa",
 		"HOURS_PER_DAY": "Horas por dia",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "Últimos {{ count }} dias",
 		"NO_HOURS": "Nenhum tempo registrado nesta tarefa recentemente",
 		"TIME_ENTRIES": "Registros de tempo recentes",

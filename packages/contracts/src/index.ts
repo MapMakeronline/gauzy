@@ -215,6 +215,7 @@ export * from './lib/stock-closing.model';
 export * from './lib/stock-integrity.model';
 export * from './lib/stock-valuation.model';
 export * from './lib/tag.model';
+export * from './lib/task-checklist.model';
 export * from './lib/task-epic.model';
 export * from './lib/task-estimation.model';
 export * from './lib/task-linked-issue.model';

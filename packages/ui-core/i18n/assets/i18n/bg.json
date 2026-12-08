@@ -8715,6 +8715,16 @@
 		"REMAINING": "остава",
 		"OVER_ESTIMATE": "{{ value }} над оценката",
 		"HOURS_PER_DAY": "Часове на ден",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "Последните {{ count }} дни",
 		"NO_HOURS": "Напоследък няма отчетено време по тази задача",
 		"TIME_ENTRIES": "Последни записи на време",

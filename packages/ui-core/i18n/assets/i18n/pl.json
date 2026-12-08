@@ -8671,6 +8671,16 @@
 		"REMAINING": "pozostało",
 		"OVER_ESTIMATE": "{{ value }} ponad szacunek",
 		"HOURS_PER_DAY": "Godziny dziennie",
+		"CHECKLIST": {
+			"TITLE": "Checklista",
+			"ADD": "Dodaj pozycję checklisty",
+			"ADD_PLACEHOLDER": "Nowa pozycja, Enter dodaje",
+			"ASSIGNEE": "Dla kogo",
+			"NO_ONE": "Nikt",
+			"DUE": "Termin",
+			"REMOVE": "Usuń pozycję",
+			"EMPTY": "Brak checklisty."
+		},
 		"LAST_DAYS": "Ostatnie {{ count }} dni",
 		"NO_HOURS": "Ostatnio nie zarejestrowano czasu dla tego zadania",
 		"TIME_ENTRIES": "Ostatnie wpisy czasu",

@@ -8672,6 +8672,16 @@
 		"REMAINING": "resterend",
 		"OVER_ESTIMATE": "{{ value }} boven de schatting",
 		"HOURS_PER_DAY": "Uren per dag",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "Laatste {{ count }} dagen",
 		"NO_HOURS": "De laatste tijd geen tijd geregistreerd op deze taak",
 		"TIME_ENTRIES": "Recente tijdregistraties",

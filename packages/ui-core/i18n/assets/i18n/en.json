@@ -10010,6 +10010,16 @@
 		"REMAINING": "remaining",
 		"OVER_ESTIMATE": "{{ value }} over the estimate",
 		"HOURS_PER_DAY": "Hours per day",
+		"CHECKLIST": {
+			"TITLE": "Checklist",
+			"ADD": "Add checklist item",
+			"ADD_PLACEHOLDER": "New item, Enter to add",
+			"ASSIGNEE": "For",
+			"NO_ONE": "No one",
+			"DUE": "Due date",
+			"REMOVE": "Remove item",
+			"EMPTY": "No checklist yet."
+		},
 		"LAST_DAYS": "Last {{ count }} days",
 		"NO_HOURS": "No time tracked on this task lately",
 		"TIME_ENTRIES": "Recent time entries",
