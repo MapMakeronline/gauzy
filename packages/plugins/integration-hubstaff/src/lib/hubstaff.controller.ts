@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Param, UseGuards, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Post, Body, Get, Param, UseGuards, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
 	IIntegrationTenant,
@@ -19,6 +19,20 @@ import { HubstaffService, IHubstaffAccessTokenResponse } from './hubstaff.servic
 @Controller('/integration/hubstaff')
 export class HubstaffController {
 	constructor(private readonly _hubstaffService: HubstaffService) {}
+
+	/**
+	 * [GARD] The API masks integration secrets in its answers, so the webapp only ever holds a masked token
+	 * (`****abcd`). The real access token is read by the integration's id; a token from the client is used only when
+	 * it is not masked.
+	 */
+	private async resolveToken(integrationId: ID | undefined, token: string | undefined): Promise<string> {
+		if (integrationId) {
+			const setting = await this._hubstaffService.getHubstaffToken(integrationId);
+			if (setting?.settingsValue) return setting.settingsValue;
+		}
+		if (token && !String(token).includes('*')) return token;
+		throw new BadRequestException('Hubstaff integrationId is required to resolve the access token');
+	}
 
 	/**
 	 * Get Hubstaff token by integration ID
@@ -66,8 +80,11 @@ export class HubstaffController {
 	 * @returns List of Hubstaff organizations
 	 */
 	@Get('/organizations')
-	async getOrganizations(@Query('token') token: string): Promise<IHubstaffOrganization[]> {
-		return await this._hubstaffService.fetchOrganizations(token);
+	async getOrganizations(
+		@Query('token') token: string,
+		@Query('integrationId') integrationId?: ID
+	): Promise<IHubstaffOrganization[]> {
+		return await this._hubstaffService.fetchOrganizations(await this.resolveToken(integrationId, token));
 	}
 
 	/**
@@ -80,10 +97,11 @@ export class HubstaffController {
 	@Get('/projects/:organizationId')
 	async getProjects(
 		@Param('organizationId') organizationId: ID,
-		@Query('token') token: string
+		@Query('token') token: string,
+		@Query('integrationId') integrationId?: ID
 	): Promise<IHubstaffProject[]> {
 		return await this._hubstaffService.fetchOrganizationProjects({
-			token,
+			token: await this.resolveToken(integrationId, token),
 			organizationId
 		});
 	}
@@ -96,7 +114,12 @@ export class HubstaffController {
 	 */
 	@Post('/sync-projects')
 	async syncProjects(@Body() input: any): Promise<IIntegrationMap[]> {
-		return await this._hubstaffService.syncProjects(input);
+		return await this._hubstaffService.syncProjects({
+			...input,
+			// A project's data is read from Hubstaff: what a client sends as the whole project is not taken.
+			projects: (Array.isArray(input?.projects) ? input.projects : []).map(({ full, ...project }) => project),
+			token: await this.resolveToken(input?.integrationId, input?.token)
+		});
 	}
 
 	/**
@@ -107,7 +130,10 @@ export class HubstaffController {
 	 */
 	@Post('/sync-organizations')
 	async syncOrganizations(@Body() input: any): Promise<IIntegrationMap[]> {
-		return await this._hubstaffService.syncOrganizations(input);
+		return await this._hubstaffService.syncOrganizations({
+			...input,
+			token: await this.resolveToken(input?.integrationId, input?.token)
+		});
 	}
 
 	/**
@@ -124,6 +150,7 @@ export class HubstaffController {
 	): Promise<Object[]> {
 		return await this._hubstaffService.autoSync({
 			...body,
+			token: await this.resolveToken(integrationId, body?.token),
 			integrationId
 		});
 	}

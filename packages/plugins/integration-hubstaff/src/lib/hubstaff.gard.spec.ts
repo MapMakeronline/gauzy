@@ -1,0 +1,233 @@
+import {
+	HUBSTAFF_UPDATE_MARGIN_MS,
+	HubstaffService,
+	hubstaffSyncMode,
+	projectsWorkedOn,
+	retryAfterMs,
+	spacingFromRateLimit
+} from './hubstaff.service';
+
+/**
+ * [GARD] The pace of the Hubstaff requests follows what Hubstaff tells of its rate limit: the requests left in the
+ * window are spread over the time until it resets (never closer than the floor, 1 s), and a 429 waits as long as its
+ * Retry-After asks.
+ */
+describe('Hubstaff rate limit (GARD)', () => {
+	const now = Date.parse('2026-12-08T12:00:00Z');
+	afterEach(() => {
+		delete process.env['HUBSTAFF_FLOOR_SPACING_MS'];
+	});
+
+	it('tells no pace without both headers', () => {
+		expect(spacingFromRateLimit(undefined, now)).toBeNull();
+		expect(spacingFromRateLimit({}, now)).toBeNull();
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': '100' }, now)).toBeNull();
+		expect(spacingFromRateLimit({ 'x-rate-limit-reset': '60' }, now)).toBeNull();
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': 'many', 'x-rate-limit-reset': '60' }, now)).toBeNull();
+	});
+
+	it('spreads the requests left over the time until the reset, keeping a few', () => {
+		// 3600 s for 905 requests, 5 kept: 4 s apart
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': '905', 'x-rate-limit-reset': '3600' }, now)).toBe(4000);
+		// the reset as a moment (epoch seconds): 600 s away for 305 requests: 2 s apart
+		const reset = String(now / 1000 + 600);
+		expect(spacingFromRateLimit({ 'X-Rate-Limit-Remaining': '305', 'X-Rate-Limit-Reset': reset }, now)).toBe(2000);
+	});
+
+	it('goes no faster than the floor, and no slower than a minute', () => {
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': '10000', 'x-rate-limit-reset': '60' }, now)).toBe(1000);
+		process.env['HUBSTAFF_FLOOR_SPACING_MS'] = '250';
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': '10000', 'x-rate-limit-reset': '60' }, now)).toBe(250);
+		expect(spacingFromRateLimit({ 'x-rate-limit-remaining': '0', 'x-rate-limit-reset': '3600' }, now)).toBe(60_000);
+	});
+
+	it('reads Retry-After as seconds or as a date', () => {
+		expect(retryAfterMs('120', now)).toBe(120_000);
+		expect(retryAfterMs(new Date(now + 30_000).toUTCString(), now)).toBe(30_000);
+		expect(retryAfterMs(null, now)).toBeNull();
+		expect(retryAfterMs('soon', now)).toBeNull();
+	});
+});
+
+/** [GARD] An update syncs only what changed since the last sync; a full sync everything. */
+describe('Hubstaff update instead of a full sync (GARD)', () => {
+	afterEach(() => {
+		delete process.env['HUBSTAFF_SYNC_MODE'];
+	});
+
+	it('takes the mode asked for, else HUBSTAFF_SYNC_MODE, else full', () => {
+		expect(hubstaffSyncMode()).toBe('full');
+		process.env['HUBSTAFF_SYNC_MODE'] = 'update';
+		expect(hubstaffSyncMode()).toBe('update');
+		expect(hubstaffSyncMode('full')).toBe('full');
+		expect(hubstaffSyncMode('nonsense')).toBe('full');
+	});
+
+	it('reads the tasks of the projects worked on, and of the projects just created', () => {
+		const runStartedAt = new Date('2026-12-08T12:00:00Z');
+		const projects = [
+			{ sourceId: 1, createdAt: '2026-11-20T10:00:00Z' },
+			{ sourceId: 2, createdAt: '2026-11-20T10:00:00Z' },
+			{ sourceId: 3, createdAt: '2026-12-08T12:00:05Z' }
+		];
+		const weeks = [{ slots: [{ project_id: 2 }, { project_id: 2 }, { project_id: 99 }] }];
+		expect(projectsWorkedOn(projects, weeks, runStartedAt).map((project) => project.sourceId)).toEqual([2, 3]);
+	});
+
+	const service = (connection: Record<string, unknown>) =>
+		new HubstaffService(
+			{} as never,
+			{} as never,
+			{ findOneByIdString: jest.fn(async () => connection) } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{ recordSyncCompleted: jest.fn(async () => undefined) } as never
+		);
+	const projectSettings = [
+		{
+			entity: 'Project',
+			tiedEntities: [
+				{ entity: 'Task', sync: true },
+				{ entity: 'Activity', sync: true }
+			]
+		}
+	];
+	const run = {
+		integrationId: 'integration-1',
+		gauzyId: 'org-1',
+		sourceId: 'hs-org',
+		token: 'token',
+		dateRange: { start: new Date('2020-01-01'), end: new Date('2026-12-08') } as never
+	};
+
+	it('an update reads the time since the last sync (less the margin) first, and the tasks of its projects only', async () => {
+		const lastSyncedAt = new Date('2026-11-20T21:05:18Z');
+		const subject = service({ entitySettings: projectSettings, lastSyncedAt });
+		const projectsMap = [
+			{ sourceId: 1, gauzyId: 'p1', createdAt: '2026-11-20T10:00:00Z' },
+			{ sourceId: 2, gauzyId: 'p2', createdAt: '2026-11-20T10:00:00Z' }
+		];
+		const weeks = [{ start: null, slots: [{ project_id: 2 }] }];
+		jest.spyOn(subject as any, '_handleProjects').mockResolvedValue(projectsMap);
+		const fetchWeeks = jest.spyOn(subject as any, '_fetchActivityWeeks').mockResolvedValue(weeks);
+		const handleTasks = jest.spyOn(subject as any, '_handleTasks').mockResolvedValue([]);
+		const handleActivities = jest.spyOn(subject as any, '_handleWeeklyActivities').mockResolvedValue([]);
+
+		await subject.autoSync({ ...run, mode: 'update' });
+
+		const range = fetchWeeks.mock.calls[0][1] as { start: Date; end: Date };
+		expect(range.start.getTime()).toBe(lastSyncedAt.getTime() - HUBSTAFF_UPDATE_MARGIN_MS);
+		expect(handleTasks.mock.calls[0][0]).toEqual([projectsMap[1]]);
+		// the time read already is imported as read
+		expect(handleActivities.mock.calls[0][6]).toBe(weeks);
+	});
+
+	it('a connection never synced, or a full sync, reads every project over the range asked for', async () => {
+		for (const [connection, mode] of [
+			[{ entitySettings: projectSettings, lastSyncedAt: null }, 'update'],
+			[{ entitySettings: projectSettings, lastSyncedAt: new Date('2026-11-20') }, 'full']
+		] as const) {
+			const subject = service(connection);
+			const projectsMap = [{ sourceId: 1, gauzyId: 'p1' }];
+			jest.spyOn(subject as any, '_handleProjects').mockResolvedValue(projectsMap);
+			const fetchWeeks = jest.spyOn(subject as any, '_fetchActivityWeeks');
+			const handleTasks = jest.spyOn(subject as any, '_handleTasks').mockResolvedValue([]);
+			const handleActivities = jest.spyOn(subject as any, '_handleWeeklyActivities').mockResolvedValue([]);
+
+			await subject.autoSync({ ...run, mode });
+
+			expect(fetchWeeks).not.toHaveBeenCalled();
+			expect(handleTasks.mock.calls[0][0]).toBe(projectsMap);
+			expect(handleActivities.mock.calls[0][4]).toBe(run.dateRange);
+		}
+	});
+});
+
+/**
+ * [GARD] A session imported before that has grown since came back under a new source id (its last slot) and was
+ * imported a second time over the first: the log imported before is extended instead.
+ */
+describe('HubstaffService — an imported session that grows extends its time log (GARD)', () => {
+	const input = {
+		sourceId: 1002,
+		employeeId: 'e1',
+		projectId: 'p1',
+		taskId: 't1',
+		startedAt: new Date('2026-12-08T08:00:00Z'),
+		stoppedAt: new Date('2026-12-08T11:00:00Z'),
+		integrationId: 'integration-1',
+		organizationId: 'org-1',
+		tenantId: 'tenant-1'
+	};
+	const setup = ({ mapped = null, existing = null }: { mapped?: unknown; existing?: unknown }) => {
+		const where: string[] = [];
+		const builder: any = {
+			where: jest.fn((clause: string) => (where.push(clause), builder)),
+			andWhere: jest.fn((clause: string) => (where.push(clause), builder)),
+			orderBy: jest.fn(() => builder),
+			getOne: jest.fn(async () => existing)
+		};
+		const repository = { createQueryBuilder: jest.fn(() => builder), update: jest.fn(async () => undefined) };
+		const execute = jest.fn(async (command: any) => ({ id: 'map-new', ...command.input }));
+		const subject = new HubstaffService(
+			{} as never,
+			{ execute } as never,
+			{} as never,
+			{} as never,
+			{
+				findOneByWhereOptions: jest.fn(async () => {
+					if (mapped) return mapped;
+					throw new Error('not found');
+				})
+			} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{ typeOrmTimeLogRepository: repository } as never
+		);
+		return { subject, repository, execute, where };
+	};
+
+	it('extends an overlapping Hubstaff log of the same person, project and task, and maps the new id to it', async () => {
+		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T10:00:00Z') };
+		const { subject, repository, execute, where } = setup({ existing });
+
+		const map = await (subject as any).extendImportedTimeLog(input);
+
+		expect(where).toEqual(expect.arrayContaining(['log.employeeId = :employeeId', 'log.taskId = :taskId']));
+		expect(repository.update).toHaveBeenCalledWith(
+			{ id: 'log-1', tenantId: 'tenant-1' },
+			{ startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T11:00:00Z') }
+		);
+		expect(execute.mock.calls[0][0].input).toMatchObject({ entity: 'TimeLog', gauzyId: 'log-1', sourceId: 1002 });
+		expect(map).toMatchObject({ gauzyId: 'log-1' });
+	});
+
+	it('changes nothing for a source id mapped already, or when no log overlaps (the log is created as before)', async () => {
+		const mapped = setup({ mapped: { id: 'map-1' } });
+		expect(await (mapped.subject as any).extendImportedTimeLog(input)).toBeNull();
+		expect(mapped.repository.createQueryBuilder).not.toHaveBeenCalled();
+
+		const alone = setup({});
+		expect(await (alone.subject as any).extendImportedTimeLog({ ...input, taskId: null })).toBeNull();
+		expect(alone.where).toContain('log.taskId IS NULL');
+		expect(alone.repository.update).not.toHaveBeenCalled();
+		expect(alone.execute).not.toHaveBeenCalled();
+	});
+
+	it('maps without an update when the log covers the session already', async () => {
+		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T12:00:00Z') };
+		const { subject, repository, execute } = setup({ existing });
+
+		await (subject as any).extendImportedTimeLog(input);
+
+		expect(repository.update).not.toHaveBeenCalled();
+		expect(execute).toHaveBeenCalledTimes(1);
+	});
+});

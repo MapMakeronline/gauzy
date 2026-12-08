@@ -14,6 +14,7 @@ import {
 	RoleModule,
 	RolePermissionModule,
 	ScreenshotModule,
+	TimeLogModule,
 	UserModule
 } from '@gauzy/core';
 import { HUBSTAFF_API_URL } from './hubstaff.config';
@@ -37,6 +38,8 @@ import { HubstaffAuthorizationController } from './hubstaff-authorization.contro
 		RoleModule,
 		RolePermissionModule,
 		ScreenshotModule,
+		// [GARD] An imported session that grows extends its time log instead of adding a second one.
+		TimeLogModule,
 		UserModule
 	],
 	controllers: [HubstaffAuthorizationController, HubstaffController],
