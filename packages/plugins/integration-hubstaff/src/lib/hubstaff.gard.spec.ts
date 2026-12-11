@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { HttpException } from '@nestjs/common';
 import {
 	HUBSTAFF_UPDATE_MARGIN_MS,
 	HubstaffService,
@@ -195,12 +197,14 @@ describe('HubstaffService — an imported session that grows extends its time lo
 	};
 
 	it('extends an overlapping Hubstaff log of the same person, project and task, and maps the new id to it', async () => {
-		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T10:00:00Z') };
+		const existing = { id: 'log-1', taskId: 't1', startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T10:00:00Z') };
 		const { subject, repository, execute, where } = setup({ existing });
 
 		const map = await (subject as any).extendImportedTimeLog(input);
 
-		expect(where).toEqual(expect.arrayContaining(['log.employeeId = :employeeId', 'log.taskId = :taskId']));
+		expect(where).toEqual(expect.arrayContaining(['log.employeeId = :employeeId', 'log.projectId = :projectId']));
+		// the task is not compared: a session imported before may now be named under another task
+		expect(where.some((clause) => clause.includes('taskId'))).toBe(false);
 		expect(repository.update).toHaveBeenCalledWith(
 			{ id: 'log-1', tenantId: 'tenant-1' },
 			{ startedAt: new Date('2026-12-08T08:00:00Z'), stoppedAt: new Date('2026-12-08T11:00:00Z') }
@@ -216,18 +220,246 @@ describe('HubstaffService — an imported session that grows extends its time lo
 
 		const alone = setup({});
 		expect(await (alone.subject as any).extendImportedTimeLog({ ...input, taskId: null })).toBeNull();
-		expect(alone.where).toContain('log.taskId IS NULL');
 		expect(alone.repository.update).not.toHaveBeenCalled();
 		expect(alone.execute).not.toHaveBeenCalled();
 	});
 
+	it('takes the task Hubstaff names now for the same session imported under another task, or under none', async () => {
+		const same = { id: 'log-1', taskId: 'old-task', startedAt: input.startedAt, stoppedAt: input.stoppedAt };
+		const renamed = setup({ existing: same });
+		await (renamed.subject as any).extendImportedTimeLog(input);
+		expect(renamed.repository.update).toHaveBeenCalledWith({ id: 'log-1', tenantId: 'tenant-1' }, { taskId: 't1' });
+
+		const untasked = { id: 'log-2', taskId: null, startedAt: new Date('2026-12-08T09:00:00Z'), stoppedAt: input.stoppedAt };
+		const filled = setup({ existing: untasked });
+		await (filled.subject as any).extendImportedTimeLog(input);
+		expect(filled.repository.update).toHaveBeenCalledWith(
+			{ id: 'log-2', tenantId: 'tenant-1' },
+			{ startedAt: input.startedAt, stoppedAt: input.stoppedAt, taskId: 't1' }
+		);
+	});
+
+	it('keeps the task of a log the new session overlaps only in part', async () => {
+		const longer = { id: 'log-3', taskId: 'other-task', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T09:00:00Z') };
+		const { subject, repository } = setup({ existing: longer });
+		await (subject as any).extendImportedTimeLog(input);
+		expect(repository.update).toHaveBeenCalledWith(
+			{ id: 'log-3', tenantId: 'tenant-1' },
+			{ startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T11:00:00Z') }
+		);
+	});
+
 	it('maps without an update when the log covers the session already', async () => {
-		const existing = { id: 'log-1', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T12:00:00Z') };
+		const existing = { id: 'log-1', taskId: 't1', startedAt: new Date('2026-12-08T07:00:00Z'), stoppedAt: new Date('2026-12-08T12:00:00Z') };
 		const { subject, repository, execute } = setup({ existing });
 
 		await (subject as any).extendImportedTimeLog(input);
 
 		expect(repository.update).not.toHaveBeenCalled();
 		expect(execute).toHaveBeenCalledTimes(1);
+	});
+});
+
+/**
+ * [GARD] An expired Hubstaff token answered the webapp a 500, so its interceptor (which refreshes on a 401) never
+ * refreshed it: the integration stayed broken from the day the token expired.
+ */
+describe('Hubstaff token expiry reaches the webapp as a 401 (GARD)', () => {
+	const service = (fetchIntegration: jest.Mock) => {
+		const subject = new HubstaffService(
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		jest.spyOn(subject, 'fetchIntegration').mockImplementation(fetchIntegration);
+		jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		return subject;
+	};
+
+	it('answers a 401 when Hubstaff refuses the token, for organizations and for projects', async () => {
+		const refused = jest.fn(async () => {
+			throw new HttpException({ message: 'Request failed with status code 401' }, 401);
+		});
+		const subject = service(refused);
+		await expect(subject.fetchOrganizations('expired')).rejects.toMatchObject({ status: 401 });
+		await expect(subject.fetchOrganizationProjects({ organizationId: 'o', token: 'expired' })).rejects.toMatchObject({
+			status: 401
+		});
+	});
+
+	it('keeps any other failure a plain error', async () => {
+		const failing = jest.fn(async () => {
+			throw new HttpException({ message: 'Bad Gateway' }, 502);
+		});
+		const error = await service(failing)
+			.fetchOrganizations('token')
+			.catch((e) => e);
+		expect(error).not.toBeInstanceOf(HttpException);
+		expect(error.message).toBe('Unable to fetch organizations from Hubstaff');
+	});
+});
+
+/**
+ * [GARD] The refreshed tokens were saved with `create(<array of settings>)`, which inserted one row without a name and
+ * failed: Hubstaff had rotated the tokens, and the new ones were lost.
+ */
+describe('HubstaffService.refreshToken saves the rotated tokens (GARD)', () => {
+	const stored = () => [
+		{ id: 's1', settingsName: 'access_token', settingsValue: 'old-access' },
+		{ id: 's2', settingsName: 'refresh_token', settingsValue: 'old-refresh' },
+		{ id: 's3', settingsName: 'client_id', settingsValue: 'cid' },
+		{ id: 's4', settingsName: 'client_secret', settingsValue: 'csecret' }
+	];
+	const setup = (answer: Record<string, unknown>) => {
+		const update = jest.fn(async () => undefined);
+		const create = jest.fn(async () => undefined);
+		const http = { post: jest.fn(() => of({ data: answer })) };
+		const subject = new HubstaffService(
+			http as never,
+			{} as never,
+			{} as never,
+			{ find: jest.fn(async () => stored()), update, create } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		return { subject, update, create };
+	};
+
+	it('writes the new access and refresh tokens to their own rows, and inserts nothing', async () => {
+		const { subject, update, create } = setup({ access_token: 'new-access', refresh_token: 'new-refresh', expires_in: 3600 });
+
+		const answer = await subject.refreshToken('integration-1' as never);
+
+		expect(create).not.toHaveBeenCalled();
+		expect(update).toHaveBeenCalledWith('s1', { settingsValue: 'new-access' });
+		expect(update).toHaveBeenCalledWith('s2', { settingsValue: 'new-refresh' });
+		expect(update).toHaveBeenCalledTimes(2);
+		expect(answer).toEqual({ access_token: 'new-access', token_type: undefined, expires_in: 3600, scope: undefined });
+	});
+
+	it('keeps the stored refresh token when Hubstaff sends none', async () => {
+		const { subject, update } = setup({ access_token: 'new-access' });
+
+		await subject.refreshToken('integration-1' as never);
+
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(update).toHaveBeenCalledWith('s1', { settingsValue: 'new-access' });
+	});
+});
+
+/**
+ * [GARD] The organization map was looked up within the organization selected in the webapp: a sync started from
+ * another one created a second Gauzy organization and imported into it, and a mapped organization got Hubstaff's name
+ * and the API's default currency (USD) over its own.
+ */
+describe('HubstaffService.syncOrganizations keeps the first map and the organization as it is (GARD)', () => {
+	const setup = (maps: unknown[]) => {
+		const find = jest.fn(async () => maps);
+		const execute = jest.fn(async () => ({ id: 'created-map' }));
+		const subject = new HubstaffService(
+			{} as never,
+			{ execute } as never,
+			{} as never,
+			{} as never,
+			{ find } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never
+		);
+		const fetch = jest.spyOn(subject, 'fetchIntegration').mockResolvedValue({ organization: { name: 'GARD', status: 'active' } });
+		return { subject, find, execute, fetch };
+	};
+	const input = { integrationId: 'integration-1', organizationId: 'selected-org', organizations: [{ sourceId: '75451' }], token: 't' };
+
+	it('answers the oldest map of the Hubstaff organization, whatever organization is selected, and changes nothing', async () => {
+		const first = { id: 'map-first', gauzyId: 'gard-main', sourceId: '75451' };
+		const { subject, find, execute, fetch } = setup([first]);
+
+		expect(await subject.syncOrganizations(input)).toEqual([first]);
+
+		const query = (find.mock.calls[0] as any[])[0];
+		expect(query.where).toEqual(expect.objectContaining({ entity: 'Organization', sourceId: '75451', integrationId: 'integration-1' }));
+		expect(query.where.organizationId).toBeUndefined();
+		expect(query.order).toEqual({ createdAt: 'ASC' });
+		expect(execute).not.toHaveBeenCalled();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('creates the organization and its map only for a Hubstaff organization never synced', async () => {
+		const { subject, execute, fetch } = setup([]);
+
+		expect(await subject.syncOrganizations(input)).toEqual([{ id: 'created-map' }]);
+		expect(fetch).toHaveBeenCalledWith('organizations/75451', 't');
+		expect(execute).toHaveBeenCalledTimes(1);
+	});
+});
+
+/**
+ * [GARD] GARD's contacts were entered in Gauzy before the Hubstaff clients were ever synced: a client with no map was
+ * created a second time. It is now matched to the contact of its name.
+ */
+describe('HubstaffService.syncClients matches a client to the contact of its name (GARD)', () => {
+	const setup = (contacts: Array<{ id: string; name: string }>) => {
+		const execute = jest.fn(async (command: any) =>
+			command.input?.entity === 'Client' ? { id: 'map-' + command.input.sourceId, ...command.input } : { id: 'new-contact' }
+		);
+		const subject = new HubstaffService(
+			{} as never,
+			{ execute } as never,
+			{} as never,
+			{} as never,
+			{ findOneOrFailByOptions: jest.fn(async () => ({ success: false, record: null })) } as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			{} as never,
+			undefined,
+			{ find: jest.fn(async () => contacts) } as never
+		);
+		return { subject, execute };
+	};
+	const client = (id: string, name: string) => ({ id, name, emails: [], phone: null as never });
+
+	it('maps a client to the existing contact of its name, case and spacing aside, and creates none', async () => {
+		const { subject, execute } = setup([{ id: 'contact-1', name: 'Gmina  Pilchowice' }]);
+
+		const maps = await subject.syncClients({
+			integrationId: 'integration-1',
+			organizationId: 'org-1',
+			clients: [client('h1', 'gmina pilchowice ')]
+		});
+
+		expect(execute).toHaveBeenCalledTimes(1);
+		expect(execute.mock.calls[0][0].input).toMatchObject({ entity: 'Client', gauzyId: 'contact-1', sourceId: 'h1' });
+		expect(maps[0]).toMatchObject({ gauzyId: 'contact-1' });
+	});
+
+	it('creates a client with no contact of its name once, even when it is listed twice', async () => {
+		const { subject, execute } = setup([]);
+
+		await subject.syncClients({
+			integrationId: 'integration-1',
+			organizationId: 'org-1',
+			clients: [client('h1', 'Nowy Klient'), client('h2', 'Nowy  klient')]
+		});
+
+		const created = execute.mock.calls.filter(([command]: any[]) => command.input?.entity !== 'Client');
+		expect(created).toHaveLength(1);
+		const mapped = execute.mock.calls.filter(([command]: any[]) => command.input?.entity === 'Client');
+		expect(mapped.map(([command]: any[]) => command.input.gauzyId)).toEqual(['new-contact', 'new-contact']);
 	});
 });

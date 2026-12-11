@@ -9,6 +9,7 @@ import {
 	IntegrationModule,
 	IntegrationSettingModule,
 	IntegrationTenantModule,
+	OrganizationContactModule,
 	OrganizationModule,
 	OrganizationProjectModule,
 	RoleModule,
@@ -33,6 +34,8 @@ import { HubstaffAuthorizationController } from './hubstaff-authorization.contro
 		IntegrationModule,
 		IntegrationSettingModule,
 		IntegrationTenantModule,
+		// [GARD] A Hubstaff client is matched to the organization's contact of the same name.
+		OrganizationContactModule,
 		OrganizationModule,
 		OrganizationProjectModule,
 		RoleModule,

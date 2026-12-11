@@ -68,6 +68,7 @@ import {
 	OrganizationContactCreateCommand,
 	RequestContext,
 	TimeLogService,
+	OrganizationContactService,
 	DEFAULT_ENTITY_SETTINGS,
 	PROJECT_TIED_ENTITIES,
 	mergeOverlappingDateRanges
@@ -119,6 +120,25 @@ export interface IHubstaffAccessTokenResponse {
 	token_type?: string;
 	expires_in?: number;
 	scope?: string;
+}
+
+/**
+ * [GARD] The error a failed Hubstaff read answers the webapp with. An expired or revoked token (Hubstaff's 401) stays a
+ * 401: the webapp refreshes the token on a 401 of /integration/hubstaff/ (HubstaffTokenInterceptor) and asks again.
+ * It used to become a plain Error (a 500), so the token was never refreshed once it had expired.
+ */
+export function hubstaffFailure(error: unknown, message: string): Error {
+	const status = typeof (error as any)?.getStatus === 'function' ? (error as any).getStatus() : (error as any)?.status;
+	if (status === HttpStatus.UNAUTHORIZED) return new HttpException({ message }, HttpStatus.UNAUTHORIZED);
+	return new Error(message);
+}
+
+/** [GARD] A contact's name as compared with a Hubstaff client's: case and spacing aside. */
+export function contactNameKey(name: unknown): string {
+	return String(name ?? '')
+		.trim()
+		.replace(/\s+/g, ' ')
+		.toLocaleLowerCase('pl');
 }
 
 /** [GARD] The time slots of one week of a Hubstaff organization, read ahead by an update. */
@@ -262,7 +282,9 @@ export class HubstaffService {
 		private readonly _integrationService: IntegrationService,
 		private readonly _integrationTenantSyncService: IntegrationTenantSyncService,
 		/** [GARD] To extend an imported time log rather than add one over it (optional: absent in some tests). */
-		@Optional() private readonly _timeLogService?: TimeLogService
+		@Optional() private readonly _timeLogService?: TimeLogService,
+		/** [GARD] To match a Hubstaff client to the organization's contact of the same name (optional in tests). */
+		@Optional() private readonly _organizationContactService?: OrganizationContactService
 	) {}
 
 	/**
@@ -489,7 +511,28 @@ export class HubstaffService {
 				return setting;
 			}) as DeepPartial<IIntegrationSetting>;
 
-			await this._integrationSettingService.create(settingsDto);
+			// [GARD] `create(settingsDto)` was given the array of settings, which this ORM path inserts as ONE row
+			// with no `settingsName`: the insert failed, and the tokens Hubstaff had just rotated were lost (the old
+			// refresh token revoked, the new one never stored). Each rotated value is written to its own row instead.
+			const rotated = (settingsDto as unknown as IIntegrationSetting[]).filter(
+				(setting) =>
+					setting.settingsName === 'access_token' ||
+					(setting.settingsName === 'refresh_token' && setting.settingsValue === tokens.refresh_token)
+			);
+			try {
+				for (const setting of rotated) {
+					await this._integrationSettingService.update(setting.id as string, {
+						settingsValue: setting.settingsValue
+					} as never);
+				}
+			} catch (saveError) {
+				this.logger.error(
+					`Hubstaff gave new tokens for integration ${integrationId}, but they could not be saved: ${
+						(saveError as Error)?.message
+					}. The integration may need to be authorized again.`
+				);
+				throw saveError;
+			}
 			// The client only needs the (short-lived) access token to keep calling the API; the refresh
 			// token is a long-lived credential and stays server-side (GHSA-3rqg-gpm9-gx84 class).
 			const { access_token, token_type, expires_in, scope } = tokens ?? {};
@@ -632,7 +675,7 @@ export class HubstaffService {
 			return organizations;
 		} catch (error) {
 			console.error('Failed to fetch Hubstaff organizations:', error);
-			throw new Error('Unable to fetch organizations from Hubstaff');
+			throw hubstaffFailure(error, 'Unable to fetch organizations from Hubstaff');
 		}
 	}
 
@@ -661,7 +704,7 @@ export class HubstaffService {
 			return projects;
 		} catch (error) {
 			console.error('Failed to fetch Hubstaff projects:', error);
-			throw new Error('Unable to fetch projects from Hubstaff');
+			throw hubstaffFailure(error, 'Unable to fetch projects from Hubstaff');
 		}
 	}
 
@@ -763,6 +806,20 @@ export class HubstaffService {
 			const tenantId = RequestContext.currentTenantId();
 			return await Promise.all(
 				organizations.map(async ({ sourceId }) => {
+					// [GARD] A Hubstaff organization synced before keeps its first map, whatever organization is selected
+					// in the webapp: the lookup used to be scoped by the selected one, so a sync started from another
+					// organization created a second Gauzy organization (and imported everything into it). Its Gauzy
+					// organization is not updated either: Hubstaff's name and the API's default currency (USD) used to
+					// overwrite the organization's own settings (its PLN).
+					const mapped = await this._integrationMapService
+						.find({
+							where: { entity: IntegrationEntity.ORGANIZATION, sourceId, integrationId, tenantId },
+							order: { createdAt: 'ASC' },
+							take: 1
+						} as never)
+						.catch(() => [] as IIntegrationMap[]);
+					if (mapped?.length) return mapped[0];
+
 					const { organization } = await this.fetchIntegration<IHubstaffProjectResponse>(
 						`organizations/${sourceId}`,
 						token
@@ -812,6 +869,19 @@ export class HubstaffService {
 		clients: Array<{ id: string; name: string; emails: string[]; phone: string; budget?: any }>;
 	}): Promise<IIntegrationMap[]> {
 		try {
+			// [GARD] The organization's contacts by name: a Hubstaff client with no map yet is matched to the contact of
+			// its name (the contacts were entered in Gauzy before the clients were ever synced), and created only when
+			// there is none, so a sync does not add every client a second time.
+			const contactsByName = new Map<string, Promise<any>>();
+			if (this._organizationContactService) {
+				const contacts = await this._organizationContactService
+					.find({ where: { organizationId } } as never)
+					.catch(() => [] as any[]);
+				for (const contact of contacts || []) {
+					const key = contactNameKey(contact?.name);
+					if (key && !contactsByName.has(key)) contactsByName.set(key, Promise.resolve(contact));
+				}
+			}
 			return await Promise.all(
 				clients.map(async ({ id, name, emails, phone, budget = {} as any }) => {
 					const { record } = await this._integrationMapService.findOneOrFailByOptions({
@@ -834,16 +904,23 @@ export class HubstaffService {
 						clientBudget['budget'] = wholeBudget(budget[clientBudget['budgetType']]);
 					}
 
-					const gauzyClient = await this._commandBus.execute(
-						new OrganizationContactCreateCommand({
-							name,
-							organizationId,
-							primaryEmail: emails[0],
-							primaryPhone: phone,
-							contactType: ContactType.CLIENT,
-							...clientBudget
-						})
-					);
+					const key = contactNameKey(name);
+					let contact$ = key ? contactsByName.get(key) : undefined;
+					if (!contact$) {
+						contact$ = this._commandBus.execute(
+							new OrganizationContactCreateCommand({
+								name,
+								organizationId,
+								primaryEmail: emails?.[0],
+								primaryPhone: phone,
+								contactType: ContactType.CLIENT,
+								...clientBudget
+							})
+						);
+						// A client named twice in one run is created once.
+						if (key) contactsByName.set(key, contact$);
+					}
+					const gauzyClient = await contact$;
 					return await this._commandBus.execute(
 						new IntegrationMapSyncEntityCommand({
 							gauzyId: gauzyClient.id,
@@ -1158,8 +1235,10 @@ export class HubstaffService {
 	/**
 	 * [GARD] The time log of a session is mapped by the id of its last slot, and a mapped log is never updated: a
 	 * session that grew after its import (or that an update's range cut) came back under a new id and was imported a
-	 * second time over the first. A time log imported from Hubstaff for the same person, project and task that overlaps
-	 * (or touches) the new one is extended to cover both, and the new id is mapped to it.
+	 * second time over the first. A time log imported from Hubstaff for the same person and project that overlaps (or
+	 * touches) the new one is extended to cover both, and the new id is mapped to it. The task is not compared: Hubstaff
+	 * may name another task (or one) for a session imported before, and a person works one task at a time. The log
+	 * takes Hubstaff's task when it had none, or when the new session covers it whole (the same session, renamed).
 	 *
 	 * @returns The map of the extended log, or null when there is none to extend (the log is created as before).
 	 */
@@ -1200,15 +1279,19 @@ export class HubstaffService {
 			.andWhere('log.source = :source', { source: TimeLogSourceEnum.HUBSTAFF })
 			.andWhere('log.startedAt <= :stoppedAt AND log.stoppedAt >= :startedAt', { startedAt, stoppedAt })
 			.orderBy('log.startedAt', 'ASC');
-		if (taskId) query.andWhere('log.taskId = :taskId', { taskId });
-		else query.andWhere('log.taskId IS NULL');
 		const existing = await query.getOne();
 		if (!existing) return null;
 
-		const from = new Date(Math.min(new Date(existing.startedAt).getTime(), startedAt.getTime()));
-		const to = new Date(Math.max(new Date(existing.stoppedAt).getTime(), stoppedAt.getTime()));
-		if (from.getTime() !== new Date(existing.startedAt).getTime() || to.getTime() !== new Date(existing.stoppedAt).getTime()) {
-			await repository.update({ id: existing.id, tenantId } as never, { startedAt: from, stoppedAt: to } as never);
+		const oldFrom = new Date(existing.startedAt).getTime();
+		const oldTo = new Date(existing.stoppedAt).getTime();
+		const from = new Date(Math.min(oldFrom, startedAt.getTime()));
+		const to = new Date(Math.max(oldTo, stoppedAt.getTime()));
+		const changes: Record<string, unknown> = {};
+		if (from.getTime() !== oldFrom || to.getTime() !== oldTo) Object.assign(changes, { startedAt: from, stoppedAt: to });
+		const coversWhole = startedAt.getTime() <= oldFrom && stoppedAt.getTime() >= oldTo;
+		if (taskId && existing.taskId !== taskId && (!existing.taskId || coversWhole)) changes['taskId'] = taskId;
+		if (Object.keys(changes).length) {
+			await repository.update({ id: existing.id, tenantId } as never, changes as never);
 		}
 		return await this._commandBus.execute(
 			new IntegrationMapSyncEntityCommand({
