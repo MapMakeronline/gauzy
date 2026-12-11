@@ -159,7 +159,7 @@
 						@for (row of group.rows; track trackRow($index, row)) {
 							<tr [class.is-done]="row.isDone">
 								<td class="col-task">
-									<a [routerLink]="['/pages/tasks/view', row.id]">
+									<a class="task-link" [routerLink]="['/pages/tasks/view', row.id]" [title]="row.title">
 										@if (row.key) {<span class="task-key">{{ row.key }}</span>}{{ row.title }}
 									</a>
 								</td>

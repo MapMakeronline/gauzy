@@ -1,8 +1,12 @@
 import { ID, ITaskOverviewPerson, ITaskOverviewRow, TaskStatusEnum } from '@gauzy/contracts';
 
-const FINISHED = new Set<string>([TaskStatusEnum.DONE, TaskStatusEnum.COMPLETED, TaskStatusEnum.CANCELLED]);
+/**
+ * The statuses that end a task. Besides the platform's own, Hubstaff's "Deleted" and "Archived": tasks imported with
+ * them are gone from Hubstaff, and counted as open they filled the overview with thousands of dead tasks.
+ */
+const FINISHED = new Set<string>([TaskStatusEnum.DONE, TaskStatusEnum.COMPLETED, TaskStatusEnum.CANCELLED, 'deleted', 'archived']);
 
-/** Whether a task is finished: its status record says done, or its status is done, completed or cancelled. */
+/** Whether a task is finished: its status record says done, or its status is one of {@link FINISHED} (any case). */
 export function isOverviewTaskDone(task: { status?: string; taskStatus?: { isDone?: boolean; name?: string } | null }): boolean {
 	if (task.taskStatus?.isDone) return true;
 	return FINISHED.has(String(task.status || task.taskStatus?.name || '').trim().toLowerCase());

@@ -134,4 +134,17 @@ describe('task overview page', () => {
 		expect(csv.startsWith('﻿"Zadanie";')).toBe(true);
 		expect(csv).toContain('"STR-1 Raport ""Q4""";"Strona www";"Anna Kowalska";"Marek Wójcik";"6";"7,5";"3";"05.12.2026";"https://d/x"');
 	});
+
+	it('keeps the bars readable next to a few tasks with hundreds of hours', () => {
+		const H = 3600;
+		const rows = Array.from({ length: 20 }, (_, i) => ({ estimate: 0, worked: (i + 1) * H, workedThisWeek: H }) as any);
+		rows.push({ estimate: 0, worked: 600 * H, workedThisWeek: 0 } as any);
+
+		// Nine rows in ten reach 19 h: the 600 h task fills its bar instead of flattening the others.
+		expect(timeScale(rows)).toBe(19 * H);
+		const [, worked, week] = timeBars(rows[0], timeScale(rows));
+		expect(parseFloat(worked.width)).toBeGreaterThan(3);
+		expect(week.seconds).toBe(H);
+		expect(timeBars(rows[20], timeScale(rows))[1].width).toBe('100%');
+	});
 });

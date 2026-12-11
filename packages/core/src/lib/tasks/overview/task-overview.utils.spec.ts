@@ -147,4 +147,10 @@ describe('task overview: private projects', () => {
 
 		expect(rows.map((r) => r.title).sort()).toEqual(['No project', 'Public']);
 	});
+
+	it("counts Hubstaff's Deleted and Archived tasks as finished, in any case", () => {
+		expect(isOverviewTaskDone({ status: 'Deleted' })).toBe(true);
+		expect(isOverviewTaskDone({ status: 'Archived' })).toBe(true);
+		expect(isOverviewTaskDone({ status: 'Active' })).toBe(false);
+	});
 });

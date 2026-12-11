@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, Raw } from 'typeorm';
+import { prepareSQLQuery as p } from '../../database/database.helper';
 import {
 	ID,
 	ITaskDocumentLink,
@@ -72,8 +73,19 @@ export class TaskOverviewService {
 		const now = new Date();
 		const weekStart = query.weekStart && !Number.isNaN(Date.parse(query.weekStart)) ? new Date(query.weekStart) : mondayOf(now);
 
+		// Finished tasks are left out in the query, before the limit: read after it, they filled the limit with old
+		// finished tasks (imported from Hubstaff) and pushed the tasks being worked on out of the overview.
+		const openOnly = query.includeDone
+			? {}
+			: {
+					status: Raw((alias) => p(`(${alias} IS NULL OR LOWER(${alias}) NOT IN ('done', 'completed', 'cancelled', 'deleted', 'archived'))`)),
+					taskStatusId: Raw((alias) =>
+						p(`(${alias} IS NULL OR ${alias} NOT IN (SELECT "id" FROM "task_status" WHERE "isDone" = :isDone))`),
+						{ isDone: true }
+					)
+				};
 		const found = await manager.getRepository(Task).find({
-			where: { tenantId, organizationId, isArchived: false, ...(projectId ? { projectId } : {}) },
+			where: { tenantId, organizationId, isArchived: false, ...(projectId ? { projectId } : {}), ...openOnly },
 			relations: { project: true, members: { user: true }, taskStatus: true, organizationSprint: true },
 			order: { dueDate: 'ASC', createdAt: 'ASC' },
 			take: TASK_OVERVIEW_LIMIT + 1

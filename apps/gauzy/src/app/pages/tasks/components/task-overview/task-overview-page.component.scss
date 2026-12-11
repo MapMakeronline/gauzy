@@ -216,6 +216,15 @@ $warning: #8a4b00;
 	width: 30%;
 }
 
+// A long title (Hubstaff's run long) on at most two lines, not widening the table; the whole title in the tooltip.
+.task-link {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
 .col-time {
 	min-width: 16rem;
 }

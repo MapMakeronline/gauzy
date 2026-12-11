@@ -226,10 +226,18 @@ export interface ITimeBar {
 	guessedFrom?: number;
 }
 
-/** The scale the time bars share: the longest value on the page, at least {@link MIN_SCALE_HOURS}. */
+/** The share of rows whose longest value the scale reaches; the few longer ones fill their bar. */
+export const SCALE_PERCENTILE = 0.9;
+
+/**
+ * The scale the time bars share: the longest value of nine rows in ten (at least {@link MIN_SCALE_HOURS}). A few
+ * tasks with hundreds of hours (imported from Hubstaff) would otherwise flatten every other bar to a sliver; theirs
+ * fill the bar, and the label still tells their hours.
+ */
 export function timeScale(rows: ITaskOverviewRow[]): number {
-	const longest = Math.max(0, ...rows.map((r) => Math.max(r.estimate, r.worked, r.workedThisWeek)));
-	return Math.max(longest, MIN_SCALE_HOURS * 3600);
+	const longest = rows.map((r) => Math.max(r.estimate, r.worked, r.workedThisWeek)).sort((a, b) => a - b);
+	const at = longest.length ? longest[Math.min(longest.length - 1, Math.ceil(longest.length * SCALE_PERCENTILE) - 1)] : 0;
+	return Math.max(at, MIN_SCALE_HOURS * 3600);
 }
 
 export function timeBars(row: ITaskOverviewRow, scale: number): ITimeBar[] {
