@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, forwardRef, OnInit, OnDestroy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IOrganizationTeam } from '@gauzy/contracts';
-import { combineLatest, concatMap, filter, map, Observable, of, tap } from 'rxjs';
+import { combineLatest, map, Observable, of } from 'rxjs';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 import { AbstractSelectorComponent } from '../../components/abstract/selector.abstract';
 import { SelectorElectronService } from '../../services/selector-electron.service';
-import { ProjectSelectorService } from '../project-selector/+state/project-selector.service';
 import { TaskSelectorService } from '../task-selector/+state/task-selector.service';
 import { TeamSelectorQuery } from './+state/team-selector.query';
 import { TeamSelectorService } from './+state/team-selector.service';
@@ -32,7 +31,6 @@ export class TeamSelectorComponent extends AbstractSelectorComponent<IOrganizati
 		private readonly selectorElectronService: SelectorElectronService,
 		private readonly teamSelectorStore: TeamSelectorStore,
 		private readonly teamSelectorQuery: TeamSelectorQuery,
-		private readonly projectSelectorService: ProjectSelectorService,
 		private readonly taskSelectorService: TaskSelectorService,
 		private readonly timeTrackerQuery: TimeTrackerQuery,
 		private readonly teamSelectorService: TeamSelectorService
@@ -44,15 +42,7 @@ export class TeamSelectorComponent extends AbstractSelectorComponent<IOrganizati
 		const sub1 = this.teamSelectorService.onScroll$.subscribe();
 		this.subscriptions.add(sub1);
 
-		const sub2 = this.teamSelectorQuery.selected$
-			.pipe(
-				filter(Boolean),
-				tap(() => this.projectSelectorService.resetPage()),
-				concatMap(() => this.projectSelectorService.load())
-			)
-			.subscribe();
-		this.subscriptions.add(sub2);
-
+		// Picking a team no longer reloads the projects: the team does not narrow them (ProjectSelectorService.load).
 		this.handleSearch(this.teamSelectorService);
 	}
 

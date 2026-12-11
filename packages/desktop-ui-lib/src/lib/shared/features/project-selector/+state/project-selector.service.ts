@@ -26,6 +26,9 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 		super(projectSelectorStore, projectSelectorQuery);
 	}
 
+	/** The search typed in the project field, kept for the next pages of the list. */
+	private _searchTerm: string = null;
+
 	public get selectedId(): ID {
 		return this.projectSelectorQuery.selectedId;
 	}
@@ -67,6 +70,7 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 	public async load(options?: {
 		searchTerm?: string;
 		organizationContactId?: string;
+		/** Ignored: the team does not narrow the projects (see below). */
 		organizationTeamId?: string;
 	}): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
@@ -79,7 +83,10 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 				return;
 			}
 
-			const { searchTerm: name } = options || {};
+			// A typed search stays the list's until it ends (`null`): the next pages of a search are of that search.
+			if (options && 'searchTerm' in options) {
+				this._searchTerm = options.searchTerm || null;
+			}
 			const {
 				organizationId,
 				tenantId,
@@ -87,16 +94,19 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 					employee: { id: employeeId }
 				}
 			} = this.store;
+			// The team does not narrow the projects: a team is picked for a project (the team list follows the
+			// project), and a team kept from an earlier session used to leave the project list empty.
 			const request = {
 				organizationId,
 				tenantId,
 				employeeId,
-				name,
-				organizationContactId: this.clientSelectorQuery.selectedId,
-				organizationTeamId: this.teamSelectorQuery.selectedId,
+				name: this._searchTerm,
+				organizationContactId:
+					options && 'organizationContactId' in options
+						? options.organizationContactId
+						: this.clientSelectorQuery.selectedId,
 				skip: this.projectSelectorQuery.page,
-				take: this.projectSelectorQuery.limit,
-				...options
+				take: this.projectSelectorQuery.limit
 			};
 			const { items: data, total } = await this.timeTrackerService.getPaginatedProjects(request);
 			if (!isCurrent()) {
