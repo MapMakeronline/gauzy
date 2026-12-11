@@ -74,7 +74,7 @@ export class TaskOverviewService {
 
 		const found = await manager.getRepository(Task).find({
 			where: { tenantId, organizationId, isArchived: false, ...(projectId ? { projectId } : {}) },
-			relations: { project: true, members: { user: true }, taskStatus: true },
+			relations: { project: true, members: { user: true }, taskStatus: true, organizationSprint: true },
 			order: { dueDate: 'ASC', createdAt: 'ASC' },
 			take: TASK_OVERVIEW_LIMIT + 1
 		});
@@ -155,7 +155,16 @@ export class TaskOverviewService {
 				...(guessed ? { estimateGuessedFrom: guessed.from } : {}),
 				worked: time?.worked ?? 0,
 				workedThisWeek: time?.workedThisWeek ?? 0,
-				document: documents.get(task.id) ?? null
+				document: documents.get(task.id) ?? null,
+				sprint: task.organizationSprint
+					? {
+							id: task.organizationSprint.id,
+							name: task.organizationSprint.name,
+							startDate: task.organizationSprint.startDate ?? null,
+							endDate: task.organizationSprint.endDate ?? null,
+							projectName: task.organizationSprint.projectId === task.projectId ? task.project?.name ?? null : null
+					  }
+					: null
 			};
 		});
 

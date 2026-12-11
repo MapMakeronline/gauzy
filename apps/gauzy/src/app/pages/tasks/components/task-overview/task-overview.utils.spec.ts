@@ -1,5 +1,7 @@
 import { ITaskOverviewRow } from '@gauzy/contracts';
 import {
+	compareSprints,
+	sprintLabel,
 	EMPTY_FILTERS,
 	filterOptions,
 	groupRows,
@@ -104,6 +106,27 @@ describe('task overview page', () => {
 		expect(estimate).toEqual(expect.objectContaining({ label: '≈ 4 h', guessedFrom: 5 }));
 		expect(worked.over).toBe(false);
 		expect(timeBars(row({ estimate: 0 }), 8 * H)[0].label).toBe('—');
+	});
+
+	it('groups by sprint: the running sprint first, then the coming, then the past, tasks without a sprint last', () => {
+		const now = new Date('2026-12-11T12:00:00');
+		const past = { id: 's1', name: 'Sprint 49', startDate: '2026-11-23', endDate: '2026-12-06' };
+		const current = { id: 's2', name: 'Sprint 50', startDate: '2026-12-07', endDate: '2026-12-20', projectName: 'Strona www' };
+		const next = { id: 's3', name: 'Sprint 51', startDate: '2026-12-21', endDate: '2027-01-03' };
+		expect([past, next, current].sort((a, b) => compareSprints(a, b, now)).map((s) => s.id)).toEqual(['s2', 's3', 's1']);
+		expect(sprintLabel(current)).toBe('Sprint 50 · Strona www · 07.12–20.12');
+
+		// The grouping orders by today: a sprint far ahead is still coming.
+		const later = { id: 's3', name: 'Sprint 99', startDate: '2099-01-05', endDate: '2099-01-18' };
+		const rows = [row({ id: 'a', sprint: past }), row({ id: 'b' }), row({ id: 'c', sprint: later }), row({ id: 'd', sprint: past })];
+		const groups = groupRows(rows, 'sprint', '—');
+		expect(groups.map((g) => [g.key, g.rows.map((r) => r.id)])).toEqual([
+			['s3', ['c']],
+			['s1', ['a', 'd']],
+			['', ['b']]
+		]);
+		expect(matchesFilters(rows[0], { ...EMPTY_FILTERS, sprintId: 's1' })).toBe(true);
+		expect(matchesFilters(rows[1], { ...EMPTY_FILTERS, sprintId: 's1' })).toBe(false);
 	});
 
 	it('exports CSV for Polish Excel', () => {
