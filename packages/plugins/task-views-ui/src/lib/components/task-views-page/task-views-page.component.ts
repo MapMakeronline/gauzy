@@ -24,7 +24,7 @@ import {
 	NbSpinnerModule,
 	NbTooltipModule
 } from '@nebular/theme';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, firstValueFrom, merge, Observable, of } from 'rxjs';
 import { distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
 import {
@@ -64,7 +64,6 @@ import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../model
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
 import { browserStorage, lastViewStorageKey, ViewRef, writeLastView } from '../../models/last-view';
 import { readViewDraft, tabStorage, writeViewDraft } from '../../models/view-draft';
-import { fileInWorkflow, WORKFLOW_COLUMNS, workflowMoveChanges } from '../../models/workflow-columns';
 import {
 	BulkAction,
 	bulkRequest,
@@ -215,7 +214,6 @@ const SIDEBAR_SETTLE_MS = 600;
 export class TaskViewsPageComponent implements OnInit {
 	private readonly api = inject(TaskViewsApiService);
 	private readonly optionsService = inject(TaskViewsOptionsService);
-	private readonly translate = inject(TranslateService);
 	private readonly availability = inject(TaskViewsAvailabilityService);
 	private readonly store = inject(Store);
 	private readonly route = inject(ActivatedRoute);
@@ -302,28 +300,9 @@ export class TaskViewsPageComponent implements OnInit {
 	protected readonly boardField = computed(() => boardFieldOf(this.draft().groupBy));
 	/** The board columns the view hides for the field its columns stand for. */
 	protected readonly boardHidden = computed(() => hiddenColumnsOf(this.draft(), this.boardField()));
-	/** A board of statuses shows the office's five workflow steps, each status filed under one of them. */
-	protected readonly isWorkflowBoard = computed(() => this.boardField() === 'status');
-	protected readonly boardRecords = computed(() =>
-		this.isWorkflowBoard()
-			? WORKFLOW_COLUMNS.map((key, order) => ({
-					id: key as ID,
-					label: this.translate.instant(`TASK_VIEWS.BOARD.WORKFLOW.${key}`),
-					value: key,
-					order,
-					color: null
-				}))
-			: (this.options()[GROUPING_OPTIONS[this.boardField()]] ?? [])
-	);
-	/** The tasks the board draws: on a status board, each under its workflow step in place of its status. */
-	protected readonly boardTasks = computed(() =>
-		this.isWorkflowBoard() ? fileInWorkflow(this.items(), this.options().status) : this.items()
-	);
+	protected readonly boardRecords = computed(() => this.options()[GROUPING_OPTIONS[this.boardField()]] ?? []);
 	/** The platform's counts per column, once the tasks read were counted by the board's field. */
-	// The platform counts statuses, not the workflow steps a status board shows: that board counts its cards itself.
-	protected readonly boardCounts = computed(() =>
-		!this.isWorkflowBoard() && this.countedBy() === this.boardField() ? this.counts() : null
-	);
+	protected readonly boardCounts = computed(() => (this.countedBy() === this.boardField() ? this.counts() : null));
 	/** A board whose cards stay where they are: a task has several assignees, teams and labels. */
 	protected readonly boardReadOnly = computed(() => this.isBoard() && !isBoardMovable(this.boardField()));
 	protected readonly savedDefinition = computed(() => definitionOf(this.savedView()));
@@ -1091,16 +1070,6 @@ export class TaskViewsPageComponent implements OnInit {
 	 */
 	protected async moveCard(move: BoardMove): Promise<void> {
 		const scope = this.scope();
-		if (move.field === 'status') {
-			// A card dropped in a workflow step takes that step's status (none between the two open steps).
-			const task = this.items().find((item) => String(item.id) === String(move.taskId));
-			const changes = workflowMoveChanges(task, String(move.changes.taskStatusId ?? ''), this.options().status);
-			if (!changes) {
-				void this.reload();
-				return;
-			}
-			move = { ...move, changes };
-		}
 		const built =
 			scope && this.canEdit() && !this.busy()
 				? bulkRequest([move.taskId], move.changes, scope, TASK_SELECTION_LIMIT)

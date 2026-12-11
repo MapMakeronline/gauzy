@@ -435,7 +435,7 @@
 							<!-- The board (SVAR Kanban, through the React bridge) is loaded when a view first shows one. -->
 							@defer (on immediate) {
 								<ngx-task-views-board
-									[tasks]="boardTasks()"
+									[tasks]="items()"
 									[field]="boardField()"
 									[records]="boardRecords()"
 									[counts]="boardCounts()"

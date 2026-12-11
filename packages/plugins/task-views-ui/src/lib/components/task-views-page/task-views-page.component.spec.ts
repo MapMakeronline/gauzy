@@ -281,40 +281,17 @@ describe('TaskViewsPageComponent', () => {
 		// A manual order is dragged in the list only.
 		expect(component.draggable()).toBe(false);
 
-		// A board of statuses shows the five workflow steps; a card dropped in a step takes that step's status.
-		component.options.update((options: any) => ({
-			...options,
-			status: [
-				{ id: 's0', label: 'Open', value: 'open' },
-				{ id: 's1', label: 'Completed', value: 'completed' }
-			]
-		}));
-		expect(component.boardRecords().map((column: { id: string }) => column.id)).toEqual([
-			'unassigned',
-			'assigned',
-			'in-progress',
-			'ai-review',
-			'completed'
-		]);
 		api.bulkUpdate.mockReturnValueOnce(
 			of({ applied: 1, refused: 0, results: [{ taskId: 't1', ok: true, previous: { taskStatusId: 's0' } }] })
 		);
-		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 'completed' } });
+		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 's1' } });
 		expect(api.bulkUpdate.mock.calls[0][0]).toMatchObject({ taskIds: ['t1'], changes: { taskStatusId: 's1' } });
 		expect(component.undo()?.request.items).toEqual([{ taskId: 't1', changes: { taskStatusId: 's0' } }]);
-
-		// Between the two open steps nothing is written: the tasks are read again, so the card goes back.
-		const calls = api.bulkUpdate.mock.calls.length;
-		const before = api.viewTasks.mock.calls.length;
-		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 'assigned' } });
-		await flush();
-		expect(api.bulkUpdate.mock.calls.length).toBe(calls);
-		expect(api.viewTasks.mock.calls.length).toBe(before + 1);
 
 		// A change the platform did not take: the tasks are read again, so the card goes back.
 		const reads = api.viewTasks.mock.calls.length;
 		api.bulkUpdate.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
-		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 'completed' } });
+		await component.moveCard({ taskId: 't1', field: 'status', changes: { taskStatusId: 's1' } });
 		await flush();
 		expect(api.viewTasks.mock.calls.length).toBe(reads + 1);
 		expect(toastr.danger).toHaveBeenCalled();
