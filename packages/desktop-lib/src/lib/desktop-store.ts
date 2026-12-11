@@ -9,8 +9,11 @@ import {
 	FilePath
 } from '@gauzy/desktop-core';
 
-/** The API of Gauzy Cloud: the default server, and the time tracker's "Gauzy Cloud" server option. */
-export const GAUZY_CLOUD_API_URL = 'https://api.gauzy.co';
+/**
+ * The default server, and the time tracker's "Live" server option. GARD: our own Gauzy API, so the
+ * GARD Timer talks to it out of the box, in place of Gauzy Cloud (https://api.gauzy.co).
+ */
+export const GAUZY_CLOUD_API_URL = 'https://czas-api.biurogard.com';
 
 /**
  * Local Store Facade for Desktop App

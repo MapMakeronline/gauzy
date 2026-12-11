@@ -27,6 +27,7 @@ import { ActionButtonComponent } from '../action-button/action-button.component'
 import { PaginationComponent } from '../../pagination/pagination.component';
 import { NoDataMessageComponent } from '../../no-data-message/no-data-message.component';
 import { AsyncPipe } from '@angular/common';
+import { withoutClosedTasks } from '../../open-tasks';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -290,7 +291,10 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		);
 
 		// Register operator to handle task responses
-		source.registerOperatorFunction(concatMap((res: ITask[]) => this.mergeTaskWithStatistics(res)));
+		// GARD: done and cancelled tasks stay out of the table.
+		source.registerOperatorFunction(
+			concatMap((res: ITask[]) => this.mergeTaskWithStatistics(withoutClosedTasks(res)))
+		);
 
 		// Assign source to the component property
 		this.smartTableSource = source;

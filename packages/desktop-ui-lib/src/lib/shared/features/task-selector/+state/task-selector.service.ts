@@ -3,6 +3,7 @@ import { ITask, ITasksStatistics, TaskStatusEnum } from '@gauzy/contracts';
 import { TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { TimeTrackerService } from '../../../../time-tracker/time-tracker.service';
+import { withoutClosedTasks } from '../../../../time-tracker/open-tasks';
 import { SelectorService } from '../../../+state/selector.service';
 import { Store, ToastrNotificationService } from '../../../../services';
 import { ProjectSelectorQuery } from '../../project-selector/+state/project-selector.query';
@@ -98,10 +99,14 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				employeeId,
 				...options
 			};
-			const { total, items: tasks } = await this.timeTrackerService.getPaginatedTasks(request);
+			const { total, items } = await this.timeTrackerService.getPaginatedTasks(request);
 			if (!isCurrent()) {
 				return; // for a list emptied since, or another organization
 			}
+			// GARD: done and cancelled tasks stay out of the list. The page keeps the server's total,
+			// so paging goes on; a page that lost tasks to the filter pulls in the next one until the
+			// list is as long as the pages loaded, so the list never looks empty while tasks remain.
+			const tasks = withoutClosedTasks(items);
 			if (tasks.length) {
 				const statistics = await this.timeTrackerService.getTasksStatistics({
 					...request,
@@ -112,8 +117,18 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				}
 				const data = this.merge(tasks, statistics);
 				this.taskSelectorStore.updateInfiniteList({ data, total });
+			} else if (items?.length) {
+				this.taskSelectorStore.updateInfiniteList({ data: [], total });
 			} else {
 				this.taskSelectorStore.update({ data: [], total: 0 });
+			}
+			const { page, limit } = this.taskSelectorQuery;
+			if (
+				tasks.length < (items?.length ?? 0) &&
+				this.taskSelectorQuery.getValue().data.length < page * limit &&
+				this.taskSelectorQuery.hasNext
+			) {
+				this.onScrollToEnd();
 			}
 			this.taskSelectorStore.setError(null);
 		} catch (error) {

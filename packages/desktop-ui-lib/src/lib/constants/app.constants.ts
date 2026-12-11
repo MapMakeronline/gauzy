@@ -3,6 +3,8 @@ import { InjectionToken, Injector } from '@angular/core';
 import { environment } from '@gauzy/ui-config';
 
 export const API_PREFIX = '/api';
+/** GARD: the server of the "Live" option, our own Gauzy API (was https://api.gauzy.co). Keep in step with desktop-store. */
+export const LIVE_API_URL = 'https://czas-api.biurogard.com';
 export const BACKGROUND_SYNC_INTERVAL = 25000; // milliseconds
 export const BACKGROUND_SYNC_OFFLINE_INTERVAL = 5000; // milliseconds
 export const BLOCK_DELAY = 10000; // milliseconds

@@ -45,7 +45,8 @@
 		"publish": [
 			{
 				"provider": "github",
-				"repo": "gauzy-desktop-timer",
+				"owner": "MapMakeronline",
+				"repo": "gauzy",
 				"releaseType": "release"
 			}
 		],

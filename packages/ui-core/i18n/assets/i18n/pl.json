@@ -6580,7 +6580,7 @@
 			"INSTALL_GP_LOCAL": "Zainstaluj i uruchom platformę Gauzy na swoim komputerze lokalnym",
 			"CUSTOM_NETWORK": "Niestandardowy / Sieć",
 			"SEPARATE_SERVER": "Podłącz się do oddzielnego serwera w sieci Twojej pracy",
-			"LIVE": "Żywy/na żywo",
+			"LIVE": "Serwer GARD",
 			"CONNECTED_LIVE_SERVER": "Podłączony do naszego serwera na żywo i używaj go jako SAAS",
 			"GONNA_USE_3RD_PARTY": "Czy będziesz potrzebował integracji z innymi dostawcami?",
 			"SELECT_MULTIPLE_OPTIONS_3RD_PARTY": "To jest opcja, możesz wybrać jedno lub oba rodzaje integracji zewnętrznych",

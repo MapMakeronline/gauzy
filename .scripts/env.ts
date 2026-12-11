@@ -342,19 +342,20 @@ export const env: Env = cleanEnv(
 			default: 'https://github.com/ever-co/gauzy.git'
 		}),
 
+		// GARD: the timer is built as "Timer GARD", updated only from the releases of MapMakeronline/gauzy.
 		DESKTOP_TIMER_APP_NAME: str({
-			default: 'gauzy-desktop-timer'
+			default: 'timer-gard'
 		}),
 		DESKTOP_TIMER_APP_DESCRIPTION: str({
-			default: 'Gauzy Desktop Timer'
+			default: 'Timer GARD'
 		}),
 		DESKTOP_TIMER_APP_ID: str({
-			default: 'com.ever.gauzydesktoptimer'
+			default: 'com.biurogard.timer'
 		}),
 		DESKTOP_TIMER_APP_REPO_NAME: str({
-			default: 'gauzy-desktop-timer'
+			default: 'gauzy'
 		}),
-		DESKTOP_TIMER_APP_REPO_OWNER: str({ default: 'ever-co' }),
+		DESKTOP_TIMER_APP_REPO_OWNER: str({ default: 'MapMakeronline' }),
 		DESKTOP_TIMER_APP_WELCOME_TITLE: str({ default: '' }),
 		DESKTOP_TIMER_APP_WELCOME_CONTENT: str({ default: '' }),
 		DESKTOP_TIMER_APP_PROTOCOL: str({ default: 'gauzy-timer' }),

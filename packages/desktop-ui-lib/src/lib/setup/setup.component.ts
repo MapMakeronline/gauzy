@@ -25,7 +25,7 @@ import {
 } from '@nebular/theme';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { AlertComponent } from '../../lib/dialogs/alert/alert.component';
-import { GAUZY_ENV } from '../constants';
+import { GAUZY_ENV, LIVE_API_URL } from '../constants';
 import { ElectronService, LoggerService } from '../electron/services';
 import { LanguageElectronService } from '../language/language-electron.service';
 import { LanguageSelectorComponent } from '../language/language-selector.component';
@@ -103,8 +103,8 @@ export class SetupComponent implements OnInit, OnDestroy {
 			this.desktopFeatures.gauzyPlatform = arg.gauzyWindow;
 			this.desktopFeatures.timeTracking = arg.timeTrackerWindow;
 			this.connectivity.integrated = arg.isLocalServer;
-			this.connectivity.custom = !arg.isLocalServer && arg.serverUrl !== 'https://api.gauzy.co';
-			this.connectivity.live = arg.serverUrl && arg.serverUrl === 'https://api.gauzy.co';
+			this.connectivity.custom = !arg.isLocalServer && arg.serverUrl !== LIVE_API_URL;
+			this.connectivity.live = arg.serverUrl && arg.serverUrl === LIVE_API_URL;
 			this.thirdParty.activityWatch = arg.aw;
 			this.databaseDriver.sqlite = arg.db === 'sqlite';
 			this.databaseDriver.postgre = arg.db === 'postgres';
@@ -206,7 +206,7 @@ export class SetupComponent implements OnInit, OnDestroy {
 			port: '3000'
 		},
 		live: {
-			url: 'https://api.gauzy.co'
+			url: LIVE_API_URL
 		}
 	};
 

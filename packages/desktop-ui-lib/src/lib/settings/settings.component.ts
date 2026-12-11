@@ -40,7 +40,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { BehaviorSubject, Observable, filter, firstValueFrom, tap } from 'rxjs';
 import { AuthStrategy } from '../auth';
-import { GAUZY_ENV } from '../constants';
+import { GAUZY_ENV, LIVE_API_URL } from '../constants';
 import { AboutComponent } from '../dialogs/about/about.component';
 import { SpinnerButtonDirective } from '../directives/spinner-button.directive';
 import { ElectronService } from '../electron/services';
@@ -1160,10 +1160,10 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
 			case this.config.isLocalServer:
 				this.config.serverType = 'Integrated';
 				break;
-			case !this.config.isLocalServer && this.config.serverUrl !== 'https://api.gauzy.co':
+			case !this.config.isLocalServer && this.config.serverUrl !== LIVE_API_URL:
 				this.config.serverType = 'Custom';
 				break;
-			case !this.config.isLocalServer && this.config.serverUrl === 'https://api.gauzy.co':
+			case !this.config.isLocalServer && this.config.serverUrl === LIVE_API_URL:
 				this.config.serverType = 'Live';
 				break;
 			default:
@@ -1265,7 +1265,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
 				break;
 			case this.serverTypes.live:
 				this.config.isLocalServer = false;
-				this.config.serverUrl = 'https://api.gauzy.co';
+				this.config.serverUrl = LIVE_API_URL;
 				break;
 			default:
 				break;
