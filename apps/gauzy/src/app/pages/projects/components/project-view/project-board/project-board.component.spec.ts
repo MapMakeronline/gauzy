@@ -727,16 +727,10 @@ describe('ProjectBoardComponent', () => {
 		const relations = () =>
 			http.get.mock.calls
 				.filter(([url]) => url.endsWith('/tasks'))
-				.flatMap(([, options]) => options.params.getAll('relations[5]') || []);
-		const tagsRead = () =>
-			http.get.mock.calls
-				.filter(([url]) => url.endsWith('/tasks'))
-				.every(([, options]) => options.params.getAll('relations[4]')?.includes('tags'));
+				.flatMap(([, options]) => options.params.getAll('relations[4]') || []);
 
 		const plain = await board();
 
-		// The cards show their labels, so every board reads the tags; only the filter's own relations wait for it.
-		expect(tagsRead()).toBe(true);
 		expect(relations()).toEqual([]);
 		expect(plain.filterOptions.labels).toEqual([]);
 
@@ -745,7 +739,7 @@ describe('ProjectBoardComponent', () => {
 
 		expect(relations()).toEqual(['taskType']);
 		expect(component.filterOptions.types).toEqual([{ id: 'bug', name: 'Bug' }]);
-		expect(component.filterOptions.labels).toEqual([{ id: 'tag-1', name: 'Backend', color: '#000' }]);
+		expect(component.filterOptions.labels).toEqual([{ id: 'tag-1', name: 'Backend' }]);
 		expect(component.filterOptions.unassigned).toBe(true);
 	});
 

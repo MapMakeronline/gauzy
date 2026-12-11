@@ -31,7 +31,6 @@ import {
 	ID,
 	IPagination,
 	ITask,
-	ITaskBulkChanges,
 	ITaskBulkUpdateInput,
 	ITaskView,
 	ITaskViewFilterGroup,
@@ -47,7 +46,6 @@ import {
 	TaskViewOrderField,
 	TaskViewVisibilityEnum
 } from '@gauzy/contracts';
-import { dateOnlyOf } from '@gauzy/ui-core/common';
 import { Store, ToastrService } from '@gauzy/ui-core/core';
 import {
 	BULK_DELETE_CONCURRENCY,
@@ -88,7 +86,6 @@ import {
 	unselectPage
 } from '../../models/selection';
 import { conflictOf, isViewGone, overwriteInput, TaskViewConflict } from '../../models/view-conflict';
-import { dateOfDayNumber, TimelineReschedule } from '../../models/timeline';
 import {
 	BUILT_IN_VIEWS,
 	createInput,
@@ -1043,31 +1040,6 @@ export class TaskViewsPageComponent implements OnInit {
 			return;
 		}
 		if (!(await this.sendBulk(built.request, move.field, scope))) void this.reload();
-	}
-
-	/**
-	 * A bar of the timeline dragged to other days (or moved with Alt + arrows): the task's new start and due dates go
-	 * through the bulk route, so the change is offered an Undo as the board's moves are. When the change is not sent,
-	 * or fails, the tasks are read again and the bar goes back.
-	 */
-	protected async reschedule(change: TimelineReschedule): Promise<void> {
-		const scope = this.scope();
-		const changes: ITaskBulkChanges = {};
-		const dayOf = (day: number) => {
-			const date = dateOfDayNumber(day);
-			return dateOnlyOf(date.getFullYear(), date.getMonth(), date.getDate());
-		};
-		if (change.startDay !== undefined) changes.startDate = dayOf(change.startDay);
-		if (change.dueDay !== undefined) changes.dueDate = dayOf(change.dueDay);
-		const built =
-			scope && this.canEdit() && !this.busy()
-				? bulkRequest([change.taskId], changes, scope, TASK_SELECTION_LIMIT)
-				: null;
-		if (!scope || !built || 'refusal' in built) {
-			void this.reload();
-			return;
-		}
-		if (!(await this.sendBulk(built.request, 'dates', scope))) void this.reload();
 	}
 
 	/** Sends one bulk change, offers its undo, and reads the rows again; `false` when the platform did not take it. */

@@ -4,8 +4,6 @@ import { IPersonChip } from '../project-view.utils';
 export interface IBoardFilterOption {
 	id: string;
 	name: string;
-	/** A label's colour, as the card shows it. */
-	color?: string;
 }
 
 /** What the filter reads off a board card. */

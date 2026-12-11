@@ -197,25 +197,3 @@ describe('a done task', () => {
 		expect(isDoneTask({})).toBe(false);
 	});
 });
-
-import { rescheduleOf } from './timeline';
-
-describe('timeline drag', () => {
-	const bar = (taskStartDay: number | null, taskDueDay: number | null) =>
-		({ taskId: 't1', taskStartDay, taskDueDay }) as any;
-
-	it('moves both dates with the bar, a missing one stays missing', () => {
-		expect(rescheduleOf(bar(10, 14), 'move', 3)).toEqual({ taskId: 't1', startDay: 13, dueDay: 17 });
-		expect(rescheduleOf(bar(null, 14), 'move', -2)).toEqual({ taskId: 't1', dueDay: 12 });
-		expect(rescheduleOf(bar(10, 14), 'move', 0)).toBeNull();
-	});
-
-	it('moves one end, never past the other', () => {
-		expect(rescheduleOf(bar(10, 14), 'end', 2)).toEqual({ taskId: 't1', dueDay: 16 });
-		expect(rescheduleOf(bar(10, 14), 'end', -9)).toEqual({ taskId: 't1', dueDay: 10 });
-		expect(rescheduleOf(bar(10, 14), 'start', 9)).toEqual({ taskId: 't1', startDay: 14 });
-		expect(rescheduleOf(bar(10, 14), 'start', -1)).toEqual({ taskId: 't1', startDay: 9 });
-		expect(rescheduleOf(bar(14, 14), 'start', 1)).toBeNull();
-		expect(rescheduleOf(bar(null, 14), 'start', 1)).toBeNull();
-	});
-});

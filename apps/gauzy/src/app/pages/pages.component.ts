@@ -279,6 +279,7 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		); // The id of the section where this item should be added
+		/* GARD-WYŁ (podgląd): strona Sprinty
 		// The current and next sprints of every project.
 		this._navMenuBuilderService.addNavMenuItem(
 			{
@@ -295,6 +296,8 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		);
+		*/
+		/* GARD-WYŁ (podgląd): strona Epiki
 		// The epics with their progress, as Hubstaff Tasks' Epics page.
 		this._navMenuBuilderService.addNavMenuItem(
 			{
@@ -311,6 +314,7 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 			'tasks',
 			'tasks-team'
 		);
+		*/
 		// Every task with its people, project managers, time and document, at a glance.
 		this._navMenuBuilderService.addNavMenuItem(
 			{

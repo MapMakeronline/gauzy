@@ -1,21 +1,13 @@
 import { Component, OnInit, Input, Output, EventEmitter, type SimpleChanges, OnChanges, ChangeDetectionStrategy } from '@angular/core';
-import {
-	ITask,
-	IOrganizationSprint,
-	IOrganizationProject,
-	IOrganization,
-	OrganizationSprintRollOverTarget,
-	OrganizationSprintStatusEnum
-} from '@gauzy/contracts';
-import { firstValueFrom, Observable } from 'rxjs';
-import { map, tap, filter } from 'rxjs/operators';
+import { ITask, IOrganizationSprint, IOrganizationProject, IOrganization } from '@gauzy/contracts';
+import { Observable } from 'rxjs';
+import { map, tap, filter, take } from 'rxjs/operators';
 import { CdkDragDrop, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { NbDialogService } from '@nebular/theme';
 import { TranslateService } from '@ngx-translate/core';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { SprintService, SprintStoreService, Store, TasksStoreService, ToastrService } from '@gauzy/ui-core/core';
+import { SprintStoreService, Store, TasksStoreService } from '@gauzy/ui-core/core';
 import { GauzyEditableGridComponent } from '@gauzy/ui-core/shared';
-import { CompleteSprintDialogComponent } from './complete-sprint-dialog/complete-sprint-dialog.component';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -58,71 +50,9 @@ export class TasksSprintViewComponent extends GauzyEditableGridComponent<ITask> 
 		dialogService: NbDialogService,
 		private readonly store$: SprintStoreService,
 		private readonly taskStore: TasksStoreService,
-		private readonly storeService: Store,
-		private readonly sprintService: SprintService,
-		private readonly toastrService: ToastrService,
-		private readonly nbDialogService: NbDialogService
+		private readonly storeService: Store
 	) {
 		super(translateService, dialogService);
-	}
-
-	/** Completed sprints are hidden until asked for, as behind Hubstaff's "Completed sprints" switch. */
-	showCompleted = false;
-
-	/** Whether a sprint is completed: by status, or by `isActive` off as the old button left it. */
-	isCompleted(sprint: IOrganizationSprint): boolean {
-		return sprint.status === OrganizationSprintStatusEnum.COMPLETED || sprint.isActive === false;
-	}
-
-	/** The sprints on screen: open ones always, completed ones only when asked for. */
-	get shownSprints(): IOrganizationSprint[] {
-		return this.showCompleted ? this.sprints : this.sprints.filter((sprint) => !this.isCompleted(sprint));
-	}
-
-	get completedCount(): number {
-		return this.sprints.filter((sprint) => this.isCompleted(sprint)).length;
-	}
-
-	/** Whose tasks are shown, as Hubstaff's Me / All / Members switch: mine, everyone's, or the others'. */
-	whose: 'all' | 'me' | 'others' = 'all';
-	/** Words a shown task's title or number must contain. */
-	search = '';
-
-	/** Filtering hides tasks, so the lists are no longer what is dragged: dragging waits until it is off. */
-	get isFiltering(): boolean {
-		return this.whose !== 'all' || !!this.search.trim();
-	}
-
-	private get myEmployeeId(): string | undefined {
-		const user = this.storeService.user;
-		return user?.employee?.id || user?.employeeId;
-	}
-
-	/** Whether a task is shown under the current switch and search. */
-	isShown(task: ITask): boolean {
-		if (this.whose !== 'all') {
-			const me = this.myEmployeeId;
-			const people = [...(task.members || []), ...(((task as any).employees as { id: string }[]) || [])];
-			const mine = !!me && people.some((person) => person?.id === me);
-			if (this.whose === 'me' ? !mine : mine) return false;
-		}
-		const words = this.search.trim().toLowerCase();
-		if (words) {
-			const text = `${(task as any).taskNumber || ''} ${task.number ?? ''} ${task.title || ''}`.toLowerCase();
-			if (!words.split(/\s+/).every((word) => text.includes(word))) return false;
-		}
-		return true;
-	}
-
-	/** The tasks of a list that are shown. */
-	shown(tasks: ITask[] = []): ITask[] {
-		return this.isFiltering ? tasks.filter((task) => this.isShown(task)) : tasks;
-	}
-
-	/** The sum of the estimates of a list's tasks, in hours rounded to a tenth; Hubstaff adds them up too. */
-	estimateHours(tasks: ITask[] = []): number {
-		const seconds = tasks.reduce((sum, task) => sum + (Number(task.estimate) || 0), 0);
-		return Math.round((seconds / 3600) * 10) / 10;
 	}
 
 	ngOnInit(): void {
@@ -253,45 +183,15 @@ export class TasksSprintViewComponent extends GauzyEditableGridComponent<ITask> 
 			.subscribe();
 	}
 
-	/**
-	 * Completes a sprint after asking where its unfinished tasks go (the next sprint by default, or the
-	 * backlog), then reads the sprints again and puts tasks sent to the backlog there.
-	 */
-	async completeSprint(sprint: IOrganizationSprint, evt: any): Promise<void> {
+	completeSprint(sprint: IOrganizationSprint, evt: any): void {
 		this.preventExpand(evt);
-		const dialog = this.nbDialogService.open(CompleteSprintDialogComponent, { context: { sprint } });
-		const moveTo = await firstValueFrom<OrganizationSprintRollOverTarget | undefined>(dialog.onClose);
-		if (!moveTo) return;
-
-		try {
-			const { tenantId } = this.storeService.user;
-			const result = await this.sprintService.completeSprint(sprint.id, {
-				organizationId: this.organizationId,
-				tenantId,
-				moveTo
-			});
-			if (!result.toSprint && result.movedTaskIds.length) {
-				const moved = new Set(result.movedTaskIds);
-				const sent = (sprint.tasks || []).filter((task) => moved.has(task.id));
-				this.backlogTasks = [
-					...this.backlogTasks,
-					...sent.map((task) => ({ ...task, organizationSprint: null, organizationSprintId: null }))
-				];
-			}
-			this.store$.fetchSprints({ organizationId: this.organizationId, projectId: this.project.id, tenantId });
-			this.toastrService.success(
-				result.toSprint
-					? this.getTranslation('TASKS_PAGE.COMPLETE_SPRINT_DIALOG.DONE_MOVED', {
-							count: result.movedTaskIds.length,
-							name: result.toSprint.name
-					  })
-					: this.getTranslation('TASKS_PAGE.COMPLETE_SPRINT_DIALOG.DONE_BACKLOG', {
-							count: result.movedTaskIds.length
-					  })
-			);
-		} catch (error) {
-			this.toastrService.danger(error);
-		}
+		this.store$
+			.updateSprint({
+				...sprint,
+				isActive: false
+			})
+			.pipe(take(1), untilDestroyed(this))
+			.subscribe();
 	}
 
 	trackByFn(task: ITask): string | null {

@@ -15,16 +15,7 @@ import {
 import { dateOnlyOf } from '@gauzy/ui-core/common';
 
 /** What the bulk toolbar changes. */
-export type BulkAction =
-	| 'status'
-	| 'priority'
-	| 'size'
-	| 'assignees'
-	| 'labels'
-	| 'project'
-	| 'dueDate'
-	| 'dates'
-	| 'archive';
+export type BulkAction = 'status' | 'priority' | 'size' | 'assignees' | 'labels' | 'project' | 'dueDate' | 'archive';
 
 /** Why a bulk request cannot be sent. */
 export type BulkRequestRefusal = 'empty' | 'limit' | 'no-changes';
@@ -50,7 +41,6 @@ const CHANGE_KEYS: readonly (keyof ITaskBulkChanges)[] = [
 	'setMemberIds',
 	'projectId',
 	'organizationSprintId',
-	'startDate',
 	'dueDate',
 	'isArchived'
 ];

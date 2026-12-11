@@ -13,20 +13,17 @@ import {
 	IOrganization,
 	IOrganizationProject,
 	IOrganizationProjectModule,
-	IOrganizationSprint,
 	IOrganizationTeam,
 	ISelectedEmployee,
 	ITag,
 	ITask,
-	TaskStatusEnum,
-	TaskTypeEnum
+	TaskStatusEnum
 } from '@gauzy/contracts';
 import { TranslationBaseComponent } from '@gauzy/ui-core/i18n';
 import {
 	EmployeesService,
 	OrganizationProjectModuleService,
 	OrganizationTeamsService,
-	SprintService,
 	Store,
 	TasksService
 } from '@gauzy/ui-core/core';
@@ -48,16 +45,6 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 	selectedModules: string[] = [];
 	selectedTask: ITask;
 	availableModules: IOrganizationProjectModule[] = [];
-	/** The sprints of the task's project, newest first, for the Sprint field (Hubstaff Tasks has it in the task too). */
-	availableSprints: IOrganizationSprint[] = [];
-	/** The kinds a task can be, in the order Hubstaff users know them: an epic groups the others through `parent`. */
-	readonly taskTypes: TaskTypeEnum[] = [
-		TaskTypeEnum.TASK,
-		TaskTypeEnum.BUG,
-		TaskTypeEnum.STORY,
-		TaskTypeEnum.EPIC,
-		TaskTypeEnum.MEMO
-	];
 	organization: IOrganization;
 	@Input() createTask = false;
 	/**
@@ -84,8 +71,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 		private readonly employeesService: EmployeesService,
 		private readonly tasksService: TasksService,
 		private readonly organizationTeamsService: OrganizationTeamsService,
-		private organizationProjectModuleService: OrganizationProjectModuleService,
-		private readonly sprintService: SprintService
+		private organizationProjectModuleService: OrganizationProjectModuleService
 	) {
 		super(translateService);
 	}
@@ -104,10 +90,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 			estimateDays: [],
 			estimateHours: [null, [Validators.min(0), Validators.max(23)]],
 			estimateMinutes: [null, [Validators.min(0), Validators.max(59)]],
-			startDate: [],
 			dueDate: [],
-			issueType: [TaskTypeEnum.TASK],
-			organizationSprintId: [null],
 			description: [],
 			tags: [],
 			teams: [],
@@ -165,10 +148,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 		this.form
 			.get('projectId')
 			.valueChanges.pipe(untilDestroyed(this))
-			.subscribe(() => {
-				this.loadAvailableModules();
-				this.loadAvailableSprints();
-			});
+			.subscribe(() => this.loadAvailableModules());
 
 		const storeOrganization$ = this.store.selectedOrganization$;
 		const storeEmployee$ = this.store.selectedEmployee$;
@@ -181,7 +161,6 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 				tap(() => this.loadEmployees()),
 				tap(() => this.loadTeams()),
 				tap(() => this.loadAvailableModules()),
-				tap(() => this.loadAvailableSprints()),
 				tap(() => this.initializeForm()),
 
 				untilDestroyed(this)
@@ -238,18 +217,14 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 	private clearProject(): void {
 		this.selectedModules = [];
 		this.availableModules = [];
-		this.availableSprints = [];
-		this.form.patchValue({ project: null, projectId: null, modules: [], organizationSprintId: null });
+		this.form.patchValue({ project: null, projectId: null, modules: [] });
 	}
 
 	initializeForm() {
 		if (this.selectedTask) {
 			const {
 				description,
-				startDate,
 				dueDate,
-				issueType,
-				organizationSprintId,
 				estimate,
 				members,
 				project,
@@ -285,10 +260,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 				estimateDays: Math.floor(duration.asDays()) || null,
 				estimateHours: duration.hours() || null,
 				estimateMinutes: duration.minutes() || null,
-				startDate: startDate ? new Date(startDate) : null,
 				dueDate: dueDate ? new Date(dueDate) : null,
-				issueType: issueType || TaskTypeEnum.TASK,
-				organizationSprintId: organizationSprintId || null,
 				description,
 				tags,
 				teams: this.selectedTeams,
@@ -411,33 +383,6 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 		// project's modules, which must not be offered, or saved, for the current one.
 		if (this.form.get('projectId')?.value !== projectId) return;
 		this.availableModules = modules?.items || [];
-	}
-
-	/**
-	 * Loads the sprints of the selected project for the Sprint field, newest first. A sprint belongs to one
-	 * project, so a sprint picked for another project is cleared rather than saved on this one.
-	 */
-	private async loadAvailableSprints() {
-		const projectId = this.form.get('projectId')?.value;
-		if (!this.organization || !projectId) {
-			this.availableSprints = [];
-			return;
-		}
-		const { tenantId } = this.store.user;
-		const { id: organizationId } = this.organization;
-		let sprints: IOrganizationSprint[] = [];
-		try {
-			sprints = await this.sprintService.getProjectSprints({ organizationId, tenantId, projectId });
-		} catch {
-			// No sprint permission or the request failed: the field just offers no sprint.
-		}
-		// Another project was picked while this answer was on its way.
-		if (this.form.get('projectId')?.value !== projectId) return;
-		this.availableSprints = sprints;
-		const picked = this.form.get('organizationSprintId').value;
-		if (picked && !sprints.some((sprint) => sprint.id === picked)) {
-			this.form.get('organizationSprintId').setValue(null);
-		}
 	}
 
 	/**

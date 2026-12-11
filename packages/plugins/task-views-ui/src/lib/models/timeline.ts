@@ -237,37 +237,3 @@ export function isDoneTask(task: { status?: unknown; taskStatus?: { isDone?: boo
 	if (task.taskStatus?.isDone) return true;
 	return ['done', 'completed', 'cancelled'].includes(String(task.status ?? '').toLowerCase());
 }
-
-/** What a drag on a bar changes: the whole bar, or one of its ends. */
-export type TimelineDragMode = 'move' | 'start' | 'end';
-
-/** The task's new days after a drag (only those that change), or null when nothing changes. */
-export interface TimelineReschedule {
-	taskId: string;
-	startDay?: number;
-	dueDay?: number;
-}
-
-/**
- * A bar dragged by `days`: `move` shifts both of the task's dates (each one it has), `start` moves its start (never
- * past its due date), `end` moves its due date (never before its start). A task's missing date stays missing.
- */
-export function rescheduleOf(bar: TaskTimelineBar, mode: TimelineDragMode, days: number): TimelineReschedule | null {
-	const shift = Math.round(days);
-	if (!shift) return null;
-	const { taskStartDay: start, taskDueDay: due } = bar;
-	const out: TimelineReschedule = { taskId: bar.taskId };
-	if (mode === 'move') {
-		if (start !== null) out.startDay = start + shift;
-		if (due !== null) out.dueDay = due + shift;
-	} else if (mode === 'start') {
-		if (start === null) return null;
-		const next = due !== null ? Math.min(start + shift, due) : start + shift;
-		if (next !== start) out.startDay = next;
-	} else {
-		if (due === null) return null;
-		const next = start !== null ? Math.max(due + shift, start) : due + shift;
-		if (next !== due) out.dueDay = next;
-	}
-	return out.startDay === undefined && out.dueDay === undefined ? null : out;
-}

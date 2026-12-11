@@ -139,6 +139,7 @@
 		"TIMELINE": "Timeline"
 	},
 	"BOARD": {
+		"DRAG_HINT": "Drag a card to another column to change the task. The columns follow Group by (statuses when no grouping is set).",
 		"READ_ONLY": "A task can have several assignees, teams and labels, so cards on this board cannot be dragged. Group by status, priority, size, project or sprint to move cards.",
 		"LOGGED": "Logged",
 		"ESTIMATE": "Estimate"
@@ -182,6 +183,7 @@
 		"ASC": "Ascending",
 		"DESC": "Descending",
 		"DRAG": "Drag to reorder",
+		"DRAG_HINT": "Drag the rows to order them; the order is the same for everyone who opens the view.",
 		"DRAG_UNAVAILABLE": "Save the view, and turn grouping off, to order its rows by dragging.",
 		"PENDING": "The new order applies once the view is saved.",
 		"FAILED": "The order could not be saved."

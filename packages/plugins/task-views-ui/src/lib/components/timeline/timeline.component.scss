@@ -251,35 +251,3 @@
     gap: 0.25rem;
   }
 }
-
-// Dragging a bar reschedules its task: the bar moves its dates, its ends move one date each.
-.bar.editable {
-	cursor: grab;
-	touch-action: none;
-
-	&.dragging {
-		cursor: grabbing;
-		opacity: 0.85;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-	}
-}
-
-.handle {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	width: 8px;
-	cursor: ew-resize;
-	z-index: 1;
-
-	&--start {
-		left: 0;
-	}
-	&--end {
-		right: 0;
-	}
-
-	&:hover {
-		background: rgba(255, 255, 255, 0.35);
-	}
-}

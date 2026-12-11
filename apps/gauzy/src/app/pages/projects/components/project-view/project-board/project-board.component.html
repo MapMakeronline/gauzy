@@ -70,36 +70,7 @@
 					<span class="board-column-name" [nbTooltip]="column.name" nbTooltipPlacement="top">{{ column.name }}</span>
 					<!-- With pages still to read, the column may hold more than it shows. -->
 					<span class="board-column-count">{{ cards.length }}{{ hasMore ? '+' : '' }}</span>
-					@if (canAdd && column.statusId) {
-					<button
-						type="button"
-						class="board-column-add"
-						[attr.aria-label]="('PROJECT_VIEW.QUICK_ADD' | translate) + ': ' + column.name"
-						[nbTooltip]="'PROJECT_VIEW.QUICK_ADD' | translate"
-						nbTooltipPlacement="top"
-						(click)="openQuickAdd(column)"
-					>
-						<nb-icon icon="plus-outline" aria-hidden="true"></nb-icon>
-					</button>
-					}
 				</header>
-				@if (quickAddColumnId === column.id) {
-				<div class="board-quick-add">
-					<input
-						nbInput
-						fullWidth
-						fieldSize="small"
-						autofocus
-						[attr.aria-label]="('PROJECT_VIEW.QUICK_ADD' | translate) + ': ' + column.name"
-						[placeholder]="'PROJECT_VIEW.QUICK_ADD_PLACEHOLDER' | translate"
-						[disabled]="quickAddSaving"
-						[(ngModel)]="quickAddTitle"
-						(keydown.enter)="saveQuickAdd(column)"
-						(keydown.escape)="closeQuickAdd()"
-						(blur)="!quickAddTitle.trim() && closeQuickAdd()"
-					/>
-				</div>
-				}
 				<ul
 					class="board-cards"
 					cdkDropList
@@ -140,17 +111,6 @@
 							</span>
 							}
 							<span class="board-card-title">{{ card.title }}</span>
-							@if (card.labels.length) {
-							@let labels = cardLabels(card);
-							<span class="board-card-labels">
-								@for (label of labels.shown; track label.id) {
-								<span class="board-card-label" [style.background-color]="label.color || null">{{ label.name }}</span>
-								}
-								@if (labels.more) {
-								<span class="board-card-label board-card-label--more">+{{ labels.more }}</span>
-								}
-							</span>
-							}
 							<span class="board-card-meta">
 								@if (card.key) {
 								<span class="board-card-key">{{ card.key }}</span>

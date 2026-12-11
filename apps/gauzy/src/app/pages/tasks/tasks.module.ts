@@ -60,12 +60,12 @@ import { EntityCommentsComponent } from '../shared/entity-comments/entity-commen
 import { TaskComponent } from './components/task/task.component';
 import { TaskViewHeaderComponent } from './components/task-view/task-view-header.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
-import { TaskChecklistComponent } from './components/task-view/task-checklist/task-checklist.component';
-import { TaskRecurrenceComponent } from './components/task-view/task-recurrence/task-recurrence.component';
+// GARD-WYŁ (podgląd): import { TaskChecklistComponent } from './components/task-view/task-checklist/task-checklist.component';
+// GARD-WYŁ (podgląd): import { TaskRecurrenceComponent } from './components/task-view/task-recurrence/task-recurrence.component';
 import { TaskDocumentsComponent } from './components/task-view/task-documents/task-documents.component';
-import { WorkflowButtonsSettingsComponent } from './components/task/task-settings/workflow-buttons/workflow-buttons-settings.component';
-import { TaskWorkflowButtonsComponent } from './components/task-view/task-workflow-buttons/task-workflow-buttons.component';
-import { TaskFollowComponent } from './components/task-view/task-follow/task-follow.component';
+// GARD-WYŁ (podgląd): import { WorkflowButtonsSettingsComponent } from './components/task/task-settings/workflow-buttons/workflow-buttons-settings.component';
+// GARD-WYŁ (podgląd): import { TaskWorkflowButtonsComponent } from './components/task-view/task-workflow-buttons/task-workflow-buttons.component';
+// GARD-WYŁ (podgląd): import { TaskFollowComponent } from './components/task-view/task-follow/task-follow.component';
 import { TasksRoutingModule } from './tasks-routing.module';
 import { MyTaskDialogComponent } from './components/my-task-dialog/my-task-dialog.component';
 import { TeamTaskDialogComponent } from './components/team-task-dialog/team-task-dialog.component';
@@ -73,7 +73,7 @@ import { TaskSettingsComponent } from './components/task/task-settings/task-sett
 import { ProjectViewComponent } from './components/task/task-settings/project-view/project-view.component';
 import { TasksSprintViewComponent } from './components/task/tasks-layouts/tasks-sprint-view/tasks-sprint-view.component';
 import { SprintTaskComponent } from './components/task/tasks-layouts/tasks-sprint-view/task/task.component';
-import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/tasks-sprint-view/complete-sprint-dialog/complete-sprint-dialog.component';
+// GARD-WYŁ (podgląd): import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/tasks-sprint-view/complete-sprint-dialog/complete-sprint-dialog.component';
 
 @NgModule({
 	declarations: [
@@ -85,16 +85,16 @@ import { CompleteSprintDialogComponent } from './components/task/tasks-layouts/t
 		ProjectViewComponent,
 		TasksSprintViewComponent,
 		SprintTaskComponent,
-		CompleteSprintDialogComponent
+		// GARD-WYŁ (podgląd): CompleteSprintDialogComponent
 	],
 	imports: [
 		TaskViewHeaderComponent,
-		TaskChecklistComponent,
-		TaskRecurrenceComponent,
+		// GARD-WYŁ (podgląd): TaskChecklistComponent,
+		// GARD-WYŁ (podgląd): TaskRecurrenceComponent,
 		TaskDocumentsComponent,
-		WorkflowButtonsSettingsComponent,
-		TaskWorkflowButtonsComponent,
-		TaskFollowComponent,
+		// GARD-WYŁ (podgląd): WorkflowButtonsSettingsComponent,
+		// GARD-WYŁ (podgląd): TaskWorkflowButtonsComponent,
+		// GARD-WYŁ (podgląd): TaskFollowComponent,
 		NbTooltipModule,
 		NbBadgeModule,
 		NbCardModule,
