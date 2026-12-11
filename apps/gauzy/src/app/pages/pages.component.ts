@@ -195,6 +195,9 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 		// Remove old menu items before constructing new ones for the organization
 		this.removeOrganizationReportsMenuItems(this.organization);
 
+		// GARD: the money reports (expenses, amounts owed, payments, budgets) are for admins only.
+		const moneyReports = new Set(['expense', 'amounts-owed', 'payments', 'project-budgets', 'client-budgets']);
+
 		// Iterate over each report and add it to the navigation menu
 		this.reportMenuItems.forEach((report: NavMenuSectionItem) => {
 			// Validate the structure of each report item
@@ -205,7 +208,9 @@ export class PagesComponent extends TranslationBaseComponent implements AfterVie
 						title: report.title, // The title of the menu item
 						icon: report.icon, // The icon class for the menu item
 						link: report.link, // The link where the menu item directs
-						data: report.data // The data associated with the menu item
+						data: moneyReports.has(String(report.id))
+							? { ...report.data, permissionKeys: [PermissionsEnum.ALL_ORG_VIEW] }
+							: report.data // The data associated with the menu item
 					},
 					'reports' // The id of the section where this item should be added
 				);

@@ -1,4 +1,4 @@
-import { FeatureEnum } from '@gauzy/contracts';
+import { FeatureEnum, PermissionsEnum } from '@gauzy/contracts';
 import { PluginRouteInput, PluginUiDefinition } from '@gauzy/plugin-ui';
 import { JobEmployeePlugin } from '@gauzy/plugin-job-employee-ui';
 import { JobMatchingPlugin } from '@gauzy/plugin-job-matching-ui';
@@ -75,6 +75,8 @@ export const JobsPlugin: JobsPluginDefinition = {
 				link: '/pages/jobs',
 				data: {
 					translationKey: 'MENU.JOBS',
+					// GARD: admins only (those who see the whole organization), not employees.
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW],
 					featureKey: FeatureEnum.FEATURE_JOB
 				},
 				items: []

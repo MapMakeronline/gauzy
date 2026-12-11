@@ -946,7 +946,9 @@ export class BaseNavMenuComponent extends TranslationBaseComponent implements On
 				title: 'Goals',
 				icon: 'fab fa-font-awesome-flag',
 				data: {
-					translationKey: 'MENU.GOALS'
+					translationKey: 'MENU.GOALS',
+					// GARD: admins only (those who see the whole organization), not employees.
+					permissionKeys: [PermissionsEnum.ALL_ORG_VIEW]
 				},
 				items: [
 					{
@@ -957,6 +959,7 @@ export class BaseNavMenuComponent extends TranslationBaseComponent implements On
 						icon: 'fas fa-list',
 						data: {
 							translationKey: 'MENU.MANAGE',
+							permissionKeys: [PermissionsEnum.ALL_ORG_VIEW],
 							featureKey: FeatureEnum.FEATURE_GOAL
 						}
 					},
@@ -978,6 +981,7 @@ export class BaseNavMenuComponent extends TranslationBaseComponent implements On
 						icon: 'far fa-file-alt',
 						data: {
 							translationKey: 'MENU.REPORTS',
+							permissionKeys: [PermissionsEnum.ALL_ORG_VIEW],
 							featureKey: FeatureEnum.FEATURE_GOAL_REPORT
 						}
 					},
@@ -988,6 +992,7 @@ export class BaseNavMenuComponent extends TranslationBaseComponent implements On
 						icon: 'fas fa-cog',
 						data: {
 							translationKey: 'MENU.SETTINGS',
+							permissionKeys: [PermissionsEnum.ALL_ORG_VIEW],
 							featureKey: FeatureEnum.FEATURE_GOAL_SETTING
 						}
 					}

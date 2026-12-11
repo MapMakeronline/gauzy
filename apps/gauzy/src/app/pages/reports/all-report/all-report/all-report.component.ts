@@ -306,7 +306,11 @@ export class AllReportComponent implements OnInit, OnDestroy {
 				return;
 			}
 
-			const categories = chain(items).groupBy('categoryId');
+			// GARD: the money reports (expenses, amounts owed, payments, budgets) are for admins only.
+			const moneyReports = new Set(['expense', 'amounts-owed', 'payments', 'project-budgets', 'client-budgets']);
+			const seesMoney = this.store.hasAnyPermission(PermissionsEnum.ALL_ORG_VIEW);
+			const shown = seesMoney ? items : items.filter((report: IReport) => !moneyReports.has(report.slug));
+			const categories = chain(shown).groupBy('categoryId');
 			this.reportCategories.set(
 				categories
 					.map((reports: IReport[]) => ({
