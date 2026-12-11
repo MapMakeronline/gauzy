@@ -139,43 +139,47 @@
 						<th class="col-task">{{ 'TASKS_PAGE.OVERVIEW.COL_TASK' | translate }}</th>
 						<th>{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</th>
 						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_NAME' | translate }}</th>
-						<th class="col-hours">{{ 'TASKS_PAGE.OVERVIEW.BAR_ESTIMATE' | translate }}</th>
-						<th class="col-hours">{{ 'TASKS_PAGE.OVERVIEW.BAR_WORKED' | translate }}</th>
-						<th class="col-hours">{{ 'TASKS_PAGE.OVERVIEW.BAR_WEEK' | translate }}</th>
-						<th class="col-due">{{ 'TASKS_PAGE.OVERVIEW.COL_DUE' | translate }}</th>
-						<th class="col-doc" [title]="'TASKS_PAGE.OVERVIEW.COL_DOCUMENT' | translate">{{ 'TASKS_PAGE.OVERVIEW.COL_DOCUMENT' | translate }}</th>
+						<th class="col-time">
+							{{ 'TASKS_PAGE.OVERVIEW.COL_TIME' | translate }}
+							<span class="legend">
+								<span><i class="swatch swatch--estimate" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.ESTIMATE' | translate }}</span>
+								<span><i class="swatch swatch--worked" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.WORKED' | translate }}</span>
+								<span><i class="swatch swatch--week" aria-hidden="true"></i>{{ 'TASKS_PAGE.OVERVIEW.THIS_WEEK' | translate }}</span>
+							</span>
+						</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_DUE' | translate }}</th>
+						<th>{{ 'TASKS_PAGE.OVERVIEW.COL_DOCUMENT' | translate }}</th>
 					</tr>
 				</thead>
 				@for (group of view.groups; track group.key) {
 					<tbody>
 						@if (group.label) {
-							<tr class="group-row"><th colspan="8">{{ group.label }} <span class="group-row__count">({{ group.rows.length }})</span></th></tr>
+							<tr class="group-row"><th colspan="6">{{ group.label }} <span class="group-row__count">({{ group.rows.length }})</span></th></tr>
 						}
 						@for (row of group.rows; track trackRow($index, row)) {
 							<tr [class.is-done]="row.isDone">
 								<td class="col-task">
-									<a class="task-link" [routerLink]="['/pages/tasks/view', row.id]" [title]="row.title">
+									<a [routerLink]="['/pages/tasks/view', row.id]">
 										@if (row.key) {<span class="task-key">{{ row.key }}</span>}{{ row.title }}
 									</a>
 								</td>
-								<td class="col-clip" [title]="row.project?.name || ''">{{ row.project?.name || '—' }}</td>
-								<td class="col-clip" [title]="names(row.assignees) || ''">{{ names(row.assignees) || '—' }}</td>
-								@let bars = view.bars.get(row.id);
-								<td class="col-hours" [class.is-guessed]="bars?.[0]?.guessedFrom"
-									[title]="bars?.[0]?.guessedFrom ? ('TASKS_PAGE.OVERVIEW.ESTIMATE_GUESSED' | translate: { count: bars?.[0]?.guessedFrom }) : ''">
-									{{ bars?.[0]?.label || '—' }}
-								</td>
-								<td class="col-hours" [class.is-over]="bars?.[1]?.over">
-									{{ row.worked ? bars?.[1]?.label : '—' }}
-									@if (row.estimate > 0 && row.worked > 0) {
-										<div class="progress" aria-hidden="true">
-											<div class="progress__fill" [class.is-over]="bars?.[1]?.over"
-												[style.width.%]="row.worked >= row.estimate ? 100 : (row.worked * 100) / row.estimate"></div>
-										</div>
-									}
-								</td>
-								<td class="col-hours col-week" [class.is-zero]="!row.workedThisWeek">
-									{{ row.workedThisWeek ? bars?.[2]?.label : '—' }}
+								<td>{{ row.project?.name || '—' }}</td>
+								<td class="nowrap">{{ names(row.assignees) || '—' }}</td>
+								<td class="col-time">
+									<div class="bars">
+										@for (bar of view.bars.get(row.id); track bar.kind) {
+											<div
+												class="bar"
+												[attr.aria-label]="('TASKS_PAGE.OVERVIEW.BAR_' + (bar.kind | uppercase) | translate) + ': ' + bar.label"
+												[title]="bar.guessedFrom ? ('TASKS_PAGE.OVERVIEW.ESTIMATE_GUESSED' | translate: { count: bar.guessedFrom }) : ''"
+											>
+												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [class.is-guessed]="bar.guessedFrom" [style.width]="bar.width">
+													@if (bar.inside) {<span class="bar__label">{{ bar.label }}</span>}
+												</div>
+												@if (!bar.inside) {<span class="bar__label bar__label--out bar__label--{{ bar.kind }}" [class.is-over]="bar.over">{{ bar.label }}</span>}
+											</div>
+										}
+									</div>
 								</td>
 								<td class="nowrap" [class.is-overdue]="row.isOverdue">{{ dueLabel(row) || '—' }}</td>
 								<td>
@@ -214,12 +218,12 @@
 					</tbody>
 				}
 				@if (!loading && !view.shown.length) {
-					<tbody><tr><td colspan="8" class="muted empty">{{ 'TASKS_PAGE.OVERVIEW.EMPTY' | translate }}</td></tr></tbody>
+					<tbody><tr><td colspan="6" class="muted empty">{{ 'TASKS_PAGE.OVERVIEW.EMPTY' | translate }}</td></tr></tbody>
 				}
 				@if (view.shown.length) {
 					<tfoot>
 						<tr>
-							<td colspan="8">
+							<td colspan="6">
 								{{ 'TASKS_PAGE.OVERVIEW.TOTAL' | translate: { count: view.shown.length } }} · {{ hoursLabel(view.totals.estimate) }} /
 								{{ hoursLabel(view.totals.worked) }} / {{ hoursLabel(view.totals.workedThisWeek) }}
 							</td>
