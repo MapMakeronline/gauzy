@@ -1913,7 +1913,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			} else {
 				this.loading = false;
 				this.isProcessingEnabled = false;
-				this._toastrNotifier.error('Validation failed');
+				// The task is always required (ALWAYS_REQUIRE_TASK): say so when it is what is missing.
+				this._toastrNotifier.error(
+					this.taskSelectorService.selectedId
+						? 'Validation failed'
+						: this._translateService.instant('TIMER_TRACKER.TASK_REQUIRED')
+				);
 				this._loggerService.error('Error', 'validation failed');
 				this.timeTrackerStore.ignition({ state: IgnitionState.STOPPED });
 			}

@@ -7481,6 +7481,7 @@
 		"STOP_TIMER_CHANGE_CLIENT": "Please stop the timer before changing the client",
 		"ADD_CONTACT": "Add contact",
 		"ADD_TASK": "Add Task",
+		"TASK_REQUIRED": "Pick a task to start working.",
 		"TASK_TABLE": {
 			"START": {
 				"TITLE": "Start working",

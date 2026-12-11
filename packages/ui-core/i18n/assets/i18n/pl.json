@@ -6865,6 +6865,7 @@
 		"STOP_TIMER_CHANGE_CLIENT": "Proszę zatrzymaj czasomierz przed zmianą klienta",
 		"ADD_CONTACT": "Dodaj kontakt",
 		"ADD_TASK": "Dodaj zadanie",
+		"TASK_REQUIRED": "Wybierz zadanie, aby rozpocząć pracę.",
 		"TASK_TABLE": {
 			"START": {
 				"TITLE": "Rozpocznij pracę",
