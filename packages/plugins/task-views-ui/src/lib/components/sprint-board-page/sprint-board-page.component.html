@@ -81,8 +81,10 @@
 							field="status"
 							[records]="columns()"
 							[editable]="canEdit()"
+							[hidden]="hiddenColumns()"
 							(opened)="openTask($event)"
 							(moved)="moveCard($event)"
+							(hiddenChange)="setHiddenColumns($event)"
 						></ngx-task-views-board>
 					}
 				}

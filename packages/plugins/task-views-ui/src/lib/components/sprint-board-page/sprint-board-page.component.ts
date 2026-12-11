@@ -36,6 +36,8 @@ import { TaskViewsApiService, TaskViewsScope } from '../../services/task-views-a
 import { TaskViewsAvailabilityService } from '../../services/task-views-availability.service';
 import { EMPTY_OPTIONS, TaskViewsOptionsService } from '../../services/task-views-options.service';
 import { BoardComponent } from '../board/board.component';
+import { browserStorage } from '../../models/last-view';
+import { readSprintBoardHidden, writeSprintBoardHidden } from '../../models/sprint-board-columns';
 
 /** A page of the sprint's tasks (the platform's maximum for the tasks' pagination). */
 const SPRINT_PAGE = 100;
@@ -79,6 +81,9 @@ export class SprintBoardPageComponent implements OnInit {
 	private readonly language = this.translate.currentLang;
 
 	protected readonly scope = signal<TaskViewsScope | null>(null);
+	/** The columns the person hides on this tab, kept in the browser (the tab has no saved view). */
+	protected readonly hiddenColumns = signal<string[]>([]);
+	private columnsScope: { userId?: string | null; organizationId?: string | null } = {};
 	protected readonly sprints = signal<IOrganizationSprint[]>([]);
 	protected readonly sprintId = signal<ID | null>(null);
 	protected readonly tasks = signal<ITask[]>([]);
@@ -208,11 +213,19 @@ export class SprintBoardPageComponent implements OnInit {
 		);
 		scope$.subscribe((scope) => {
 			this.scope.set({ organizationId: scope.organizationId, ...(scope.tenantId ? { tenantId: scope.tenantId } : {}) });
+			this.columnsScope = { userId: scope.userId, organizationId: scope.organizationId };
+			this.hiddenColumns.set(readSprintBoardHidden(browserStorage(), this.columnsScope));
 			void this.loadSprints();
 		});
 		scope$
 			.pipe(switchMap((scope) => this.optionsService.options(scope)))
 			.subscribe((options) => this.options.set(options));
+	}
+
+	/** Hides the columns given, at once, and keeps them for the next visit. */
+	protected setHiddenColumns(ids: string[]): void {
+		this.hiddenColumns.set(ids);
+		writeSprintBoardHidden(browserStorage(), this.columnsScope, ids);
 	}
 
 	/** The organization's sprints with dates, and the board of the one running today. */
