@@ -1,6 +1,6 @@
 import { SelectorService } from '../shared/+state/selector.service';
 import { SelectorValidator } from '../shared/utils/validation/selector.validator';
-import { ITimerRequirements, isTeamRequired, timerRequiredFields } from './timer-required-fields';
+import { ITimerRequirements, isTaskRequired, isTeamRequired, timerRequiredFields } from './timer-required-fields';
 
 /** A selector holding a value or not, which records the error the validation sets on it. */
 class SelectorStandIn extends SelectorService<{ id: string }> {
@@ -88,7 +88,8 @@ describe('timerRequiredFields', () => {
 
 		expect(timerRequiredFields(organization, sources)).toEqual([
 			{ service: sources.project, requireField: true },
-			{ service: sources.task, requireField: false },
+			// The task is required even with the organization's switch off (ALWAYS_REQUIRE_TASK).
+			{ service: sources.task, requireField: true },
 			{ service: sources.client, requireField: true },
 			{ service: sources.note, requireField: false },
 			{ service: sources.team, requireField: true }
@@ -105,5 +106,26 @@ describe('isTeamRequired', () => {
 		[{ requireTeam: true }, true]
 	])('reads %p as %p', (organization, required) => {
 		expect(isTeamRequired(organization as ITimerRequirements | null | undefined)).toBe(required);
+	});
+});
+
+/** Time is always tracked on a task: the organization's switch (which reaches the timer late) cannot turn it off. */
+describe('isTaskRequired', () => {
+	it.each([null, undefined, {}, { requireTask: false }, { requireTask: true }])('requires a task for %p', (organization) => {
+		expect(isTaskRequired(organization as ITimerRequirements | null | undefined)).toBe(true);
+	});
+
+	it('keeps the timer stopped and marks the task when none is picked, whatever the organization says', () => {
+		const sources = {
+			project: new SelectorStandIn({ id: 'project-1' }),
+			task: new SelectorStandIn(null),
+			client: new SelectorStandIn(null),
+			note: new SelectorStandIn(null),
+			team: new SelectorStandIn(null)
+		};
+		const validator = new SelectorValidator(timerRequiredFields({ requireTask: false }, sources));
+
+		expect(validator.validateAll()).toBe(false);
+		expect(sources.task.lastError).toEqual({ required: true });
 	});
 });

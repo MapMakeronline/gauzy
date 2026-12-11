@@ -22,7 +22,7 @@ export interface IPackage {
 		npmRebuild: boolean;
 		asarUnpack: string[];
 		directories: { buildResources: string; output: string };
-		publish: { channel?: string }[];
+		publish: { channel?: string; provider?: string; owner?: string; repo?: string; releaseType?: string }[];
 		protocols?: { name: string; schemes: string[]; role: string }[];
 		mac: {
 			category: string;

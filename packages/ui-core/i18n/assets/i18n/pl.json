@@ -4766,7 +4766,7 @@
 		"TASK_TEAMS": "Zespoły",
 		"TASK_ID": "ID (Identification)",
 		"TASK_NUMBER": "Numer zadania",
-		"DUE_DATE": "Termin płatności",
+		"DUE_DATE": "Termin wykonania",
 		"ESTIMATE": "Szacunek",
 		"ESTIMATE_DAYS": "Dni",
 		"ESTIMATE_HOURS": "Godziny",
@@ -6743,6 +6743,24 @@
 		"STOP_TIMER_CHANGE_CLIENT": "Proszę zatrzymaj czasomierz przed zmianą klienta",
 		"ADD_CONTACT": "Dodaj kontakt",
 		"ADD_TASK": "Dodaj zadanie",
+		"TASK_REQUIRED": "Wybierz zadanie, aby rozpocząć pracę.",
+		"TASK_FORM": {
+			"SPRINT": "Sprint",
+			"NO_SPRINT": "Bez sprintu (backlog)"
+		},
+		"TASK_TABLE": {
+			"START": {
+				"TITLE": "Rozpocznij pracę",
+				"MESSAGE": "Rozpocząć pracę nad zadaniem „{{ title }}”?",
+				"CONFIRM": "Rozpocznij"
+			},
+			"SWITCH": {
+				"TITLE": "Zmiana zadania",
+				"MESSAGE": "Timer działa. Przełączyć go na zadanie „{{ title }}”? Bieżący wpis czasu kończy się teraz i zaczyna się nowy.",
+				"CONFIRM": "Przełącz"
+			},
+			"NOT_NOW": "Nie teraz"
+		},
 		"STOP_TIMER_CHANGE_PROJECT": "Przed zmianą projektu proszę zatrzymać timer",
 		"STOP_TIMER_CHANGE_TASK": "Przed zmianą zadania proszę zatrzymać stoper",
 		"STOP_TIMER_CHANGE_DESCRIPTION": "Proszę zatrzymać licznik czasu przed zmianą opisu",

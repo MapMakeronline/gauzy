@@ -1,47 +1,35 @@
 import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
+	ID,
 	IEmployee,
-	IOrganizationContact,
-	IOrganizationProject,
-	IOrganizationTeam,
-	ITag,
-	ITagCreateInput,
+	IOrganizationSprint,
+	ITaskCreateInput,
 	ITaskPriority,
-	ITaskSize,
 	ITaskStatus,
 	IUserOrganization,
-	PermissionsEnum,
+	OrganizationSprintStatusEnum,
+	TaskPriorityEnum,
 	TaskStatusEnum
 } from '@gauzy/contracts';
-import {
-	NbDialogRef,
-	NbCardModule,
-	NbInputModule,
-	NbBadgeModule,
-	NbDatepickerModule,
-	NbButtonModule,
-	NbIconModule
-} from '@nebular/theme';
+import { NbDialogRef, NbCardModule, NbInputModule, NbDatepickerModule, NbButtonModule, NbIconModule } from '@nebular/theme';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import * as moment from 'moment';
-import { combineLatest, concatMap, from, map, Observable, startWith, tap } from 'rxjs';
-import { Store, TagService } from '../services';
-import { ClientSelectorService } from '../shared/features/client-selector/+state/client-selector.service';
+import { distinctUntilChanged, startWith, switchMap } from 'rxjs';
+import { Store } from '../services';
 import { ProjectSelectorService } from '../shared/features/project-selector/+state/project-selector.service';
-import { TeamSelectorService } from '../shared/features/team-selector/+state/team-selector.service';
 import { TimeTrackerService } from '../time-tracker/time-tracker.service';
-import { ColorAdapter } from '../utils';
-import { ClientSelectorComponent } from '../shared/features/client-selector/client-selector.component';
 import { ProjectSelectorComponent } from '../shared/features/project-selector/project-selector.component';
-import { TeamSelectorComponent } from '../shared/features/team-selector/team-selector.component';
 import { NgSelectComponent, NgOptionTemplateDirective, NgLabelTemplateDirective } from '@ng-select/ng-select';
 import { TaskBadgeViewComponent } from '../time-tracker/task-render/task-badge-view/task-badge-view.component';
 import { RichTextEditorModule } from '@gauzy/ui-core/shared';
 import { SpinnerButtonDirective } from '../directives/spinner-button.directive';
-import { AsyncPipe } from '@angular/common';
 
+/**
+ * The "Add task" dialog of the timer: title, project and its sprint, status, priority, due date, estimate and
+ * description. The task is the current employee's.
+ */
 @UntilDestroy({ checkProperties: true })
 @Component({
 	selector: 'ngx-tasks',
@@ -52,21 +40,17 @@ import { AsyncPipe } from '@angular/common';
 		NbCardModule,
 		FormsModule,
 		ReactiveFormsModule,
-		ClientSelectorComponent,
 		ProjectSelectorComponent,
-		TeamSelectorComponent,
 		NgSelectComponent,
 		NgOptionTemplateDirective,
 		TaskBadgeViewComponent,
 		NgLabelTemplateDirective,
 		NbInputModule,
-		NbBadgeModule,
 		NbDatepickerModule,
 		RichTextEditorModule,
 		NbButtonModule,
 		SpinnerButtonDirective,
 		NbIconModule,
-		AsyncPipe,
 		TranslatePipe
 	]
 })
@@ -78,66 +62,22 @@ export class TasksComponent implements OnInit {
 		isSuccess: boolean;
 		message: string;
 	}> = new EventEmitter();
-	public isSaving: boolean;
-	public hasAddTagPermission$: Observable<boolean>;
+	public isSaving = false;
+	public isLoadingSprints = false;
 
-	form: UntypedFormGroup;
-	projects: IOrganizationProject[] = [];
-	employees: IEmployee[] = [];
-	tags: ITag[] = [];
-	taskSizes: ITaskSize[] = [];
-	taskStatuses: ITaskStatus[] = [];
-	taskPriorities: ITaskPriority[] = [];
-	contacts: IOrganizationContact[] = [];
-	teams: IOrganizationTeam[] = [];
-	statuses = [
-		{
-			id: TaskStatusEnum.OPEN,
-			name: this._formatStatus(TaskStatusEnum.OPEN)
-		},
-		{
-			id: TaskStatusEnum.IN_PROGRESS,
-			name: this._formatStatus(TaskStatusEnum.IN_PROGRESS)
-		},
-		{
-			id: TaskStatusEnum.READY_FOR_REVIEW,
-			name: this._formatStatus(TaskStatusEnum.READY_FOR_REVIEW)
-		},
-		{
-			id: TaskStatusEnum.IN_REVIEW,
-			name: this._formatStatus(TaskStatusEnum.IN_REVIEW)
-		},
-		{
-			id: TaskStatusEnum.BLOCKED,
-			name: this._formatStatus(TaskStatusEnum.BLOCKED)
-		},
-		{
-			id: TaskStatusEnum.COMPLETED,
-			name: this._formatStatus(TaskStatusEnum.COMPLETED)
-		}
-	];
-	public isLoading = false;
+	public form: UntypedFormGroup;
+	public employees: IEmployee[] = [];
+	public sprints: IOrganizationSprint[] = [];
+	public taskStatuses: ITaskStatus[] = [];
+	public taskPriorities: ITaskPriority[] = [];
 
 	constructor(
-		private timeTrackerService: TimeTrackerService,
-		private translate: TranslateService,
-		private store: Store,
-		private _dialogRef: NbDialogRef<TasksComponent>,
-		private _tagService: TagService,
-		private readonly clientSelectorService: ClientSelectorService,
-		private readonly teamSelectorService: TeamSelectorService,
+		private readonly timeTrackerService: TimeTrackerService,
+		private readonly translate: TranslateService,
+		private readonly store: Store,
+		private readonly _dialogRef: NbDialogRef<TasksComponent>,
 		private readonly projectSelectorService: ProjectSelectorService
-	) {
-		this.isSaving = false;
-	}
-
-	private async _tags(): Promise<void> {
-		try {
-			this.tags = await this._tagService.getTags();
-		} catch (error) {
-			console.error('[error]', 'while get tags::' + error.message);
-		}
-	}
+	) {}
 
 	private async _employees(): Promise<void> {
 		try {
@@ -150,14 +90,6 @@ export class TasksComponent implements OnInit {
 		}
 	}
 
-	private async _sizes(): Promise<void> {
-		try {
-			this.taskSizes = await this.timeTrackerService.taskSizes();
-		} catch (error) {
-			console.error('[error]', 'while get sizes::' + error.message);
-		}
-	}
-
 	private async _priorities(): Promise<void> {
 		try {
 			this.taskPriorities = await this.timeTrackerService.taskPriorities();
@@ -166,67 +98,48 @@ export class TasksComponent implements OnInit {
 		}
 	}
 
-	private _formatStatus(name: string): string {
-		return name
-			.split('-')
-			.join(' ')
-			.replace(/(^\w{1})|(\s+\w{1})/g, (letter) => letter.toUpperCase());
+	/**
+	 * The sprints of the chosen project, the active one chosen. A project without sprints, or sprints the employee
+	 * may not read, leaves the task in the backlog.
+	 */
+	private async _sprints(projectId: ID): Promise<void> {
+		this.isLoadingSprints = true;
+		try {
+			this.sprints = await this.timeTrackerService.getProjectSprints(projectId);
+		} catch (error) {
+			console.error('[error]', 'while get sprints::' + error.message);
+			this.sprints = [];
+		} finally {
+			this.isLoadingSprints = false;
+		}
+		const active = this.sprints.filter(({ status }) => status === OrganizationSprintStatusEnum.ACTIVE);
+		this.form.patchValue({ organizationSprintId: active.length === 1 ? active[0].id : null });
 	}
 
 	ngOnInit() {
-		const { organizationId, tenantId } = this.store;
 		this.taskStatuses = this.store.statuses;
-		from(Promise.allSettled([this._tags(), this._employees(), this._sizes(), this._priorities()]))
-			.pipe(
-				tap(() => this.form.patchValue({ taskStatus: this.taskStatuses[0] })),
-				untilDestroyed(this)
-			)
-			.subscribe();
 
 		this.form = new UntypedFormGroup({
-			description: new FormControl(null),
-			dueDate: new FormControl(moment().add(1, 'day').utc().toDate()),
-			estimate: new FormControl(null),
-			estimateDays: new FormControl(null, [Validators.min(0)]),
-			estimateHours: new FormControl(null, [Validators.min(0), Validators.max(23)]),
-			estimateMinutes: new FormControl(null, [Validators.min(0), Validators.max(59)]),
-			members: new FormControl([]),
-			organizationId: new FormControl(organizationId),
-			project: new FormControl(null),
-			projectId: new FormControl(this.projectSelectorService.selectedId),
-			status: new FormControl(TaskStatusEnum.OPEN),
-			priority: new FormControl(null),
-			size: new FormControl(null),
-			tags: new FormControl([]),
-			teams: new FormControl([]),
-			tenantId: new FormControl(tenantId),
 			title: new FormControl(null, Validators.required),
-			taskStatus: new FormControl(null),
+			projectId: new FormControl(this.projectSelectorService.selectedId),
+			organizationSprintId: new FormControl(null),
+			taskStatus: new FormControl(this.taskStatuses?.[0] ?? null),
 			taskPriority: new FormControl(null),
-			taskSize: new FormControl(null),
-			organizationContactId: new FormControl(this.clientSelectorService.selectedId),
-			organizationTeamId: new FormControl(this.teamSelectorService.selectedId)
+			dueDate: new FormControl(moment().add(1, 'day').utc().toDate()),
+			estimateHours: new FormControl(null, [Validators.min(0)]),
+			estimateMinutes: new FormControl(null, [Validators.min(0), Validators.max(59)]),
+			description: new FormControl(null)
 		});
-		this.hasAddTagPermission$ = this.store.userRolePermissions$.pipe(
-			map(() => this.store.hasPermissions(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TAGS_ADD))
-		);
-		combineLatest([
-			this.form.get('organizationContactId').valueChanges.pipe(startWith(this.clientSelectorService.selectedId)),
-			this.form.get('organizationTeamId').valueChanges.pipe(startWith(this.teamSelectorService.selectedId))
-		])
-			.pipe(
-				tap(() => this.projectSelectorService.resetPage()),
-				concatMap(([organizationContactId, organizationTeamId]) =>
-					this.projectSelectorService.load({ organizationContactId, organizationTeamId })
-				),
-				untilDestroyed(this)
-			)
-			.subscribe();
+
+		void Promise.allSettled([this._employees(), this._priorities()]);
+
+		// The sprint list follows the project; the project list itself is the timer's, not reloaded from here.
 		this.form
 			.get('projectId')
 			.valueChanges.pipe(
-				tap(() => this.teamSelectorService.resetPage()),
-				concatMap((projectId) => this.teamSelectorService.load({ projectId })),
+				startWith(this.form.get('projectId').value),
+				distinctUntilChanged(),
+				switchMap((projectId: ID) => this._sprints(projectId)),
 				untilDestroyed(this)
 			)
 			.subscribe();
@@ -240,37 +153,37 @@ export class TasksComponent implements OnInit {
 		if (this.form.invalid) return;
 		this.isSaving = true;
 		const {
-			estimateDays,
-			estimateHours,
-			estimateMinutes,
+			title,
 			projectId,
+			organizationSprintId,
 			taskStatus,
 			taskPriority,
-			taskSize,
-			organizationTeamId
+			dueDate,
+			estimateHours,
+			estimateMinutes,
+			description
 		} = this.form.value;
-		const { user } = this.store;
-		const days = estimateDays ? estimateDays * 24 * 3600 : 0;
-		const hours = estimateHours ? estimateHours * 3600 : 1;
-		const minutes = estimateMinutes ? estimateMinutes * 60 : 0;
-		const status = taskStatus?.name;
-		const size = taskSize?.name;
-		const priority = taskPriority?.name;
-		const teams = this.teams.filter(({ id }) => id === organizationTeamId);
-		const [project] = this.projects.filter(({ id }) => id === projectId);
+		const { user, organizationId, tenantId } = this.store;
+		const estimate = (Number(estimateHours) || 0) * 3600 + (Number(estimateMinutes) || 0) * 60;
+
+		const input: Partial<ITaskCreateInput> = {
+			title,
+			description,
+			dueDate,
+			estimate: estimate || null,
+			projectId: projectId || null,
+			organizationSprintId: projectId ? organizationSprintId || null : null,
+			status: (taskStatus?.name as TaskStatusEnum) ?? TaskStatusEnum.OPEN,
+			taskStatusId: taskStatus?.id ?? null,
+			priority: (taskPriority?.name as TaskPriorityEnum) ?? null,
+			taskPriorityId: taskPriority?.id ?? null,
+			members: [...this.employees],
+			organizationId,
+			tenantId
+		};
 
 		try {
-			this.form.patchValue({
-				members: [...this.employees],
-				estimate: days + hours + minutes,
-				project,
-				status,
-				size,
-				priority,
-				teams
-			});
-
-			await this.timeTrackerService.saveNewTask(user, this.form.value);
+			await this.timeTrackerService.saveNewTask(user, input);
 			this.close({
 				isSuccess: true,
 				message: this.translate.instant('TOASTR.MESSAGE.CREATED')
@@ -285,41 +198,4 @@ export class TasksComponent implements OnInit {
 
 		this.isSaving = false;
 	}
-
-	public background(bgColor: string) {
-		return ColorAdapter.background(bgColor);
-	}
-
-	public backgroundContrast(bgColor: string) {
-		return ColorAdapter.contrast(bgColor);
-	}
-
-	/**
-	 * Create new tag
-	 *
-	 * @param name
-	 * @returns
-	 */
-	public createTag = async (name: ITagCreateInput['name']): Promise<void> => {
-		if (!name) {
-			return;
-		}
-		this.isLoading = true;
-
-		const { organizationId, tenantId } = this.store;
-
-		try {
-			this.tags = await this._tagService.create({
-				name,
-				color: ColorAdapter.randomColor(),
-				description: '',
-				tenantId,
-				organizationId
-			});
-		} catch (error) {
-			console.log('Error while creating tags', error);
-		} finally {
-			this.isLoading = false;
-		}
-	};
 }

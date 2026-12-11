@@ -14,6 +14,7 @@ export class TaskCacheService extends AbstractCacheService<ITask[] | IPagination
 	) {
 		super(_storageService, _store);
 		this.prefix = TaskCacheService.name.toString();
-		this.duration = 24 * 3600 * 1000; // 1 day
+		// Short: a task created elsewhere (web, another person) must be findable in the timer at once.
+		this.duration = 30 * 1000; // 30 seconds
 	}
 }

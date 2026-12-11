@@ -351,10 +351,13 @@ export const env: Env = cleanEnv(
 		DESKTOP_TIMER_APP_ID: str({
 			default: 'com.ever.gauzydesktoptimer'
 		}),
+		// Fork: the timer looks for updates in (and publishes to) the GitHub Releases of OWNER/NAME. The defaults are
+		// the fork's, so that no build ever updates to Ever Co.'s timer (`ever-co/gauzy-desktop-timer`), which would
+		// replace the fork's changes. Set the fork's releases repository here once it exists (apps/desktop-timer/FORK.md).
 		DESKTOP_TIMER_APP_REPO_NAME: str({
-			default: 'gauzy-desktop-timer'
+			default: 'gauzy'
 		}),
-		DESKTOP_TIMER_APP_REPO_OWNER: str({ default: 'ever-co' }),
+		DESKTOP_TIMER_APP_REPO_OWNER: str({ default: 'MapMakeronline' }),
 		DESKTOP_TIMER_APP_WELCOME_TITLE: str({ default: '' }),
 		DESKTOP_TIMER_APP_WELCOME_CONTENT: str({ default: '' }),
 		DESKTOP_TIMER_APP_PROTOCOL: str({ default: 'gauzy-timer' }),

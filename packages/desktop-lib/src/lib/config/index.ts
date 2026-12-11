@@ -6,3 +6,4 @@ export * from './desktop-stats-env';
 export * from './desktop-listen-host';
 export * from './desktop-seed-credentials';
 export * from './ui-runtime-config';
+export * from './inactivity-policy';

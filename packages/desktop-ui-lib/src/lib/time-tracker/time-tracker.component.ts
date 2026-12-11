@@ -109,6 +109,7 @@ import { hasAllPermissions, hasAnyPermission } from '../shared/utils/permission.
 import { SelectorValidator } from '../shared/utils/validation/selector.validator';
 import { TimeTrackerQuery } from './+state/time-tracker.query';
 import { IgnitionState, TimeTrackerStore } from './+state/time-tracker.store';
+import { TimerStartRequestService } from './+state/timer-start-request.service';
 import { SoundFilePlayer, TimerSoundService } from './sounds';
 import { timerRequiredFields } from './timer-required-fields';
 import { OrganizationSelectorComponent } from './organization-selector/organization-selector.component';
@@ -239,6 +240,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	sound = new SoundFilePlayer();
 	/** The start and stop sounds (#7141), off unless switched on in the settings. */
 	private readonly _timerSound = inject(TimerSoundService);
+	private readonly _timerStartRequest = inject(TimerStartRequestService);
 	private dialogRequest$ = new Subject<{ dialog: TemplateRef<any>; option: any }>();
 	private _remoteLastTimeSlot$: Promise<ITimeSlot | null> | null = null;
 	/**
@@ -910,6 +912,19 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			)
 			.subscribe();
 
+		// A start asked from outside this screen (a task clicked in the task table): started as from Start,
+		// unless the timer already runs or is between states.
+		this._timerStartRequest.requests$
+			.pipe(
+				filter(() => !this.start && this.timeTrackerQuery.ignition.state === IgnitionState.STOPPED),
+				concatMap(() => {
+					this._auditLogService.timerAuditLogInfo('Timer start from the task table');
+					return this.toggleStart(true);
+				}),
+				untilDestroyed(this)
+			)
+			.subscribe();
+
 		this._isRefresh$
 			.asObservable()
 			.pipe(
@@ -930,13 +945,29 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 				filter(({ state }) => state === IgnitionState.RESTARTING),
 				concatMap(async ({ data }) => {
 					this.isProcessingEnabled = true;
-					this.timeTrackerFormService.setState(data);
-					const session: moment.Moment = this._session?.clone();
-					const sessionLog = await this.silentRestart();
-					return { sessionLog, session };
+					// A failed restart (no synced interval yet, an API error) must not end this subscription: the
+					// timer used to stay "restarting" for good, every button locked, after one failed task change.
+					try {
+						this.timeTrackerFormService.setState(data);
+						const session: moment.Moment = this._session?.clone();
+						const sessionLog = await this.silentRestart();
+						return { sessionLog, session };
+					} catch (error) {
+						this._loggerService.error('Restart on another task failed', error);
+						this._errorHandlerService.handleError(error);
+						return { error };
+					}
 				}),
-				tap(async ({ session, sessionLog }) => {
-					if (sessionLog.previous) {
+				tap(async ({ session, sessionLog, error }) => {
+					if (error || !sessionLog) {
+						this.isProcessingEnabled = false;
+						this.timeTrackerStore.ignition({
+							state: this.start ? IgnitionState.STARTED : IgnitionState.STOPPED
+						});
+						this.refreshTimer();
+						return;
+					}
+					if (sessionLog.previous && sessionLog.current) {
 						const { current, previous, params } = sessionLog;
 						const sessionStartedAt = moment(current.startedAt);
 						const { stoppedAt, startedAt } = previous;
@@ -973,8 +1004,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 							}
 						});
 					}
-					// Update store state directly after restarting
+					// Unlocked whatever the answer (it used to stay locked when the stop answered no previous log).
+					this.isProcessingEnabled = false;
+					// Update store state directly after restarting: RESTARTED for the change dialog, which closes on
+					// it, then STARTED, as the dialog would set, for a restart without the dialog (the task table).
 					this.timeTrackerStore.ignition({ state: IgnitionState.RESTARTED });
+					this.timeTrackerStore.ignition({ state: IgnitionState.STARTED });
 				}),
 				untilDestroyed(this)
 			)
@@ -1878,7 +1913,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			} else {
 				this.loading = false;
 				this.isProcessingEnabled = false;
-				this._toastrNotifier.error('Validation failed');
+				// The task is always required (ALWAYS_REQUIRE_TASK): say so when it is what is missing.
+				this._toastrNotifier.error(
+					this.taskSelectorService.selectedId
+						? 'Validation failed'
+						: this._translateService.instant('TIMER_TRACKER.TASK_REQUIRED')
+				);
 				this._loggerService.error('Error', 'validation failed');
 				this.timeTrackerStore.ignition({ state: IgnitionState.STOPPED });
 			}
@@ -2975,16 +3015,18 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	}): Promise<{ result: U | void; params: S; current: ITimeLog; previous: ITimeLog }> {
 		const timer = await this.electronService.ipcRenderer.invoke('CURRENT_TIMER');
 		const interval = await this.electronService.ipcRenderer.invoke('LAST_SYNCED_INTERVAL');
+		// No interval is synced yet in the first minutes of a timer: the running log's own choice stands in for it
+		// (reading the missing interval used to throw, and a task change right after a start broke the timer).
 		const params = {
-			organizationId: interval.organizationId,
-			tenantId: interval.tenantId,
-			organizationContactId: interval.organizationContactId,
-			projectId: interval.projectId,
-			taskId: timer.taskId,
-			organizationTeamId: timer.organizationTeamId,
-			description: timer.description,
-			version: timer.version,
-			startedAt: timer.startedAt,
+			organizationId: interval?.organizationId ?? this._store.organizationId,
+			tenantId: interval?.tenantId ?? this._store.tenantId,
+			organizationContactId: interval?.organizationContactId ?? timer?.organizationContactId,
+			projectId: interval?.projectId ?? timer?.projectId,
+			taskId: timer?.taskId,
+			organizationTeamId: timer?.organizationTeamId,
+			description: timer?.description,
+			version: timer?.version,
+			startedAt: timer?.startedAt,
 			stoppedAt: new Date(),
 			...(session?.params && { ...session.params })
 		};
@@ -3011,7 +3053,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			organizationTeamId: this.teamSelectorService.selectedId,
 			organizationContactId: this.clientSelectorService.selectedId,
 			startedAt: new Date(),
-			timerId: timer.id
+			timerId: timer?.id
 		};
 
 		const current = (await this.preventDuplicateApiRequest(newParams, (payload) =>
