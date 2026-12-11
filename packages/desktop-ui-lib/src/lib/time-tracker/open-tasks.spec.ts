@@ -4,7 +4,7 @@ import { isClosedTask, withoutClosedTasks } from './open-tasks';
 const task = (fields: Record<string, unknown>) => ({ id: String(Math.random()), ...fields }) as Partial<ITask>;
 
 describe('open tasks (GARD)', () => {
-	it.each(['done', 'Done', 'COMPLETED', 'completed', 'Closed', 'cancelled', 'Canceled', ' done '])(
+	it.each(['done', 'Done', 'COMPLETED', 'completed', 'Closed', 'cancelled', 'Canceled', ' done ', 'Deleted', 'Usunięte'])(
 		'counts the status text "%s" as closed',
 		(status) => {
 			expect(isClosedTask(task({ status }))).toBe(true);
