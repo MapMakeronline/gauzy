@@ -75,12 +75,14 @@ export class TaskOverviewPageComponent implements OnInit {
 	rows: ITaskOverviewRow[] = [];
 	truncated = false;
 	weekStart = moment().startOf('isoWeek').toDate();
-	includeDone = false;
+	// The filters, grouping and "show done" as the reader left them in this tab: back from a task, the page is the same.
+	private readonly remembered = readOverviewState();
+	includeDone = this.remembered.includeDone ?? false;
 	/** The manager filter, grouping and checkboxes, out of sight until asked for. */
 	moreFilters = false;
 
-	filters: IOverviewFilters = { ...EMPTY_FILTERS };
-	groupBy: OverviewGroupBy = 'none';
+	filters: IOverviewFilters = { ...EMPTY_FILTERS, ...(this.remembered.filters || {}) };
+	groupBy: OverviewGroupBy = this.remembered.groupBy ?? 'none';
 
 	/** What the page draws, worked out once per change rather than on every check. */
 	view: {
@@ -227,13 +229,19 @@ export class TaskOverviewPageComponent implements OnInit {
 	}
 
 	/** Called by every filter control. */
+	private saveState(): void {
+		writeOverviewState({ filters: this.filters, groupBy: this.groupBy, includeDone: this.includeDone });
+	}
+
 	refresh(): void {
+		this.saveState();
 		this.view = this.compute();
 		this._cdr.markForCheck();
 	}
 
 	toggleDone(value: boolean): void {
 		this.includeDone = value;
+		this.saveState();
 		void this.load();
 	}
 
@@ -276,5 +284,31 @@ export class TaskOverviewPageComponent implements OnInit {
 
 	trackRow(_index: number, row: ITaskOverviewRow): ID {
 		return row.id;
+	}
+}
+
+const OVERVIEW_STATE_KEY = 'gauzy.task-overview.state';
+
+interface IOverviewState {
+	filters?: Partial<IOverviewFilters>;
+	groupBy?: OverviewGroupBy;
+	includeDone?: boolean;
+}
+
+/** The page's state as left in this tab, or nothing. */
+export function readOverviewState(): IOverviewState {
+	try {
+		const state = JSON.parse(sessionStorage.getItem(OVERVIEW_STATE_KEY) || '{}');
+		return state && typeof state === 'object' ? state : {};
+	} catch {
+		return {};
+	}
+}
+
+export function writeOverviewState(state: IOverviewState): void {
+	try {
+		sessionStorage.setItem(OVERVIEW_STATE_KEY, JSON.stringify(state));
+	} catch {
+		// Storage off: the page starts afresh next time.
 	}
 }

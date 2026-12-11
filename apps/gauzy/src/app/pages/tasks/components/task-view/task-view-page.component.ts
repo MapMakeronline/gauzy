@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostBinding, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostBinding, OnInit, inject } from '@angular/core';
+import { ReturnToListService } from '../../../../return-to-list.service';
 import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
@@ -308,6 +309,14 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 	/** The rows' task links and assignee names, kept so the template's checks find them ready (see `taskLink`). */
 	private readonly taskLinks = new Map<string, string[]>();
 	private readonly namesOf = new WeakMap<IPersonChip[], string>();
+
+	/** Brings the reader back to the list they came from, at the same place, after the task is gone from it. */
+	private readonly returnToList = inject(ReturnToListService);
+
+	/** Leaves the page for the list (or the parent task) it was opened from; else for `backLink`. */
+	private leave(taskId: string, backLink: string): Promise<void> {
+		return this.returnToList.returnBack(backLink, (url) => url.startsWith(`/pages/tasks/view/${taskId}`));
+	}
 
 	constructor(
 		public readonly translateService: TranslateService,
@@ -777,7 +786,7 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 			);
 			if (this.task?.id !== taskId) return;
 			if (archive) {
-				await this.router.navigateByUrl(backLink);
+				await this.leave(taskId, backLink);
 			} else {
 				await this.refresh(taskId);
 				this.reloadPanes();
@@ -842,7 +851,7 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 		this.deleting = true;
 		try {
 			await firstValueFrom(this.tasksService.deleteTask(taskId));
-			if (this.task?.id === taskId) await this.router.navigateByUrl(backLink);
+			if (this.task?.id === taskId) await this.leave(taskId, backLink);
 		} catch {
 			// The service has shown the error.
 		} finally {
