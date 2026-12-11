@@ -142,7 +142,12 @@
 		"DRAG_HINT": "Drag a card to another column to change the task. The columns follow Group by (statuses when no grouping is set).",
 		"READ_ONLY": "A task can have several assignees, teams and labels, so cards on this board cannot be dragged. Group by status, priority, size, project or sprint to move cards.",
 		"LOGGED": "Logged",
-		"ESTIMATE": "Estimate"
+		"ESTIMATE": "Estimate",
+		"COLUMNS": "Columns",
+		"COLUMNS_HIDDEN": "Columns ({{ count }} hidden)",
+		"COLUMNS_TITLE": "Columns shown on the board",
+		"SHOW_ALL": "Show all",
+		"ALL_HIDDEN": "Every column is hidden. Show them with Columns."
 	},
 	"TIMELINE": {
 		"ZOOM": "Zoom",

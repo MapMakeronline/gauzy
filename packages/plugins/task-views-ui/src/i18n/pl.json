@@ -142,7 +142,12 @@
 		"DRAG_HINT": "Przeciągnij kartę do innej kolumny, aby zmienić zadanie. Kolumny wynikają z grupowania (bez grupowania są to statusy).",
 		"READ_ONLY": "Zadanie może mieć kilka osób, zespołów i etykiet, więc na tej tablicy kart nie można przeciągać. Pogrupuj po statusie, priorytecie, rozmiarze, projekcie lub sprincie, aby przenosić karty.",
 		"LOGGED": "Przepracowano",
-		"ESTIMATE": "Szacunek"
+		"ESTIMATE": "Szacunek",
+		"COLUMNS": "Kolumny",
+		"COLUMNS_HIDDEN": "Kolumny (ukryte: {{ count }})",
+		"COLUMNS_TITLE": "Kolumny widoczne na tablicy",
+		"SHOW_ALL": "Pokaż wszystkie",
+		"ALL_HIDDEN": "Wszystkie kolumny są ukryte. Włącz je przyciskiem Kolumny."
 	},
 	"TIMELINE": {
 		"ZOOM": "Skala",

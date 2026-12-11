@@ -38,7 +38,8 @@ describe('view definition', () => {
 			groupBy: 'label',
 			orderBy: { field: 'title', direction: 'asc' },
 			properties: { size: true },
-			layout: 'list'
+			layout: 'list',
+			hiddenColumns: {}
 		});
 	});
 

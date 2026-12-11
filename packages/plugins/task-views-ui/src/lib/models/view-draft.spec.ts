@@ -44,7 +44,8 @@ describe('view drafts kept for the tab', () => {
 			groupBy: 'none',
 			orderBy: { field: 'createdAt', direction: 'desc' },
 			properties: { status: false },
-			layout: 'list'
+			layout: 'list',
+			hiddenColumns: {}
 		});
 		storage.setItem(viewDraftStorageKey(scope, saved), 'not json');
 		expect(readViewDraft(storage, scope, saved, base)).toBeNull();

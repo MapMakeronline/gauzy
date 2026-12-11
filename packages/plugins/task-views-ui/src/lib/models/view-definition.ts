@@ -30,6 +30,11 @@ export interface TaskViewDefinition {
 	/** The row properties shown (property → shown); a property not named keeps its default. */
 	properties: Record<string, boolean>;
 	layout: TaskViewLayout;
+	/**
+	 * The board's columns hidden, by the field the columns stand for (`status` → the ids of hidden statuses), as
+	 * Hubstaff hides a list it does not need. A field not named shows every column. Saved in `displayOptions`.
+	 */
+	hiddenColumns?: Record<string, string[]>;
 }
 
 export const TASK_VIEW_GROUPINGS: readonly TaskViewGroupBy[] = [
@@ -87,7 +92,8 @@ export const DEFAULT_DEFINITION: TaskViewDefinition = Object.freeze({
 	groupBy: 'none',
 	orderBy: { field: 'createdAt', direction: 'desc' },
 	properties: {},
-	layout: 'list'
+	layout: 'list',
+	hiddenColumns: {}
 }) as TaskViewDefinition;
 
 /** A JSON column as an object (SQLite may answer its text), or an empty object. */
@@ -118,8 +124,31 @@ export function definitionOf(
 		groupBy: groupingOf(options['groupBy']),
 		orderBy: orderingOf(options['orderBy']),
 		properties,
-		layout: layoutOf(view.displayOptions)
+		layout: layoutOf(view.displayOptions),
+		hiddenColumns: hiddenColumnsIn(jsonObjectOf(view.displayOptions)['hiddenColumns'])
 	};
+}
+
+/** The hidden board columns a stored value names: by field, the ids as strings, empty lists and odd values left out. */
+export function hiddenColumnsIn(raw: unknown): Record<string, string[]> {
+	const hidden: Record<string, string[]> = {};
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return hidden;
+	for (const [field, ids] of Object.entries(raw as Record<string, unknown>)) {
+		if (!TASK_VIEW_GROUPINGS.includes(field as TaskViewGroupBy) || !Array.isArray(ids)) continue;
+		const kept = [...new Set(ids.filter((id) => typeof id === 'string'))].sort();
+		if (kept.length) hidden[field] = kept;
+	}
+	return hidden;
+}
+
+/** The board columns a definition hides for a field. */
+export function hiddenColumnsOf(definition: TaskViewDefinition, field: string): string[] {
+	return definition.hiddenColumns?.[field] ?? [];
+}
+
+/** The definition with the board columns of a field hidden as given (an empty list shows them all again). */
+export function withHiddenColumns(definition: TaskViewDefinition, field: string, ids: readonly string[]): TaskViewDefinition {
+	return { ...definition, hiddenColumns: hiddenColumnsIn({ ...(definition.hiddenColumns ?? {}), [field]: [...ids] }) };
 }
 
 /**
@@ -139,6 +168,9 @@ export function layoutOf(displayOptions: unknown): TaskViewLayout {
  */
 export function displayOptionsOf(definition: TaskViewDefinition, previous?: unknown): JsonData {
 	const options = jsonObjectOf(previous);
+	const hidden = hiddenColumnsIn(definition.hiddenColumns);
+	if (Object.keys(hidden).length) options['hiddenColumns'] = hidden;
+	else delete options['hiddenColumns'];
 	if (definition.layout === 'timeline' || definition.layout === 'board') {
 		return { ...options, layout: definition.layout } as JsonData;
 	}
@@ -184,7 +216,8 @@ export function isSameDefinition(first: TaskViewDefinition, second: TaskViewDefi
 		first.orderBy.field === second.orderBy.field &&
 		first.orderBy.direction === second.orderBy.direction &&
 		JSON.stringify(properties(first)) === JSON.stringify(properties(second)) &&
-		(first.layout ?? 'list') === (second.layout ?? 'list')
+		(first.layout ?? 'list') === (second.layout ?? 'list') &&
+		JSON.stringify(hiddenColumnsIn(first.hiddenColumns)) === JSON.stringify(hiddenColumnsIn(second.hiddenColumns))
 	);
 }
 
@@ -284,13 +317,19 @@ export function saveInput(
 	};
 }
 
-/** `displayOptions` for a create or a save body: sent when `always`, or when the definition's layout needs writing. */
+/**
+ * `displayOptions` for a create or a save body: sent when `always`, or when the definition's layout or hidden board
+ * columns need writing.
+ */
 function displayOptionsInput(
 	definition: TaskViewDefinition,
 	previous: unknown,
 	always: boolean
 ): { displayOptions?: JsonData } {
-	if (!always && (definition.layout ?? 'list') === layoutOf(previous)) return {};
+	const sameHidden =
+		JSON.stringify(hiddenColumnsIn(definition.hiddenColumns)) ===
+		JSON.stringify(hiddenColumnsIn(jsonObjectOf(previous)['hiddenColumns']));
+	if (!always && (definition.layout ?? 'list') === layoutOf(previous) && sameHidden) return {};
 	return { displayOptions: displayOptionsOf(definition, previous) };
 }
 
