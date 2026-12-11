@@ -9,6 +9,7 @@ import { DesktopOfflineModeHandler, IntervalService, Timer, TimerService, TimerT
 import { AlwaysTrackingSleep, NeverTrackingSleep } from './strategies';
 import { TranslateService } from './translation';
 import { logger } from '@gauzy/desktop-core';
+import { isInactivityDetected } from './config/inactivity-policy';
 
 // Default values
 const DEFAULT_INACTIVITY_TIME_LIMIT = 10; // minutes
@@ -179,7 +180,7 @@ export class DesktopOsInactivityHandler {
 
 	private get _isAllowTrackInactivity(): boolean {
 		const auth = LocalStore.getStore('auth');
-		return auth && auth.allowTrackInactivity;
+		return isInactivityDetected(auth?.allowTrackInactivity);
 	}
 
 	private get _isRemoveIdleTime(): boolean {

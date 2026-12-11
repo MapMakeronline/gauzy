@@ -1,26 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 
-import { ProjectSelectorService } from '../project-selector/+state/project-selector.service';
-import { TaskSelectorService } from '../task-selector/+state/task-selector.service';
-import { TeamSelectorService } from '../team-selector/+state/team-selector.service';
-import { ClientSelectorQuery } from './+state/client-selector.query';
-import { ClientSelectorService } from './+state/client-selector.service';
-import { ClientSelectorStore } from './+state/client-selector.store';
 import { ClientSelectorComponent } from './client-selector.component';
 
 @NgModule({
     exports: [ClientSelectorComponent],
-    imports: [CommonModule, ClientSelectorComponent],
-    providers: [
-        ClientSelectorStore,
-        ClientSelectorQuery,
-        ClientSelectorService,
-        ProjectSelectorService,
-        TaskSelectorService,
-        TeamSelectorService,
-        TimeTrackerQuery
-    ]
+    imports: [CommonModule, ClientSelectorComponent]
+	// No providers: the stores, queries and services are `providedIn: 'root'`. Listing them here gave a lazily
+	// loaded module (the task table) copies of its own, so it never saw the timer's project or task choice.
 })
 export class ClientSelectorModule {}

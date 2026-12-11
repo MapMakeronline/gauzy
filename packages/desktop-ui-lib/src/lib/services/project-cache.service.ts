@@ -16,6 +16,7 @@ export class ProjectCacheService extends AbstractCacheService<
 	) {
 		super(_storageService, _store);
 		this.prefix = ProjectCacheService.name.toString();
-		this.duration = 1 * 3600 * 1000; // 1 hour
+		// Short: a project created or joined elsewhere must show in the timer at once.
+		this.duration = 30 * 1000; // 30 seconds
 	}
 }

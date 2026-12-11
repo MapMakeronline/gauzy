@@ -4,6 +4,7 @@ import { TrackingSleep } from '../../contexts';
 import { LocalStore } from '../../desktop-store';
 import { IPowerManager } from '../../interfaces';
 import { BasePowerManagerDecorator } from '../abstracts/base-power-manager-decorator';
+import { isInactivityDetected } from '../../config/inactivity-policy';
 
 export class PowerManagerDetectInactivity extends BasePowerManagerDecorator {
 	private readonly _detectionEmitter: EventEmitter;
@@ -98,6 +99,6 @@ export class PowerManagerDetectInactivity extends BasePowerManagerDecorator {
 
 	private get _isAllowTrackInactivity(): boolean {
 		const auth = LocalStore.getStore('auth');
-		return auth && auth.allowTrackInactivity;
+		return isInactivityDetected(auth?.allowTrackInactivity);
 	}
 }
