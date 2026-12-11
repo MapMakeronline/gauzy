@@ -97,9 +97,9 @@ pamięcią nx szybciej), dysk: kilkanaście GB na `node_modules` + `dist`.
    DESKTOP_TIMER_APP_DESCRIPTION=Timer TEST
    DESKTOP_TIMER_APP_ID=online.mapmaker.timer.test
    DESKTOP_TIMER_APP_PROTOCOL=timer-test
-   DESKTOP_TIMER_APP_REPO_OWNER=MapMakeronline
-   DESKTOP_TIMER_APP_REPO_NAME=gauzy
    ```
+
+   Repo aktualizacji nie trzeba ustawiać: domyślnie jest forkiem (patrz „Aktualizacje i wydania”).
 
    Pusty `I18N_FILES_URL` = tłumaczenia z `packages/ui-core/i18n` (te z forka). Pozostałe zmienne: `.scripts/env.ts`.
 
@@ -114,9 +114,14 @@ aplikacji: `%APPDATA%\<DESKTOP_TIMER_APP_NAME>\` (log: `logs\main.log`).
 
 ## Aktualizacje i wydania
 
-Timer sam sprawdza aktualizacje w **GitHub Releases** repozytorium `DESKTOP_TIMER_APP_REPO_OWNER/DESKTOP_TIMER_APP_REPO_NAME`
-(domyślnie `ever-co/gauzy-desktop-timer`). **Bez zmiany tych zmiennych pierwsza aktualizacja zastąpi naszą wersję
-oficjalną.** Kod: `packages/desktop-lib/src/lib/desktop-updater.ts`, `strategies/concretes/cdn-update.ts`.
+Timer sam sprawdza aktualizacje w **GitHub Releases** repozytorium `DESKTOP_TIMER_APP_REPO_OWNER/DESKTOP_TIMER_APP_REPO_NAME`.
+W Ever Gauzy domyślnie to `ever-co/gauzy-desktop-timer` — pierwsza aktualizacja zastąpiłaby naszą wersję oficjalną.
+**W forku domyślnie `MapMakeronline/gauzy`** (`.scripts/env.ts`), i to samo repo trafia do konfiguracji publikowania
+(`build.publish` w `apps/desktop-timer/src/package.json`, a przy buildzie z `.env` — `DesktopTimerPackager`), więc
+updater i `--publish` zawsze wskazują jedno repo. Fork nie ma wydań: timer nie znajdzie aktualizacji (w logu
+`No stable release found` / `404 latest-x64.yml` — to oczekiwane). **Gdy powstanie repo wydań, podmień domyślną
+nazwę w `.scripts/env.ts` i w `apps/desktop-timer/src/package.json`.** Kod updatera:
+`packages/desktop-lib/src/lib/desktop-updater.ts`, `strategies/concretes/cdn-update.ts`.
 
 - Repo wydań musi być publiczne (zapytanie do API GitHuba jest bez logowania).
 - Updater bierze najnowsze wydanie, które ma plik kanału `latest-x64.yml` (Windows x64). Nie mieszaj w jednym repo
