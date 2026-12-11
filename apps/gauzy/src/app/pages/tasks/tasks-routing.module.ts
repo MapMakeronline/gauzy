@@ -84,9 +84,6 @@ const routes: Routes = [
 					selectors: { project: true, team: false, employee: false, date: false }
 				}
 			},
-					selectors: { project: false, team: false, employee: false, date: false }
-				}
-			},
 			{
 				// The deleted tasks (GAUZY_TASK_TRASH_ENABLED on the platform; the page says so when it is off), for
 				// those who may delete any task of the organization. Team managers use Ever Teams' team trash.
