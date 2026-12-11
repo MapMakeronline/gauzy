@@ -392,6 +392,8 @@ export class TimeTrackerService {
 				...(organizationTeamId && { teams: { id: organizationTeamId } }),
 				...(name && { name })
 			},
+			// GARD: the newest projects first.
+			order: { createdAt: 'DESC' },
 			skip,
 			take
 		};
