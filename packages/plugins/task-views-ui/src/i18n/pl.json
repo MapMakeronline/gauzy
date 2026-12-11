@@ -352,5 +352,35 @@
 			"SMALL": "Mały",
 			"TINY": "Bardzo mały"
 		}
+	},
+	"SPRINT": {
+		"MENU": "Sprint",
+		"TITLE": "Sprint",
+		"NOT_CURRENT": "To nie jest bieżący sprint",
+		"TODAY": "Bieżący sprint",
+		"REFRESH": "Odśwież",
+		"NONE": "Organizacja nie ma sprintu z datami.",
+		"MOVE_REFUSED": "Status zadania nie został zmieniony.",
+		"MOVE_FAILED": "Nie udało się zmienić statusu zadania.",
+		"STATUS": {
+			"backlog": "Zaległe",
+			"open": "Otwarte",
+			"in-progress": "W toku",
+			"ready-for-review": "Do przeglądu",
+			"in-review": "W przeglądzie",
+			"blocked": "Zablokowane",
+			"done": "Zrobione",
+			"completed": "Ukończone",
+			"cancelled": "Anulowane",
+			"custom": "Inne"
+		},
+		"EVERYONE": "Wszyscy pracownicy",
+		"COLUMN": {
+			"unassigned": "Nie przypisane",
+			"assigned": "Przypisane",
+			"in-progress": "W toku",
+			"ai-review": "Do sprawdzenia AI",
+			"completed": "Ukończone"
+		}
 	}
 }

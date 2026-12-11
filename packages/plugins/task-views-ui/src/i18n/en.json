@@ -4,6 +4,36 @@
 	"UNAVAILABLE": "Task views are not enabled on this server.",
 	"ERROR": "The tasks could not be loaded.",
 	"RETRY": "Retry",
+	"SPRINT": {
+		"MENU": "Sprint",
+		"TITLE": "Sprint",
+		"NOT_CURRENT": "Not the current sprint",
+		"TODAY": "Current sprint",
+		"REFRESH": "Refresh",
+		"NONE": "The organization has no sprint with dates.",
+		"MOVE_REFUSED": "The task's status was not changed.",
+		"MOVE_FAILED": "The task's status could not be changed.",
+		"STATUS": {
+			"backlog": "Backlog",
+			"open": "Open",
+			"in-progress": "In progress",
+			"ready-for-review": "Ready for review",
+			"in-review": "In review",
+			"blocked": "Blocked",
+			"done": "Done",
+			"completed": "Completed",
+			"cancelled": "Cancelled",
+			"custom": "Custom"
+		},
+		"EVERYONE": "Everyone",
+		"COLUMN": {
+			"unassigned": "Unassigned",
+			"assigned": "Assigned",
+			"in-progress": "In progress",
+			"ai-review": "For AI review",
+			"completed": "Completed"
+		}
+	},
 	"BUILT_IN": {
 		"MINE": "My tasks",
 		"THIS_WEEK": "This week",

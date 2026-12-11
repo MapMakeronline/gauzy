@@ -1,0 +1,92 @@
+@if (scope() === null) {
+	<nb-card class="checking" [nbSpinner]="true" nbSpinnerSize="large" nbSpinnerStatus="primary">
+		<nb-card-body></nb-card-body>
+	</nb-card>
+} @else {
+	<div class="sprint-page" data-test="sprint-board-page">
+		<div class="page-head">
+			<div class="view-title">
+				<h4 data-test="sprint-title">{{ sprint()?.name || ('TASK_VIEWS.SPRINT.TITLE' | translate) }}</h4>
+				@if (dates()) {
+					<span class="badge" data-test="sprint-dates">{{ dates() }}</span>
+				}
+				@if (sprint() && !isCurrent()) {
+					<span class="unsaved">{{ 'TASK_VIEWS.SPRINT.NOT_CURRENT' | translate }}</span>
+				}
+				<span class="count">{{ 'TASK_VIEWS.VIEW.COUNT' | translate: { count: shownTasks().length } }}</span>
+			</div>
+			<div class="switcher-end">
+				@if (people().length) {
+					<nb-select
+						class="employee-select"
+						size="small"
+						data-test="sprint-employee-select"
+						[selected]="employeeId() ?? ''"
+						(selectedChange)="pickEmployee($event)"
+					>
+						<nb-option value="">{{ 'TASK_VIEWS.SPRINT.EVERYONE' | translate }}</nb-option>
+						@for (person of people(); track person.id) {
+							<nb-option [value]="person.id">{{ person.name }} ({{ person.count }})</nb-option>
+						}
+					</nb-select>
+				}
+				@if (sprints().length > 1) {
+					<nb-select
+						class="sprint-select"
+						size="small"
+						data-test="sprint-select"
+						[selected]="sprintId()"
+						(selectedChange)="pick($event)"
+					>
+						@for (item of sprints(); track item.id) {
+							<nb-option [value]="item.id">{{ item.name }}</nb-option>
+						}
+					</nb-select>
+				}
+				@if (sprint() && !isCurrent()) {
+					<button nbButton size="small" status="basic" type="button" (click)="today()">
+						{{ 'TASK_VIEWS.SPRINT.TODAY' | translate }}
+					</button>
+				}
+				<button
+					nbButton
+					size="small"
+					ghost
+					type="button"
+					[nbTooltip]="'TASK_VIEWS.SPRINT.REFRESH' | translate"
+					[disabled]="loading()"
+					(click)="loadTasks()"
+				>
+					<nb-icon icon="refresh-outline"></nb-icon>
+				</button>
+			</div>
+		</div>
+
+		<nb-card class="view" [nbSpinner]="loading() || busy()" nbSpinnerStatus="primary">
+			<nb-card-body>
+				@if (failed()) {
+					<p class="state">
+						{{ 'TASK_VIEWS.ERROR' | translate }}
+						<button nbButton size="tiny" status="primary" type="button" (click)="loadSprints()">
+							{{ 'TASK_VIEWS.RETRY' | translate }}
+						</button>
+					</p>
+				} @else if (!loading() && !sprint()) {
+					<p class="state" data-test="sprint-none">{{ 'TASK_VIEWS.SPRINT.NONE' | translate }}</p>
+				} @else {
+					@defer (on immediate) {
+						<ngx-task-views-board
+							class="fill"
+							[tasks]="boardTasks()"
+							field="status"
+							[records]="columns()"
+							[editable]="canEdit()"
+							(opened)="openTask($event)"
+							(moved)="moveCard($event)"
+						></ngx-task-views-board>
+					}
+				}
+			</nb-card-body>
+		</nb-card>
+	</div>
+}
