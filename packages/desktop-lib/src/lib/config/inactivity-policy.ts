@@ -13,3 +13,12 @@ export const DETECT_INACTIVITY = false;
 export function isInactivityDetected(allowTrackInactivity: boolean | null | undefined): boolean {
 	return DETECT_INACTIVITY && allowTrackInactivity === true;
 }
+
+/**
+ * The timer reports no keyboard, mouse or overall activity for its time slots (0 %), from its own counter or from
+ * ActivityWatch: the activity level, read from mouse and keyboard input, is not measured.
+ */
+export const MEASURE_INPUT_ACTIVITY = false;
+
+/** The activity a time slot reports when it is not measured (MEASURE_INPUT_ACTIVITY off). */
+export const UNMEASURED_ACTIVITY = Object.freeze({ keyboard: 0, mouse: 0, system: 0 });
