@@ -28,6 +28,7 @@ import {
 } from './queues/async-timer-sync-queue';
 import { ITimerQueueJob, TimerQueueJobType, TimerQueueProcessor } from './queues/timer-queue-processor';
 import { restoreUtilTypeChecks } from './queues/embedded-queue-node';
+import { MEASURE_INPUT_ACTIVITY, UNMEASURED_ACTIVITY } from './config/inactivity-policy';
 
 // embedded-queue is required lazily inside processWithQueue() to avoid
 // loading it at module import time (before app.ready).
@@ -514,9 +515,12 @@ export default class TimerHandler {
 		const durationNow = now.diff(moment(lastTimeSlot), 'seconds');
 		console.log('Duration Now:', durationNow);
 
-		const activityWatch = await this._activityWatchService.activityPercentage(lastTimerId);
+		// Not measured (MEASURE_INPUT_ACTIVITY off): the slot reports 0 % keyboard, mouse and overall activity.
+		const activityWatch = MEASURE_INPUT_ACTIVITY
+			? await this._activityWatchService.activityPercentage(lastTimerId)
+			: null;
 
-		const activityPercentages = {
+		const activityPercentages = !MEASURE_INPUT_ACTIVITY ? { ...UNMEASURED_ACTIVITY } : {
 			keyboard: Math.round(
 				(this._activityWatchService.isConnected
 					? activityWatch.keyboardPercentage
