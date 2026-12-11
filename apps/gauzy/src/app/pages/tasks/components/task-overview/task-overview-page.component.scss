@@ -101,7 +101,7 @@ $warning: #8a4b00;
 
 .person {
 	display: grid;
-	grid-template-columns: 9rem minmax(0, 1fr) 3.5rem 1.75rem;
+	grid-template-columns: 9rem minmax(0, 1fr) 3.5rem 6.5rem;
 	align-items: center;
 	gap: 0.625rem;
 	font-size: 0.8125rem;
@@ -418,4 +418,31 @@ $warning: #8a4b00;
 	margin-top: 0.25rem;
 	overflow-wrap: anywhere;
 	font-weight: 600;
+}
+
+// The people of a task: two names and "+N" on one line, never wider than the column.
+.col-people {
+	max-width: 14rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// Every bar is the same length: the number and the colour tell the hours, not the width.
+.bar__fill {
+	width: 100%;
+	justify-content: flex-start;
+
+	&.is-empty {
+		background: var(--background-basic-color-4);
+
+		.bar__label {
+			color: var(--text-hint-color);
+		}
+	}
+}
+
+.person__overdue {
+	white-space: nowrap;
+	font-size: 0.75rem;
 }

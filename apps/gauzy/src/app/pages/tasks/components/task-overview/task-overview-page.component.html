@@ -76,7 +76,9 @@
 						<div class="person__track"><div class="person__fill" [style.width]="loadWidth(person)"></div></div>
 						<span class="person__hours">{{ hoursLabel(person.estimate) }}</span>
 						@if (person.overdue) {
-							<span class="person__overdue" [title]="'TASKS_PAGE.OVERVIEW.OVERDUE_COUNT' | translate: { count: person.overdue }">!{{ person.overdue }}</span>
+							<span class="person__overdue">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE_COUNT' | translate: { count: person.overdue } }}</span>
+						} @else {
+							<span></span>
 						}
 					</div>
 				}
@@ -164,7 +166,7 @@
 									</a>
 								</td>
 								<td>{{ row.project?.name || '—' }}</td>
-								<td class="nowrap">{{ names(row.assignees) || '—' }}</td>
+								<td class="col-people" [title]="names(row.assignees)">{{ shortNames(row.assignees) || '—' }}</td>
 								<td class="col-time">
 									<div class="bars">
 										@for (bar of view.bars.get(row.id); track bar.kind) {
@@ -173,10 +175,9 @@
 												[attr.aria-label]="('TASKS_PAGE.OVERVIEW.BAR_' + (bar.kind | uppercase) | translate) + ': ' + bar.label"
 												[title]="bar.guessedFrom ? ('TASKS_PAGE.OVERVIEW.ESTIMATE_GUESSED' | translate: { count: bar.guessedFrom }) : ''"
 											>
-												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [class.is-guessed]="bar.guessedFrom" [style.width]="bar.width">
-													@if (bar.inside) {<span class="bar__label">{{ bar.label }}</span>}
+												<div class="bar__fill bar__fill--{{ bar.kind }}" [class.is-over]="bar.over" [class.is-guessed]="bar.guessedFrom" [class.is-empty]="!bar.seconds">
+													<span class="bar__label">{{ bar.label }}</span>
 												</div>
-												@if (!bar.inside) {<span class="bar__label bar__label--out bar__label--{{ bar.kind }}" [class.is-over]="bar.over">{{ bar.label }}</span>}
 											</div>
 										}
 									</div>

@@ -263,6 +263,15 @@ export class TaskOverviewPageComponent implements OnInit {
 		return people.map((p) => p.name).join(', ');
 	}
 
+	/**
+	 * The people of a task as the table shows them: two names at most and "+N" for the rest (the whole list in the
+	 * tooltip). A task with a dozen people imported from Hubstaff would otherwise widen the column past the screen.
+	 */
+	shortNames(people: { name: string }[]): string {
+		const names = people.map((p) => p.name).filter(Boolean);
+		return names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+	}
+
 	dueLabel(row: ITaskOverviewRow): string {
 		return row.dueDate ? moment(row.dueDate).format('DD.MM.YYYY') : '';
 	}
