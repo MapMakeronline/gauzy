@@ -64,6 +64,30 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 		}
 	}
 
+	protected override isOffline(): boolean {
+		return !!this.store.isOffline;
+	}
+
+	/**
+	 * The project with this id, read the way the list is (the employee's own projects), whatever the client and
+	 * team selected: a project chosen through a search is not on the first pages of the list.
+	 */
+	protected override fetchById(id: string): Promise<IOrganizationProject | null> {
+		if (this.isOffline()) {
+			return Promise.reject(new Error('offline'));
+		}
+		const {
+			organizationId,
+			tenantId,
+			user: {
+				employee: { id: employeeId }
+			}
+		} = this.store;
+		return this.timeTrackerService
+			.getPaginatedProjects({ organizationId, tenantId, employeeId, id, skip: 1, take: 1 })
+			.then(({ items }) => items?.find((project) => project?.id === id) ?? null);
+	}
+
 	public async load(options?: {
 		searchTerm?: string;
 		organizationContactId?: string;
@@ -79,7 +103,8 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 				return;
 			}
 
-			const { searchTerm: name } = options || {};
+			this.remember(options);
+			const { searchTerm: _named, ...filters } = options || {};
 			const {
 				organizationId,
 				tenantId,
@@ -91,12 +116,14 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 				organizationId,
 				tenantId,
 				employeeId,
-				name,
 				organizationContactId: this.clientSelectorQuery.selectedId,
 				organizationTeamId: this.teamSelectorQuery.selectedId,
+				...this.scope,
+				...filters,
+				// the search under way, for every page of its results
+				name: this.term ?? undefined,
 				skip: this.projectSelectorQuery.page,
-				take: this.projectSelectorQuery.limit,
-				...options
+				take: this.projectSelectorQuery.limit
 			};
 			const { items: data, total } = await this.timeTrackerService.getPaginatedProjects(request);
 			if (!isCurrent()) {

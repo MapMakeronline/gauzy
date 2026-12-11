@@ -3,6 +3,7 @@ import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ITask } from '@gauzy/contracts';
 import { combineLatest, map, Observable } from 'rxjs';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
+import { SelectorService } from '../../+state/selector.service';
 import { AbstractSelectorComponent } from '../../components/abstract/selector.abstract';
 import { SelectorElectronService } from '../../services/selector-electron.service';
 import { TaskSelectorQuery } from './+state/task-selector.query';
@@ -41,6 +42,15 @@ export class TaskSelectorComponent extends AbstractSelectorComponent<ITask> impl
 		this.subscriptions.add(sub);
 
 		this.handleSearch(this.taskSelectorService);
+	}
+
+	protected get selector(): SelectorService<ITask> {
+		return this.taskSelectorService;
+	}
+
+	/** While the timer runs: a click on the field opens the change dialog (see `TimeTrackerFormComponent`). */
+	public get canChangeRunning$(): Observable<boolean> {
+		return this.timeTrackerQuery.canChangeRunning$;
 	}
 
 	public override ngOnDestroy(): void {

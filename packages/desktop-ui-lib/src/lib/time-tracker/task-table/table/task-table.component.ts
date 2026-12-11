@@ -106,7 +106,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 			this.clearSelectedTaskAndRefresh();
 		} else {
 			const selectedRow = selectionEvent.data;
-			this.handleSelectedTaskChange(selectedRow.id);
+			this.handleSelectedTaskChange(selectedRow);
 			this.handleTimerTaskSelected(selectedRow);
 		}
 	}
@@ -123,9 +123,13 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		}
 	}
 
-	private handleSelectedTaskChange(selectedTaskId: string): void {
-		if (this.isDifferentTask(selectedTaskId)) {
-			this.taskSelectorService.selected = selectedTaskId;
+	/**
+	 * GARD: the row itself is selected, not its id: the id was looked up on the pages of the task selector's list,
+	 * which the table's own page need not be on, and the selection silently became empty.
+	 */
+	private handleSelectedTaskChange(selectedTask: ITask): void {
+		if (selectedTask?.id && this.isDifferentTask(selectedTask.id)) {
+			this.taskSelectorService.selected = selectedTask;
 		}
 	}
 

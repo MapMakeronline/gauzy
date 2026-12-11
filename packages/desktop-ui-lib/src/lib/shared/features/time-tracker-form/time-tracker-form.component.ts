@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { combineLatest, map, Observable, startWith } from 'rxjs';
 import { Store } from '../../../services';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
-import { IgnitionState, TimerStartMode, TimeTrackerStore } from '../../../time-tracker/+state/time-tracker.store';
+import { TimeTrackerStore } from '../../../time-tracker/+state/time-tracker.store';
 import { TeamSelectorService } from './../team-selector/+state/team-selector.service';
 import { NbIconModule } from '@nebular/theme';
 import { ClientSelectorComponent } from '../client-selector/client-selector.component';
@@ -26,19 +26,40 @@ export class TimeTrackerFormComponent {
 		private readonly timeTrackerStore: TimeTrackerStore,
 		private readonly store: Store
 	) {}
+	/** The pencil: opens the change dialog of a running timer. */
 	public onChange(event: Event) {
-		if (this.store.isOffline) {
-			return;
-		}
-		const ignition = this.timeTrackerQuery.ignition;
-		const isEditing = this.timeTrackerQuery.isEditing;
-		const isStarted = ignition.state === IgnitionState.STARTED;
-		const isRemote = ignition.mode === TimerStartMode.REMOTE;
-
-		if (isStarted && !isEditing && !isRemote) {
-			this.timeTrackerStore.update({ isEditing: true });
-		}
+		this.openChangeDialog();
 		event.preventDefault();
+	}
+
+	/**
+	 * GARD: a click on the client, project, team, task or note while the timer runs opens the change dialog too, so
+	 * the task is changed WITHOUT stopping the timer (the fields are locked then; they used to answer only with the
+	 * tooltip "stop the timer before changing the task"). With the timer stopped the click is the field's own.
+	 */
+	public onFieldClick(event: Event) {
+		if (this.openChangeDialog()) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}
+
+	/**
+	 * Opens the change dialog (`TimeTrackerComponent` opens it once `isEditing` is set) when the timer runs, was
+	 * started on this computer, and the dialog is not open yet.
+	 *
+	 * @returns whether it was opened.
+	 */
+	private openChangeDialog(): boolean {
+		if (this.store.isOffline || !this.timeTrackerQuery.canChangeRunning) {
+			return false;
+		}
+		this.timeTrackerStore.update({ isEditing: true });
+		return true;
+	}
+
+	public get canChangeRunning$(): Observable<boolean> {
+		return this.timeTrackerQuery.canChangeRunning$;
 	}
 
 	public get isShowTaskSelector$(): Observable<boolean> {

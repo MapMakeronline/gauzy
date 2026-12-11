@@ -1,24 +1,25 @@
-<div class="selector-container">
+<div class="selector-container" [class.can-change]="canChangeRunning$ | async">
   <!-- Edit clickable icon -->
   @if (isShowEdit$ | async) {
     <nb-icon class="edit" (click)="onChange($event)" icon="edit-2-outline"></nb-icon>
   }
+  <!-- GARD: while the timer runs a click on any field opens the change dialog (onFieldClick) -->
   <!-- Client selector -->
-  <gauzy-client-selector class="selector"></gauzy-client-selector>
+  <gauzy-client-selector class="selector" (click)="onFieldClick($event)"></gauzy-client-selector>
 
   <!-- Project selector -->
-  <gauzy-project-selector class="selector"></gauzy-project-selector>
+  <gauzy-project-selector class="selector" (click)="onFieldClick($event)"></gauzy-project-selector>
 
   <!-- Team selector -->
   @if (isShowTeamSelector$ | async) {
-    <gauzy-team-selector class="selector"></gauzy-team-selector>
+    <gauzy-team-selector class="selector" (click)="onFieldClick($event)"></gauzy-team-selector>
   }
 
   <!-- Task selector -->
   @if (isShowTaskSelector$ | async) {
-    <gauzy-task-selector class="selector"></gauzy-task-selector>
+    <gauzy-task-selector class="selector" (click)="onFieldClick($event)"></gauzy-task-selector>
   }
 
   <!-- Note -->
-  <gauzy-note class="selector"></gauzy-note>
+  <gauzy-note class="selector" (click)="onFieldClick($event)"></gauzy-note>
 </div>

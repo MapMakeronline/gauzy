@@ -14,6 +14,8 @@ export class TaskCacheService extends AbstractCacheService<ITask[] | IPagination
 	) {
 		super(_storageService, _store);
 		this.prefix = TaskCacheService.name.toString();
-		this.duration = 24 * 3600 * 1000; // 1 day
+		// GARD: one minute, not one day. The timer stays open all day in the tray, and a task closed or added in
+		// the web app has to show up in its lists. Offline the cache is read whatever its age.
+		this.duration = 60 * 1000;
 	}
 }

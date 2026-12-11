@@ -53,6 +53,21 @@ export class TimeTrackerQuery extends Query<ITimeTrackerState> {
 		return this.ignition$.pipe(map(({ state }) => state === IgnitionState.STARTED));
 	}
 
+	/**
+	 * Whether the client, project, team, task and note can be changed while the timer keeps running: it runs, it was
+	 * started on this computer, and the change dialog is not open yet. A click on a (locked) field then opens the
+	 * dialog, as the pencil does.
+	 */
+	public readonly canChangeRunning$: Observable<boolean> = this.select(
+		({ ignition, isEditing }) =>
+			ignition?.state === IgnitionState.STARTED && ignition?.mode !== TimerStartMode.REMOTE && !isEditing
+	);
+
+	public get canChangeRunning(): boolean {
+		const { ignition, isEditing } = this.getValue();
+		return ignition?.state === IgnitionState.STARTED && ignition?.mode !== TimerStartMode.REMOTE && !isEditing;
+	}
+
 	public get disabled$(): Observable<boolean> {
 		return combineLatest([
 			this.isStateChanging$.pipe(startWith(false)),

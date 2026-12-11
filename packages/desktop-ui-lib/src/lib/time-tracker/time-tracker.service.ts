@@ -217,6 +217,8 @@ export class TimeTrackerService {
 		take: number;
 		skip: number;
 		searchTerm: string;
+		/** GARD: only the task with this id (a selection no loaded page has), if the list offers it. */
+		id?: string;
 	}): Promise<IPagination<ITask>> {
 		const {
 			organizationId,
@@ -226,7 +228,8 @@ export class TimeTrackerService {
 			employeeId,
 			take,
 			skip,
-			searchTerm: title
+			searchTerm: title,
+			id
 		} = values;
 
 		const request = {
@@ -236,6 +239,7 @@ export class TimeTrackerService {
 				...(projectId && { projectId }),
 				...(organizationTeamId && { teams: [organizationTeamId] }),
 				...(title && { title }),
+				...(id && { id }),
 				members: { id: employeeId }
 			},
 			relations: [
@@ -379,7 +383,7 @@ export class TimeTrackerService {
 	}
 
 	async getPaginatedProjects(values) {
-		const { organizationId, tenantId, employeeId, organizationTeamId, organizationContactId, skip, take, name } =
+		const { organizationId, tenantId, employeeId, organizationTeamId, organizationContactId, skip, take, name, id } =
 			values;
 
 		// Prepare the parameters
@@ -390,7 +394,9 @@ export class TimeTrackerService {
 				...(employeeId && { members: { employeeId } }),
 				...(organizationContactId && { organizationContactId }),
 				...(organizationTeamId && { teams: { id: organizationTeamId } }),
-				...(name && { name })
+				...(name && { name }),
+				// GARD: only the project with this id (a selection no loaded page has), if the list offers it.
+				...(id && { id })
 			},
 			// GARD: the newest projects first.
 			order: { createdAt: 'DESC' },

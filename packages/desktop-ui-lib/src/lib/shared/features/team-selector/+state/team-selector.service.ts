@@ -26,6 +26,10 @@ export class TeamSelectorService extends SelectorService<IOrganizationTeam> {
 		return this.teamSelectorQuery.selectedId;
 	}
 
+	protected override isOffline(): boolean {
+		return !!this.store.isOffline;
+	}
+
 	public async load(options?: { searchTerm?: string; projectId?: string }): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
 		try {
@@ -35,7 +39,8 @@ export class TeamSelectorService extends SelectorService<IOrganizationTeam> {
 				this.teamSelectorStore.setLoading(false);
 				return;
 			}
-			const { searchTerm: name } = options || {};
+			this.remember(options);
+			const { searchTerm: _named, ...filters } = options || {};
 			const {
 				organizationId,
 				tenantId,
@@ -47,11 +52,13 @@ export class TeamSelectorService extends SelectorService<IOrganizationTeam> {
 				organizationId,
 				tenantId,
 				employeeId,
-				name,
 				projectId: this.projectSelectorQuery.selectedId,
+				...this.scope,
+				...filters,
+				// the search under way, for every page of its results
+				name: this.term ?? undefined,
 				take: this.teamSelectorQuery.limit,
-				skip: this.teamSelectorQuery.page,
-				...options
+				skip: this.teamSelectorQuery.page
 			};
 			const { items: data, total } = await this.timeTrackerService.getPaginatedTeams(request);
 			if (!isCurrent()) {

@@ -55,6 +55,10 @@ export class ClientSelectorService extends SelectorService<IOrganizationContact>
 		}
 	}
 
+	protected override isOffline(): boolean {
+		return !!this.store.isOffline;
+	}
+
 	public async load(options?: { searchTerm?: string }): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
 		try {
@@ -65,7 +69,8 @@ export class ClientSelectorService extends SelectorService<IOrganizationContact>
 				console.warn('Offline mode: Unable to fetch clients from the server.');
 				return;
 			}
-			const { searchTerm: name } = options || {};
+			this.remember(options);
+			const name = this.term; // the search under way, for every page of its results
 			const {
 				organizationId,
 				tenantId,

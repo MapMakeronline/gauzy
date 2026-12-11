@@ -103,7 +103,11 @@ bootstrapApplication(AppComponent, {
 			persistState({
 				key: '_gauzyStore',
 				enableInNonBrowser: true,
-				storage
+				storage,
+				// GARD: the timer's run state ("started", "restarting", dialog open) is not kept between launches.
+				// After a crash, a kill or a power cut the next launch found "started" on disk: the fields were
+				// locked with "stop the timer before changing the task" although no timer ran.
+				include: [(storeName: string) => storeName !== '_timeTracker']
 			});
 			akitaConfig({
 				resettable: true

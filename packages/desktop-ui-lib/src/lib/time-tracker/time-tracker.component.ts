@@ -104,7 +104,10 @@ import { ProjectSelectorService } from '../shared/features/project-selector/+sta
 import { TaskSelectorService } from '../shared/features/task-selector/+state/task-selector.service';
 import { TeamSelectorService } from '../shared/features/team-selector/+state/team-selector.service';
 import { TimeTrackerFormComponent } from '../shared/features/time-tracker-form/time-tracker-form.component';
-import { TimeTrackerFormService } from '../shared/features/time-tracker-form/time-tracker-form.service';
+import {
+	ITimeTrackerFormState,
+	TimeTrackerFormService
+} from '../shared/features/time-tracker-form/time-tracker-form.service';
 import { hasAllPermissions, hasAnyPermission } from '../shared/utils/permission.util';
 import { SelectorValidator } from '../shared/utils/validation/selector.validator';
 import { TimeTrackerQuery } from './+state/time-tracker.query';
@@ -930,11 +933,20 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 				filter(({ state }) => state === IgnitionState.RESTARTING),
 				concatMap(async ({ data }) => {
 					this.isProcessingEnabled = true;
-					this.timeTrackerFormService.setState(data);
-					const session: moment.Moment = this._session?.clone();
-					const sessionLog = await this.silentRestart();
-					return { sessionLog, session };
+					// GARD: a failed change (no network, the server refuses) used to end this stream for good:
+					// the dialog kept spinning and no later "Apply" was handled until the program was restarted.
+					const before = this.timeTrackerFormService.getState();
+					try {
+						this.timeTrackerFormService.setState(data);
+						const session: moment.Moment = this._session?.clone();
+						const sessionLog = await this.silentRestart();
+						return { sessionLog, session };
+					} catch (error) {
+						this.onRestartFailed(error, before);
+						return null;
+					}
 				}),
+				filter(Boolean),
 				tap(async ({ session, sessionLog }) => {
 					if (sessionLog.previous) {
 						const { current, previous, params } = sessionLog;
@@ -993,6 +1005,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 							closeOnBackdropClick: false
 						}).onClose
 				),
+				// GARD: a dialog closed without changes (Cancel, Escape) ends the editing too, or the
+				// pencil stays hidden until the timer stops.
+				tap((value) => {
+					if (!value) {
+						this.timeTrackerStore.update({ isEditing: false });
+					}
+				}),
 				filter(Boolean),
 				tap((value) => this.timeTrackerFormService.setState(value)),
 				untilDestroyed(this)
@@ -1125,6 +1144,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 					this.getLastTimeSlotImage(arg)
 				];
 				await Promise.allSettled(parallelizedTasks);
+				// GARD: a project and a task of two different projects left over by an earlier version are not kept
+				// for the next start. A running timer is left alone: it shows what it runs with.
+				if (!this.start && (await this.timeTrackerFormService.dropTaskOfAnotherProject())) {
+					this._auditLogService.timerAuditLogInfo(
+						'The selected task was cleared: it is not a task of the selected project.'
+					);
+				}
 				this._isReady = true;
 				this._isRefresh$.next(false);
 				if (!this._isLockSyncProcess && this.inQueue.size > 0) {
@@ -1817,6 +1843,17 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 		// check that user is authorized to track time. If not, we return.
 		if (val && !this.start && !this._passedAllAuthorizations()) return;
+
+		// GARD: a start by the employee never sends a project and a task of two different projects: the task is
+		// taken back and the employee picks one of the project. (A timer mirrored from the server, `onClick` false,
+		// shows what the server runs.)
+		if (val && onClick && !this.start && (await this.timeTrackerFormService.dropTaskOfAnotherProject())) {
+			this._auditLogService.timerAuditLogInfo(
+				'Timer start refused: the selected task is not a task of the selected project. The task was cleared.'
+			);
+			this._toastrNotifier.warn(this._translateService.instant('TIMER_TRACKER.TOASTR.TASK_NOT_OF_PROJECT'));
+			return;
+		}
 
 		if (this.isProcessingEnabled) {
 			const message = val
@@ -2973,13 +3010,22 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		callback?: (options?: T) => Promise<U>;
 		params?: S;
 	}): Promise<{ result: U | void; params: S; current: ITimeLog; previous: ITimeLog }> {
+		// GARD: never a project and a task of two different projects; nothing is sent, the timer runs on as it was.
+		await this.timeTrackerFormService.whenSelectionKnown();
+		if (!this.timeTrackerFormService.isTaskOfProject) {
+			throw new Error('The selected task is not a task of the selected project');
+		}
+
 		const timer = await this.electronService.ipcRenderer.invoke('CURRENT_TIMER');
+		// `undefined` on a computer with no synced time slot yet (a new installation, its first minutes): the
+		// organization and tenant are then the ones the timer works for.
 		const interval = await this.electronService.ipcRenderer.invoke('LAST_SYNCED_INTERVAL');
 		const params = {
-			organizationId: interval.organizationId,
-			tenantId: interval.tenantId,
-			organizationContactId: interval.organizationContactId,
-			projectId: interval.projectId,
+			organizationId: interval?.organizationId ?? this._store.organizationId,
+			tenantId: interval?.tenantId ?? this._store.tenantId,
+			// what the running timer was started with, not what an older time slot had
+			organizationContactId: timer.organizationContactId ?? interval?.organizationContactId,
+			projectId: timer.projectId ?? interval?.projectId,
 			taskId: timer.taskId,
 			organizationTeamId: timer.organizationTeamId,
 			description: timer.description,
@@ -3014,19 +3060,71 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			timerId: timer.id
 		};
 
-		const current = (await this.preventDuplicateApiRequest(newParams, (payload) =>
-			this.timeTrackerService.toggleApiStart(payload)
-		)) as ITimeLog;
+		let current: ITimeLog;
+		try {
+			try {
+				current = (await this.preventDuplicateApiRequest(newParams, (payload) =>
+					this.timeTrackerService.toggleApiStart(payload)
+				)) as ITimeLog;
+			} catch (error) {
+				// One more try: the old log is stopped already, a hiccup must not leave the employee without a timer.
+				console.warn('[RESTART] the start failed, trying once more', error);
+				current = (await this.preventDuplicateApiRequest({ ...newParams, startedAt: new Date() }, (payload) =>
+					this.timeTrackerService.toggleApiStart(payload)
+				)) as ITimeLog;
+			}
+		} catch (error) {
+			// The old time log is stopped and no new one runs: told apart from "nothing changed" (`onRestartFailed`).
+			if (previous && error && typeof error === 'object') {
+				(error as { timerStoppedOnServer?: boolean }).timerStoppedOnServer = true;
+			}
+			throw error;
+		}
 
-		await this.getTodayTime(true);
+		// The new time log runs. What follows only brings this computer up to date: a failure there is logged, it
+		// does not undo the change.
+		try {
+			await this.getTodayTime(true);
 
-		await this.electronService.ipcRenderer.invoke('UPDATE_SELECTOR', newParams);
+			await this.electronService.ipcRenderer.invoke('UPDATE_SELECTOR', newParams);
 
-		await this.updateTaskStatus();
+			await this.updateTaskStatus();
 
-		await this.updateOrganizationTeamEmployee();
+			await this.updateOrganizationTeamEmployee();
+		} catch (error) {
+			console.error('[RESTART] the timer was restarted, but the follow-up failed', error);
+		}
 		// Return the result of the callback (or void if no callback was provided)
 		return { current, previous, result, params };
+	}
+
+	/**
+	 * GARD: "Apply" in the change dialog failed.
+	 *
+	 * - Nothing was stopped on the server (refused before sending, or the stop failed): the timer runs on with what
+	 *   it ran with, the selection goes back to it, and the dialog can be applied again.
+	 * - The old time log was stopped but the new one could not be started: the server runs no timer. The new
+	 *   selection stays; the regular check of the server's timer status (every 25 seconds) then stops the counter
+	 *   here, so the screen does not count time the server does not.
+	 */
+	private onRestartFailed(error: unknown, before: ITimeTrackerFormState): void {
+		const stoppedOnServer = (error as { timerStoppedOnServer?: boolean })?.timerStoppedOnServer === true;
+		this.isProcessingEnabled = false;
+		if (!stoppedOnServer) {
+			this.timeTrackerFormService.setState(before);
+		}
+		this.timeTrackerStore.ignition({ state: IgnitionState.STARTED });
+		this._loggerService.error('Restart of the timer with a new selection failed', error);
+		this._auditLogService.timerAuditLogInfo(
+			`Change of the running timer failed (${stoppedOnServer ? 'old time log stopped, new one not started' : 'nothing changed'}): ${
+				(error as Error)?.message ?? error
+			}`
+		);
+		this._toastrNotifier.error(
+			this._translateService.instant(
+				stoppedOnServer ? 'TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED' : 'TIMER_TRACKER.TOASTR.CHANGE_FAILED'
+			)
+		);
 	}
 
 	public tabs$ = new BehaviorSubject<NbRouteTab[]>([

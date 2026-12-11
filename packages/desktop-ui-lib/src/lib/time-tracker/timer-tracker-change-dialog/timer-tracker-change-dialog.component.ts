@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { distinctUntilChange } from '@gauzy/ui-core/common';
 import { NbDialogRef, NbCardModule, NbButtonModule, NbIconModule } from '@nebular/theme';
@@ -26,6 +26,8 @@ import { NoteComponent } from '../../shared/features/note/note.component';
 import { SpinnerButtonDirective } from '../../directives/spinner-button.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { isTeamRequired } from '../timer-required-fields';
+import { isTaskOfProject } from '../../shared/features/task-selector/task-of-project';
+import { isWholeEntry } from '../../shared/+state/selector.store';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -50,7 +52,7 @@ import { isTeamRequired } from '../timer-required-fields';
 		TranslatePipe
 	]
 })
-export class TimerTrackerChangeDialogComponent implements OnInit {
+export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 	private lastSelectorState: ITimeTrackerFormState;
 	public form: FormGroup = new FormGroup({
 		clientId: new FormControl(null, this.requiredValidator(this.organization?.requireClient)),
@@ -82,22 +84,27 @@ export class TimerTrackerChangeDialogComponent implements OnInit {
 		this.timeTrackerQuery.ignition$
 			.pipe(
 				filter(({ state }) => state === IgnitionState.RESTARTED),
-				tap(() => this.timeTrackerStore.update({ ignition: { state: IgnitionState.STARTED } })),
+				// (the mode the timer was started in stays)
+				tap(() => this.timeTrackerStore.ignition({ state: IgnitionState.STARTED })),
 				tap(() => this.dismiss(this.lastSelectorState)),
 				untilDestroyed(this)
 			)
 			.subscribe();
 		this.setCurrentState();
+		// GARD: the lists of this dialog show what ITS form has chosen. The list services are shared with the main
+		// window and read the project from the stores, which keep what the timer runs with: without the filters
+		// below a search, the next page and the automatic pages of the task list were asked for the OLD project, and
+		// the tasks of two projects ended up in one list.
+		this.applyScope();
 		combineLatest([
 			this.form.get('clientId').valueChanges.pipe(startWith(this.clientSelectorService.selectedId)),
 			this.form.get('teamId').valueChanges.pipe(startWith(this.teamSelectorService.selectedId))
 		])
 			.pipe(
 				distinctUntilChange(),
+				tap(() => this.applyScope()),
 				tap(() => this.projectSelectorService.resetPage()),
-				concatMap(([organizationContactId, organizationTeamId]) =>
-					this.projectSelectorService.load({ organizationContactId, organizationTeamId })
-				),
+				concatMap(() => this.projectSelectorService.load()),
 				untilDestroyed(this)
 			)
 			.subscribe();
@@ -105,17 +112,69 @@ export class TimerTrackerChangeDialogComponent implements OnInit {
 			.get('projectId')
 			.valueChanges.pipe(
 				distinctUntilChange(),
+				tap((projectId) => this.dropTaskOfAnotherProject(projectId)),
+				tap(() => this.applyScope()),
 				tap(() => this.teamSelectorService.resetPage()),
 				tap(() => this.taskSelectorService.resetPage()),
-				concatMap((projectId) =>
-					Promise.allSettled([
-						this.teamSelectorService.load({ projectId }),
-						this.taskSelectorService.load({ projectId })
-					])
-				),
+				concatMap(() => Promise.allSettled([this.teamSelectorService.load(), this.taskSelectorService.load()])),
 				untilDestroyed(this)
 			)
 			.subscribe();
+		this.form
+			.get('teamId')
+			.valueChanges.pipe(
+				distinctUntilChange(),
+				tap(() => this.applyScope()),
+				tap(() => this.taskSelectorService.resetPage()),
+				concatMap(() => this.taskSelectorService.load()),
+				untilDestroyed(this)
+			)
+			.subscribe();
+	}
+
+	/**
+	 * The dialog is gone (applied, cancelled, Escape, the timer stopped): the lists go back to what the main window
+	 * has selected. Without this a cancelled dialog left the tasks of the project looked at in the main window's
+	 * list, under another project.
+	 */
+	public ngOnDestroy(): void {
+		const lists = [this.projectSelectorService, this.teamSelectorService, this.taskSelectorService];
+		for (const list of lists) {
+			list.setScope(null);
+			list.resetPage();
+		}
+		void Promise.allSettled(lists.map((list) => list.load()));
+	}
+
+	/** Lists the projects of the form's client and team, and the teams and tasks of the form's project. */
+	private applyScope(): void {
+		// (each control's own value: inside a control's `valueChanges` the form's value is not updated yet)
+		const [clientId, teamId, projectId] = ['clientId', 'teamId', 'projectId'].map((name) => this.form.get(name).value);
+		this.projectSelectorService.setScope({
+			organizationContactId: clientId || null,
+			organizationTeamId: teamId || null
+		});
+		this.teamSelectorService.setScope({ projectId: projectId || null });
+		this.taskSelectorService.setScope({ projectId: projectId || null, organizationTeamId: teamId || null });
+	}
+
+	/**
+	 * GARD: the project changed in the form: a task of another project is taken out of the form (the field empties,
+	 * and with "task required" Apply waits for a task of the new project). It used to stay, and Apply restarted the
+	 * timer with a project and a task of two different projects.
+	 */
+	private dropTaskOfAnotherProject(projectId: string): void {
+		const taskId = this.form.get('taskId').value;
+		if (!taskId) {
+			return;
+		}
+		const task = this.taskSelectorService.find(taskId);
+		// A task the lists do not know (or know only by its id) cannot be checked: it goes as well when a project
+		// is chosen.
+		const keeps = isWholeEntry(task) ? isTaskOfProject(task, projectId) : !projectId;
+		if (!keeps) {
+			this.form.get('taskId').setValue(null);
+		}
 	}
 
 	private setCurrentState() {
@@ -123,6 +182,9 @@ export class TimerTrackerChangeDialogComponent implements OnInit {
 	}
 
 	public applyChanges() {
+		if (this.form.invalid) return;
+		// Never a pair of two projects, whatever led to it.
+		this.dropTaskOfAnotherProject(this.form.get('projectId').value);
 		if (this.form.invalid) return;
 		this.lastSelectorState = this.form.value;
 		this.timeTrackerStore.ignition({ state: IgnitionState.RESTARTING, data: this.form.value });

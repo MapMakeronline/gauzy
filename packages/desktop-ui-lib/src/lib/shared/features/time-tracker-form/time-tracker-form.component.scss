@@ -18,5 +18,21 @@
 		width: 100%;
 	}
 
+	// GARD: while the timer runs the (locked) fields open the change dialog on a click. A disabled input or
+	// textarea swallows the click, so the pointer goes through it to the field around it.
+	&.can-change .selector {
+		cursor: pointer;
+
+		::ng-deep .ng-select .ng-select-container,
+		::ng-deep .ng-select .ng-select-container * {
+			cursor: pointer;
+		}
+
+		::ng-deep input:disabled,
+		::ng-deep textarea:disabled {
+			pointer-events: none;
+		}
+	}
+
 	max-width: 400px;
 }

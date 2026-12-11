@@ -70,7 +70,7 @@ export class SelectComponent implements ControlValueAccessor {
 		return this._items;
 	}
 	public set items(value: any[]) {
-		this._items = [...value];
+		this._items = [...(value ?? [])];
 	}
 
 	// Getter and Setter for bindLabel

@@ -11,6 +11,9 @@ import { TeamSelectorQuery } from '../../team-selector/+state/team-selector.quer
 import { TaskSelectorQuery } from './task-selector.query';
 import { TaskSelectorStore } from './task-selector.store';
 
+/** How many further pages one load pulls in after pages the closed-task filter thinned out (10 tasks a page). */
+const MAX_PAGES_PULLED = 50;
+
 @Injectable({
 	providedIn: 'root'
 })
@@ -70,6 +73,48 @@ export class TaskSelectorService extends SelectorService<ITask> {
 		}
 	}
 
+	protected override isOffline(): boolean {
+		return !!this.store.isOffline;
+	}
+
+	/** The filters every request for tasks carries: the employee's tasks in the organization. */
+	private whose() {
+		const {
+			organizationId,
+			tenantId,
+			user: {
+				employee: { id: employeeId }
+			}
+		} = this.store;
+		return { organizationId, tenantId, employeeId };
+	}
+
+	/**
+	 * The task with this id, read the way the list is (the employee's own tasks), whatever its project: the caller
+	 * decides whether it goes with the project selected.
+	 */
+	protected override fetchById(id: string): Promise<ITask | null> {
+		if (this.isOffline()) {
+			return Promise.reject(new Error('offline'));
+		}
+		return this.timeTrackerService
+			.getPaginatedTasks({ ...this.whose(), id, take: 1, skip: 1, searchTerm: undefined })
+			.then(({ items }) => items?.find((task) => task?.id === id) ?? null);
+	}
+
+	/**
+	 * Loads the page the list is on.
+	 *
+	 * The tasks asked for are those of the project and team selected in the main window, or of the ones a window
+	 * put over them (`setScope()`, the change dialog), with the search under way (`options.searchTerm`, kept for the
+	 * pages that follow).
+	 *
+	 * GARD: done and cancelled tasks stay out of the list. A page that lost tasks to that filter is followed, in the
+	 * same load and with the same filters, by the next pages, until the list is as long as the pages loaded or the
+	 * server has no more: the list never looks empty while open tasks remain (a project may have 4 open tasks out
+	 * of 108). The filter stays in the timer: the server can only keep the statuses it is told to, and such an
+	 * allow list would hide a team's own statuses.
+	 */
 	public async load(options?: { searchTerm?: string; projectId?: string }): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
 		try {
@@ -80,55 +125,51 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				return;
 			}
 
-			const { searchTerm } = options || {};
-			const {
-				organizationId,
-				tenantId,
-				user: {
-					employee: { id: employeeId }
-				}
-			} = this.store;
-			const request = {
-				organizationId,
-				tenantId,
-				searchTerm,
+			this.remember(options);
+			const { searchTerm: _named, ...filters } = options || {};
+			const { limit } = this.taskSelectorQuery;
+			const listed = {
+				...this.whose(),
 				projectId: this.projectSelectorQuery.selectedId,
 				organizationTeamId: this.teamSelectorQuery.selectedId,
-				take: this.taskSelectorQuery.limit,
-				skip: this.taskSelectorQuery.page,
-				employeeId,
-				...options
+				...this.scope,
+				...filters,
+				searchTerm: this.term ?? undefined,
+				take: limit
 			};
-			const { total, items } = await this.timeTrackerService.getPaginatedTasks(request);
-			if (!isCurrent()) {
-				return; // for a list emptied since, or another organization
-			}
-			// GARD: done and cancelled tasks stay out of the list. The page keeps the server's total,
-			// so paging goes on; a page that lost tasks to the filter pulls in the next one until the
-			// list is as long as the pages loaded, so the list never looks empty while tasks remain.
-			const tasks = withoutClosedTasks(items);
-			if (tasks.length) {
-				const statistics = await this.timeTrackerService.getTasksStatistics({
-					...request,
-					taskIds: tasks.map((task) => task.id)
-				});
+			let page = this.taskSelectorQuery.page;
+			for (let pulled = 0; ; pulled++) {
+				const request = { ...listed, skip: page };
+				const { total, items } = await this.timeTrackerService.getPaginatedTasks(request);
 				if (!isCurrent()) {
-					return;
+					return; // for a list emptied since, or another organization
 				}
-				const data = this.merge(tasks, statistics);
-				this.taskSelectorStore.updateInfiniteList({ data, total });
-			} else if (items?.length) {
-				this.taskSelectorStore.updateInfiniteList({ data: [], total });
-			} else {
-				this.taskSelectorStore.update({ data: [], total: 0 });
-			}
-			const { page, limit } = this.taskSelectorQuery;
-			if (
-				tasks.length < (items?.length ?? 0) &&
-				this.taskSelectorQuery.getValue().data.length < page * limit &&
-				this.taskSelectorQuery.hasNext
-			) {
-				this.onScrollToEnd();
+				const tasks = withoutClosedTasks(items);
+				if (tasks.length) {
+					const statistics = await this.timeTrackerService.getTasksStatistics({
+						...request,
+						taskIds: tasks.map((task) => task.id)
+					});
+					if (!isCurrent()) {
+						return;
+					}
+					const data = this.merge(tasks, statistics);
+					this.taskSelectorStore.updateInfiniteList({ data, total });
+				} else if (items?.length) {
+					this.taskSelectorStore.updateInfiniteList({ data: [], total });
+				} else if (page <= 1) {
+					this.taskSelectorStore.update({ data: [], total: 0 });
+				}
+				const lostTasks = tasks.length < (items?.length ?? 0);
+				const isShort = this.taskSelectorQuery.data.length < page * limit;
+				const hasNext = page * limit < (total ?? 0);
+				if (!lostTasks || !isShort || !hasNext || pulled >= MAX_PAGES_PULLED) {
+					break;
+				}
+				// The next page, for this load only: `onScroll$` loads nothing for it (it would not know the filters).
+				page++;
+				const next = Math.max(this.taskSelectorQuery.page, page);
+				this.quietly(() => this.taskSelectorStore.update({ page: next }));
 			}
 			this.taskSelectorStore.setError(null);
 		} catch (error) {

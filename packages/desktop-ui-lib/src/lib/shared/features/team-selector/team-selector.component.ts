@@ -3,6 +3,7 @@ import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IOrganizationTeam } from '@gauzy/contracts';
 import { combineLatest, concatMap, filter, map, Observable, of, tap } from 'rxjs';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
+import { SelectorService } from '../../+state/selector.service';
 import { AbstractSelectorComponent } from '../../components/abstract/selector.abstract';
 import { SelectorElectronService } from '../../services/selector-electron.service';
 import { ProjectSelectorService } from '../project-selector/+state/project-selector.service';
@@ -54,6 +55,15 @@ export class TeamSelectorComponent extends AbstractSelectorComponent<IOrganizati
 		this.subscriptions.add(sub2);
 
 		this.handleSearch(this.teamSelectorService);
+	}
+
+	protected get selector(): SelectorService<IOrganizationTeam> {
+		return this.teamSelectorService;
+	}
+
+	/** While the timer runs: a click on the field opens the change dialog (see `TimeTrackerFormComponent`). */
+	public get canChangeRunning$(): Observable<boolean> {
+		return this.timeTrackerQuery.canChangeRunning$;
 	}
 
 	public override ngOnDestroy(): void {
