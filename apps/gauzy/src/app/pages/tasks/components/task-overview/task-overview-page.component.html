@@ -99,6 +99,19 @@
 				<option value="">{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</option>
 				@for (p of view.options.projects; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
 			</select>
+			@if (view.options.sprints.length) {
+				<select [(ngModel)]="filters.sprintId" (ngModelChange)="refresh()" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.SPRINT' | translate">
+					<option value="">{{ 'TASKS_PAGE.OVERVIEW.SPRINT' | translate }}</option>
+					@for (s of view.options.sprints; track s.id) {<option [value]="s.id">{{ s.name }}</option>}
+				</select>
+			}
+			<select [(ngModel)]="groupBy" (ngModelChange)="refresh()" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.GROUP' | translate">
+				<option value="none">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.GROUP_NONE' | translate }}</option>
+				<option value="person">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.PERSON' | translate }}</option>
+				<option value="project">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</option>
+				<option value="manager">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}</option>
+				<option value="sprint">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.SPRINT' | translate }}</option>
+			</select>
 			<nb-checkbox [checked]="includeDone" (checkedChange)="toggleDone($event)">{{ 'TASKS_PAGE.OVERVIEW.SHOW_DONE' | translate }}</nb-checkbox>
 			<button nbButton ghost size="tiny" [attr.aria-expanded]="moreFilters" (click)="moreFilters = !moreFilters">
 				{{ 'TASKS_PAGE.OVERVIEW.MORE_FILTERS' | translate }}
@@ -108,12 +121,6 @@
 					<select [(ngModel)]="filters.managerId" (ngModelChange)="refresh()" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.MANAGER' | translate">
 						<option value="">{{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}</option>
 						@for (p of view.options.managers; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
-					</select>
-					<select [(ngModel)]="groupBy" (ngModelChange)="refresh()" [attr.aria-label]="'TASKS_PAGE.OVERVIEW.GROUP' | translate">
-						<option value="none">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.GROUP_NONE' | translate }}</option>
-						<option value="person">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.PERSON' | translate }}</option>
-						<option value="project">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</option>
-						<option value="manager">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}</option>
 					</select>
 					<nb-checkbox [(checked)]="filters.overdueOnly" (checkedChange)="refresh()">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE_ONLY' | translate }}</nb-checkbox>
 				</div>
