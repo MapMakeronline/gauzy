@@ -75,6 +75,9 @@ export interface Environment {
 
 	DEMO: boolean;
 
+	/** `false` hides the web timer; time is then tracked only by the desktop apps. Unset means shown. */
+	WEB_TIMER?: boolean;
+
 	DEMO_SUPER_ADMIN_EMAIL?: string;
 	DEMO_SUPER_ADMIN_PASSWORD?: string;
 

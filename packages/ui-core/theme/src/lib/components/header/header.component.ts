@@ -429,6 +429,7 @@ export class HeaderComponent extends TranslationBaseComponent implements OnInit,
 			// -- Stop timer
 			case this.actions.STOP_TIMER:
 				return async () => {
+					if (!this.timeTrackerService.webTimerEnabled) return;
 					if (this.timeTrackerService.running) await this.timeTrackerService.toggle();
 				};
 			default:
@@ -1097,7 +1098,7 @@ export class HeaderComponent extends TranslationBaseComponent implements OnInit,
 						}
 					]
 				: []),
-			...(!!this.user.employee
+			...(!!this.user.employee && this.timeTrackerService.webTimerEnabled
 				? [
 						{
 							title: this.getTranslation('QUICK_ACTIONS_MENU.START_TIMER'),
@@ -1109,7 +1110,7 @@ export class HeaderComponent extends TranslationBaseComponent implements OnInit,
 						}
 					]
 				: []),
-			...(!this.store.hasAnyPermission(PermissionsEnum.TIMESHEET_EDIT_TIME)
+			...(!this.store.hasAnyPermission(PermissionsEnum.TIMESHEET_EDIT_TIME) && this.timeTrackerService.webTimerEnabled
 				? [
 						{
 							title: this.getTranslation('QUICK_ACTIONS_MENU.STOP_TIMER'),
@@ -1204,7 +1205,7 @@ export class HeaderComponent extends TranslationBaseComponent implements OnInit,
 		const isTrackingEnabled = employee?.id && employee?.isTrackingEnabled;
 		const hasPermission = store.hasPermission(PermissionsEnum.TIME_TRACKER);
 
-		return isTrackingEnabled && hasPermission && !isElectron;
+		return isTrackingEnabled && hasPermission && !isElectron && this.timeTrackerService.webTimerEnabled;
 	}
 
 	/**

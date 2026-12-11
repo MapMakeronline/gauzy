@@ -137,7 +137,7 @@ export class QuickActionsComponent extends TranslationBaseComponent implements O
 							this.timeTrackerService.openAndStartTimer();
 							break;
 						case this.actions.STOP_TIMER:
-							if (this.timeTrackerService.running) await this.timeTrackerService.toggle();
+							if (this.timeTrackerService.webTimerEnabled && this.timeTrackerService.running) await this.timeTrackerService.toggle();
 							break;
 					}
 				}
