@@ -9,23 +9,42 @@
 		<div class="body">
 			<div class="selector-container">
 				<div class="row">
-					<div class="col-sm-6">
+					<div class="col-sm-12">
 						<div class="form-group">
-							<gauzy-client-selector formControlName="organizationContactId"></gauzy-client-selector>
-						</div>
-					</div>
-					<div class="col-sm-6">
-						<div class="form-group">
-							<gauzy-project-selector formControlName="projectId"></gauzy-project-selector>
+							<label class="label">{{ 'TASKS_PAGE.TASKS_TITLE' | translate }}</label>
+							<input
+								[placeholder]="'TASKS_PAGE.TASKS_TITLE' | translate"
+								class="name-input"
+								formControlName="title"
+								nbInput
+								type="text"
+							/>
 						</div>
 					</div>
 				</div>
 				<div class="row">
 					<div class="col-sm-6">
 						<div class="form-group">
-							<gauzy-team-selector formControlName="organizationTeamId"></gauzy-team-selector>
+							<gauzy-project-selector formControlName="projectId"></gauzy-project-selector>
 						</div>
 					</div>
+					<div class="col-sm-6">
+						<div class="form-group">
+							<label class="label">{{ 'TASKS_PAGE.SPRINT' | translate }}</label>
+							<ng-select
+								[clearable]="true"
+								[items]="sprints"
+								[loading]="isLoadingSprints"
+								[placeholder]="'TASKS_PAGE.NO_SPRINT' | translate"
+								[searchable]="false"
+								bindLabel="name"
+								bindValue="id"
+								formControlName="organizationSprintId"
+							></ng-select>
+						</div>
+					</div>
+				</div>
+				<div class="row">
 					<div class="col-sm-6">
 						<div class="form-group">
 							<label class="label">{{ 'TASKS_PAGE.TASKS_STATUS' | translate }}</label>
@@ -46,94 +65,16 @@
 							</ng-select>
 						</div>
 					</div>
-				</div>
-				<div class="row">
-					<div class="col-sm-12">
-						<div class="form-group">
-							<label class="label">{{ 'TASKS_PAGE.TASKS_TITLE' | translate }}</label>
-							<input
-								[placeholder]="'TASKS_PAGE.TASKS_TITLE' | translate"
-								class="name-input"
-								formControlName="title"
-								nbInput
-								type="text"
-							/>
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-sm-12">
-						<label class="label">
-							{{ 'SM_TABLE.TAGS' | translate }}
-						</label>
-						<div class="form-group">
-							<ng-select
-								[addTag]="(hasAddTagPermission$ | async) ? createTag : null"
-								[clearable]="true"
-								[items]="tags"
-								[multiple]="true"
-								[placeholder]="'SM_TABLE.TAGS' | translate"
-								[loading]="isLoading"
-								bindLabel="name"
-								formControlName="tags"
-							>
-								<ng-template let-tag="item" let-tag$="item$" ng-option-tmp>
-									<div class="d-flex align-items-center">
-										@if (multiple) {
-										<input [ngModel]="tag$.selected" type="checkbox" />
-										}
-										<nb-badge
-											[style.background]="background(tag.color)"
-											class="tag-color"
-										></nb-badge>
-										<span class="text">{{ tag.name }}</span>
-									</div>
-								</ng-template>
-
-								<ng-template let-clear="clear" let-tag="item" ng-label-tmp>
-									<nb-badge
-										(click)="clear(tag)"
-										[style.background]="background(tag.color)"
-										[style.color]="backgroundContrast(tag.color)"
-										[text]="tag.name"
-										class="tag-color tag-label"
-									></nb-badge>
-								</ng-template>
-							</ng-select>
-						</div>
-					</div>
-				</div>
-				<div class="row">
 					<div class="col-sm-6">
 						<div class="form-group">
-							<label>{{ 'TASKS_PAGE.TASK_PRIORITY' | translate }}</label>
+							<label class="label">{{ 'TASKS_PAGE.TASK_PRIORITY' | translate }}</label>
 							<ng-select
 								[clearable]="true"
 								[items]="taskPriorities"
 								[placeholder]="'TASKS_PAGE.TASK_PRIORITY' | translate"
-								bindLabel="name"
-								formControlName="taskPriority"
-								nbTooltipStatus="warning"
-							>
-								<ng-template let-index="index" let-item="item" ng-option-tmp>
-									<gauzy-task-badge-view [taskBadge]="item"></gauzy-task-badge-view>
-								</ng-template>
-								<ng-template let-item="item" ng-label-tmp>
-									<gauzy-task-badge-view [taskBadge]="item"></gauzy-task-badge-view>
-								</ng-template>
-							</ng-select>
-						</div>
-					</div>
-					<div class="col-sm-6">
-						<div class="form-group">
-							<label class="label">{{ 'TASKS_PAGE.TASK_SIZE' | translate }}</label>
-							<ng-select
-								[clearable]="true"
-								[items]="taskSizes"
-								[placeholder]="'TASKS_PAGE.TASK_SIZE' | translate"
 								[searchable]="false"
 								bindLabel="name"
-								formControlName="taskSize"
+								formControlName="taskPriority"
 							>
 								<ng-template let-index="index" let-item="item" ng-option-tmp>
 									<gauzy-task-badge-view [taskBadge]="item"></gauzy-task-badge-view>
@@ -165,24 +106,13 @@
 						<label class="label" for="estimate">{{ 'TASKS_PAGE.ESTIMATE' | translate }}</label>
 						<div class="estimate-inputs">
 							<input
-								[min]="0"
-								[placeholder]="'TASKS_PAGE.ESTIMATE_DAYS' | translate"
-								formControlName="estimateDays"
-								nbInput
-								type="number"
-							/>
-
-							<input
 								[placeholder]="'TASKS_PAGE.ESTIMATE_HOURS' | translate"
 								formControlName="estimateHours"
-								max="23"
 								min="0"
 								nbInput
 								type="number"
 							/>
-
 							<input
-								[min]="0"
 								[placeholder]="'TASKS_PAGE.ESTIMATE_MINUTES' | translate"
 								formControlName="estimateMinutes"
 								max="59"
@@ -193,10 +123,8 @@
 						</div>
 					</div>
 				</div>
-			</div>
-			<div class="w-50">
 				<div class="row">
-					<div class="col-12">
+					<div class="col-sm-12">
 						<div class="form-group">
 							<label class="label">{{ 'TASKS_PAGE.TASKS_DESCRIPTION' | translate }}</label>
 							<ga-rich-text-editor
@@ -205,7 +133,6 @@
 								preset="standard"
 								outputFormat="html"
 								[placeholder]="'FORM.PLACEHOLDERS.DESCRIPTION' | translate"
-								minHeight="100%"
 							></ga-rich-text-editor>
 						</div>
 					</div>

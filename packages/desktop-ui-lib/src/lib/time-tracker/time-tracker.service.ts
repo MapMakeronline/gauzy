@@ -1,6 +1,9 @@
 import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
+	ID,
+	IOrganizationSprint,
+	OrganizationSprintStatusEnum,
 	IGetTasksStatistics,
 	IOrganizationContact,
 	IOrganizationContactCreateInput,
@@ -935,6 +938,22 @@ export class TimeTrackerService {
 				})
 			)
 		);
+	}
+
+	/**
+	 * The sprints of a project a new task can go to: every sprint of the project but the completed ones,
+	 * the newest start first.
+	 */
+	public async getProjectSprints(projectId: ID): Promise<IOrganizationSprint[]> {
+		if (!projectId) return [];
+		const { organizationId, tenantId } = this._store;
+		const data = JSON.stringify({ findInput: { organizationId, tenantId, projectId } });
+		const { items = [] } = await firstValueFrom(
+			this.http.get<IPagination<IOrganizationSprint>>(`${API_PREFIX}/organization-sprint`, { params: { data } })
+		);
+		return items
+			.filter(({ status }) => status !== OrganizationSprintStatusEnum.COMPLETED)
+			.sort((a, b) => new Date(b.startDate ?? 0).getTime() - new Date(a.startDate ?? 0).getTime());
 	}
 
 	createNewProject(createInput: IOrganizationProjectCreateInput, data): Promise<IOrganizationProject> {
