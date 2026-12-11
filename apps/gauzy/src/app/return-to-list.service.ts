@@ -28,7 +28,10 @@ export class ReturnToListService {
 	private restoring: ReturnType<typeof setInterval> | null = null;
 
 	constructor() {
-		this.router.events
+		// A router without events (a test's stand-in) leaves nothing to follow: returning falls back to the given page.
+		const events = this.router.events;
+		if (!events) return;
+		events
 			.pipe(filter((event) => event instanceof NavigationStart || event instanceof NavigationEnd))
 			.subscribe((event) => {
 				if (event instanceof NavigationStart) {
@@ -43,7 +46,7 @@ export class ReturnToListService {
 				if (this.pendingReturn || this.lastTrigger === 'popstate') this.restore(this.current);
 				this.pendingReturn = false;
 			});
-		this.router.events
+		events
 			.pipe(filter((event): event is NavigationStart => event instanceof NavigationStart))
 			.subscribe((event) => (this.lastTrigger = event.navigationTrigger));
 	}
