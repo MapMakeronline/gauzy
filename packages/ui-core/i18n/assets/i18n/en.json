@@ -7481,6 +7481,19 @@
 		"STOP_TIMER_CHANGE_CLIENT": "Please stop the timer before changing the client",
 		"ADD_CONTACT": "Add contact",
 		"ADD_TASK": "Add Task",
+		"TASK_TABLE": {
+			"START": {
+				"TITLE": "Start working",
+				"MESSAGE": "Start working on \"{{ title }}\"?",
+				"CONFIRM": "Start"
+			},
+			"SWITCH": {
+				"TITLE": "Switch task",
+				"MESSAGE": "The timer is running. Switch it to \"{{ title }}\"? The current time entry ends here and a new one starts.",
+				"CONFIRM": "Switch"
+			},
+			"NOT_NOW": "Not now"
+		},
 		"STOP_TIMER_CHANGE_PROJECT": "Please stop the timer before changing the project",
 		"STOP_TIMER_CHANGE_TASK": "Please stop the timer before changing the task",
 		"STOP_TIMER_CHANGE_DESCRIPTION": "Please stop the timer before changing the description",
