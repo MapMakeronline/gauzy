@@ -3,7 +3,8 @@
  * Copyright Akveo. All Rights Reserved.
  * Licensed under the MIT License. See License.txt in the project root for license information.
  */
-import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ReturnToListService } from './return-to-list.service';
 import { Router, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
@@ -46,6 +47,8 @@ import { unsettledNavigations } from './navigation-settled';
 export class AppComponent implements OnInit, AfterViewInit {
 	// Loading indicator
 	public loading: boolean = true;
+	/** Started with the app: it has to see the list one leaves to bring one back to it. */
+	private readonly _returnToList = inject(ReturnToListService);
 	private languageLoaded: boolean = false;
 	private routerReady: boolean = false;
 	private minimumLoadingTime: boolean = false;
