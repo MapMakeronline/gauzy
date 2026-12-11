@@ -108,6 +108,28 @@
             ></ga-project-selector>
           </div>
           <div class="field">
+            <label for="taskSprint" class="label">{{ 'TASKS_PAGE.SPRINT' | translate }}</label>
+            <nb-select
+              id="taskSprint"
+              formControlName="organizationSprintId"
+              [placeholder]="'TASKS_PAGE.NO_SPRINT' | translate"
+              fullWidth
+              >
+              <nb-option [value]="null">{{ 'TASKS_PAGE.NO_SPRINT' | translate }}</nb-option>
+              @for (sprint of availableSprints; track sprint.id) {
+                <nb-option [value]="sprint.id">{{ sprint.name }}</nb-option>
+              }
+            </nb-select>
+          </div>
+          <div class="field">
+            <label for="taskType" class="label">{{ 'TASKS_PAGE.TASK_TYPE' | translate }}</label>
+            <nb-select id="taskType" formControlName="issueType" fullWidth>
+              @for (type of taskTypes; track type) {
+                <nb-option [value]="type">{{ 'TASKS_PAGE.TASK_TYPES.' + (type | uppercase) | translate }}</nb-option>
+              }
+            </nb-select>
+          </div>
+          <div class="field">
             <label class="label">{{ 'TASKS_PAGE.TASK_PRIORITY' | translate }}</label>
             <ga-task-priority-select
               [projectId]="form.get('projectId').value"
@@ -122,6 +144,22 @@
               formControlName="taskSize"
               [placeholder]="'TASKS_PAGE.TASK_SIZE' | translate"
             ></ga-task-size-select>
+          </div>
+          <div class="field">
+            <label for="startDate" class="label">{{ 'TASKS_PAGE.START_DATE' | translate }}</label>
+            <div>
+              <input
+                class="detail-input"
+                formControlName="startDate"
+                type="text"
+                nbInput
+                [placeholder]="'TASKS_PAGE.START_DATE' | translate"
+                [nbDatepicker]="taskStartDatePicker"
+                id="startDate"
+                fullWidth
+                />
+              <nb-datepicker #taskStartDatePicker></nb-datepicker>
+            </div>
           </div>
           <div class="field">
             <label for="dueDate" class="label">{{ 'TASKS_PAGE.DUE_DATE' | translate }}</label>

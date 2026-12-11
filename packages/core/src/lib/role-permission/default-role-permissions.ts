@@ -1006,6 +1006,7 @@ export const DEFAULT_ROLE_PERMISSIONS = [
 			PermissionsEnum.ORG_TASK_ADD,
 			PermissionsEnum.ORG_TASK_VIEW,
 			PermissionsEnum.ORG_TASK_EDIT,
+			PermissionsEnum.ORG_SPRINT_VIEW, // Sprints for everyone, as in Hubstaff Tasks
 			/** Member View Permissions Start */
 			PermissionsEnum.ORG_MEMBERS_VIEW,
 			/** Member View Permissions End */

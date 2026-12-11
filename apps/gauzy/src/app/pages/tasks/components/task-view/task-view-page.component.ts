@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, HostBinding, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostBinding, OnInit, inject } from '@angular/core';
+import { ReturnToListService } from '../../../../return-to-list.service';
 import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NbDialogService } from '@nebular/theme';
@@ -18,6 +19,7 @@ import {
 	ITaskLinkedIssue,
 	ITaskStatus,
 	PermissionsEnum,
+	TaskRelatedIssuesRelationEnum,
 	TaskStatusEnum
 } from '@gauzy/contracts';
 import { API_PREFIX, toParams, toUtcOffset } from '@gauzy/ui-core/common';
@@ -258,6 +260,28 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 	 * load after the page is built.
 	 */
 	canDelete = false;
+	/**
+	 * Adding a dependency, as Hubstaff's Dependencies field: the task waits on another, blocks another, or is
+	 * related to it. The link is saved from this task's side; the panel reads it from either side.
+	 */
+	readonly linkRelations: { relation: TaskRelatedIssuesRelationEnum; label: string }[] = [
+		{ relation: TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY, label: 'TASK_VIEW.LINKS.IS_BLOCKED_BY' },
+		{ relation: TaskRelatedIssuesRelationEnum.BLOCKS, label: 'TASK_VIEW.LINKS.BLOCKS' },
+		{ relation: TaskRelatedIssuesRelationEnum.RELATES_TO, label: 'TASK_VIEW.LINKS.RELATES_TO' }
+	];
+	linkFormOpen = false;
+	linkRelation: TaskRelatedIssuesRelationEnum = TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY;
+	linkTaskId: ID | null = null;
+	linkSaving = false;
+
+	/** How many unfinished tasks this one waits on: Hubstaff will not complete a task while any is left. */
+	get waitingOn(): number {
+		const group = (this.links?.value || []).find(
+			(item) => item.relation === TaskRelatedIssuesRelationEnum.IS_BLOCKED_BY
+		);
+		return (group?.rows || []).filter((row) => !row.done).length;
+	}
+
 	/** The task is being archived (or unarchived), or deleted: a second press does nothing. */
 	archiving = false;
 	deleting = false;
@@ -285,6 +309,14 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 	/** The rows' task links and assignee names, kept so the template's checks find them ready (see `taskLink`). */
 	private readonly taskLinks = new Map<string, string[]>();
 	private readonly namesOf = new WeakMap<IPersonChip[], string>();
+
+	/** Brings the reader back to the list they came from, at the same place, after the task is gone from it. */
+	private readonly returnToList = inject(ReturnToListService);
+
+	/** Leaves the page for the list (or the parent task) it was opened from; else for `backLink`. */
+	private leave(taskId: string, backLink: string): Promise<void> {
+		return this.returnToList.returnBack(backLink, (url) => url.startsWith(`/pages/tasks/view/${taskId}`));
+	}
 
 	constructor(
 		public readonly translateService: TranslateService,
@@ -436,6 +468,11 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 			this.task = null;
 			this.state = recordViewPageStateOf(error);
 		}
+	}
+
+	/** A workflow button changed the task: read it again in place. */
+	onWorkflowApplied(taskId: string): void {
+		void this.refresh(taskId);
 	}
 
 	/**
@@ -749,7 +786,7 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 			);
 			if (this.task?.id !== taskId) return;
 			if (archive) {
-				await this.router.navigateByUrl(backLink);
+				await this.leave(taskId, backLink);
 			} else {
 				await this.refresh(taskId);
 				this.reloadPanes();
@@ -814,7 +851,7 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 		this.deleting = true;
 		try {
 			await firstValueFrom(this.tasksService.deleteTask(taskId));
-			if (this.task?.id === taskId) await this.router.navigateByUrl(backLink);
+			if (this.task?.id === taskId) await this.leave(taskId, backLink);
 		} catch {
 			// The service has shown the error.
 		} finally {
@@ -1083,6 +1120,41 @@ export class TaskViewPageComponent extends TranslationBaseComponent implements O
 			(status) => keys.has(normalize(status.value)) || keys.has(normalize(status.name))
 		);
 		return byName?.id ?? null;
+	}
+
+	/** Saves a dependency of this task on the picked task, then reads the links again. */
+	async addLink(): Promise<void> {
+		if (!this.task || !this.canEdit || !this.linkTaskId || this.linkSaving) return;
+		if (this.linkTaskId === this.task.id) return;
+		this.linkSaving = true;
+		try {
+			await firstValueFrom(
+				this.http.post<ITaskLinkedIssue>(`${API_PREFIX}/task-linked-issue`, {
+					...this.scope(),
+					taskFromId: this.task.id,
+					taskToId: this.linkTaskId,
+					action: this.linkRelation
+				})
+			);
+			this.linkTaskId = null;
+			this.linkFormOpen = false;
+			await this.loadLinks(this.task, this.loadSequence);
+		} catch (error) {
+			this.toastrService.danger(error);
+		} finally {
+			this.linkSaving = false;
+		}
+	}
+
+	/** Removes a dependency (the link, whichever side saved it), then reads the links again. */
+	async removeLink(linkId: ID): Promise<void> {
+		if (!this.task || !this.canDelete || !linkId) return;
+		try {
+			await firstValueFrom(this.http.delete(`${API_PREFIX}/task-linked-issue/${linkId}`));
+			await this.loadLinks(this.task, this.loadSequence);
+		} catch (error) {
+			this.toastrService.danger(error);
+		}
 	}
 
 	private scope() {

@@ -1,0 +1,51 @@
+<nb-card class="epics" [nbSpinner]="loading" nbSpinnerSize="large">
+	<nb-card-header class="epics__header">
+		<h4 class="epics__title">{{ 'TASKS_PAGE.EPICS.TITLE' | translate }}</h4>
+		@if (canAdd) {
+			<button nbButton status="primary" size="small" (click)="addEpic()">
+				<nb-icon icon="plus-outline"></nb-icon>
+				{{ 'TASKS_PAGE.EPICS.NEW' | translate }}
+			</button>
+		}
+	</nb-card-header>
+	<nb-card-body>
+		@if (!loading && !rows.length) {
+			<p class="epics__empty">{{ 'TASKS_PAGE.EPICS.EMPTY' | translate }}</p>
+		}
+		<ul class="epics__list" role="list">
+			@for (row of rows; track trackById($index, row)) {
+				<li class="epic" role="listitem">
+					<div class="epic__main">
+						<a class="epic__name" [routerLink]="['/pages/tasks/view', row.epic.id]">
+							@if (row.key) {
+								<span class="epic__key">{{ row.key }}</span>
+							}
+							{{ row.epic.title }}
+						</a>
+						<div class="epic__meta">
+							<span>{{ row.project || ('TASKS_PAGE.EPICS.NO_PROJECT' | translate) }}</span>
+							@if (row.owners) {
+								<span [nbTooltip]="'TASKS_PAGE.EPICS.OWNERS' | translate">{{ row.owners }}</span>
+							}
+							@if (row.due) {
+								<span [class.epic__overdue]="row.overdue">{{ 'TASKS_PAGE.EPICS.DUE' | translate: { date: row.due } }}</span>
+							}
+						</div>
+					</div>
+					<div class="epic__progress" [attr.aria-label]="'TASKS_PAGE.EPICS.PROGRESS' | translate">
+						<nb-progress-bar [value]="row.percent" [status]="statusOf(row)" size="tiny"></nb-progress-bar>
+						<div class="epic__counts">
+							<span>{{ 'TASKS_PAGE.EPICS.TASKS' | translate: { done: row.done, total: row.total } }} ({{ row.percent }}%)</span>
+							@if (row.open) {
+								<span>{{ 'TASKS_PAGE.EPICS.OPEN' | translate: { count: row.open } }}</span>
+							}
+							@if (row.estimateHours) {
+								<span>{{ 'TASKS_PAGE.EPICS.ESTIMATE' | translate: { hours: row.estimateHours } }}</span>
+							}
+						</div>
+					</div>
+				</li>
+			}
+		</ul>
+	</nb-card-body>
+</nb-card>

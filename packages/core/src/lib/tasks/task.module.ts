@@ -17,6 +17,7 @@ import { OrganizationSprintModule } from './../organization-sprint/organization-
 import { TaskViewModule } from './views/view.module';
 import { Task } from './task.entity';
 import { TaskService } from './task.service';
+import { TaskEpicsService } from './epics/task-epics.service';
 import { TaskController } from './task.controller';
 import { TypeOrmTaskRepository } from './repository/type-orm-task.repository';
 import { MikroOrmTaskRepository } from './repository/mikro-orm-task.repository';
@@ -59,6 +60,8 @@ import { recordWriterProviders } from '../record-type/record-writer';
 	controllers: [TaskController],
 	providers: [
 		TaskService,
+		// The Epics page: each epic with the progress of its tasks.
+		TaskEpicsService,
 		// The GraphQL view of the same resource: declared here because a resolver can only inject
 		// services its own module can reach, and this module is what reaches them.
 		TaskResolver,

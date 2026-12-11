@@ -14,6 +14,7 @@ import {
 	type SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { CdkDragDrop, CdkDragMove, DragDropModule, transferArrayItem } from '@angular/cdk/drag-drop';
 import { Router, RouterModule } from '@angular/router';
@@ -23,6 +24,7 @@ import {
 	NbButtonModule,
 	NbDialogService,
 	NbIconModule,
+	NbInputModule,
 	NbPopoverDirective,
 	NbPopoverModule,
 	NbSpinnerModule,
@@ -57,6 +59,7 @@ import {
 	boardFilterOptionsOf,
 	IBoardFilter,
 	IBoardFilterCard,
+	IBoardFilterOption,
 	IBoardFilterOptions,
 	isBoardFilterActive,
 	matchesBoardFilter,
@@ -87,10 +90,10 @@ interface IBoardCard extends IBoardFilterCard {
 	updatedAt?: Date | string;
 }
 
-const BOARD_RELATIONS = ['taskStatus', 'taskPriority', 'members', 'members.user'];
+const BOARD_RELATIONS = ['taskStatus', 'taskPriority', 'members', 'members.user', 'tags'];
 
-/** What only the filter reads: a card shows neither. */
-const BOARD_FILTER_RELATIONS = ['taskType', 'tags'];
+/** What only the filter reads: a card does not show it. */
+const BOARD_FILTER_RELATIONS = ['taskType'];
 
 /** One board column: a status, its colour, and its cards. */
 interface IBoardColumn {
@@ -173,12 +176,14 @@ const normalizeStatus = (value?: string): string => (value || '').trim().toLower
 	standalone: true,
 	imports: [
 		CommonModule,
+		FormsModule,
 		RouterModule,
 		DragDropModule,
 		BoardFilterBarComponent,
 		BoardMinimapComponent,
 		NbButtonModule,
 		NbIconModule,
+		NbInputModule,
 		NbPopoverModule,
 		NbSpinnerModule,
 		NbTooltipModule,
@@ -326,6 +331,73 @@ export class ProjectBoardComponent implements OnChanges, OnDestroy {
 
 	get canDelete(): boolean {
 		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_DELETE);
+	}
+
+	/** Adding a task right in a column, as Hubstaff's "+" on a list: a user who may add tasks. */
+	get canAdd(): boolean {
+		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_ADD);
+	}
+
+	/** The column whose quick-add field is open, if any. */
+	quickAddColumnId: string | null = null;
+	quickAddTitle = '';
+	quickAddSaving = false;
+
+	/** Opens a column's quick-add field (only a column with a status of its own can say what a new task is). */
+	openQuickAdd(column: IBoardColumn): void {
+		if (!this.canAdd || !column.statusId) return;
+		this.quickAddColumnId = column.id;
+		this.quickAddTitle = '';
+		this._changeDetectorRef.markForCheck();
+		// The field is drawn on the next check: focus it then, so typing can start at once.
+		setTimeout(() =>
+			document
+				.querySelector<HTMLInputElement>(`[data-column-id="${column.id}"] .board-quick-add input`)
+				?.focus()
+		);
+	}
+
+	closeQuickAdd(): void {
+		this.quickAddColumnId = null;
+		this.quickAddTitle = '';
+		this._changeDetectorRef.markForCheck();
+	}
+
+	/**
+	 * Creates a task titled as typed in the column's status, in the board's project (under its parent on a
+	 * task's subtask board). The field stays open for the next one, as in Hubstaff; Escape or an empty
+	 * title closes it.
+	 */
+	async saveQuickAdd(column: IBoardColumn): Promise<void> {
+		const title = this.quickAddTitle.trim();
+		if (!title) {
+			this.closeQuickAdd();
+			return;
+		}
+		if (this.quickAddSaving || !column.statusId) return;
+		this.quickAddSaving = true;
+		this._changeDetectorRef.markForCheck();
+		try {
+			const task = await firstValueFrom(
+				this._tasksService.createTask({
+					title,
+					status: column.value,
+					taskStatusId: column.statusId,
+					projectId: this.projectId,
+					...(this.parentId ? { parentId: this.parentId } : {}),
+					organizationId: this.organizationId,
+					tenantId: this.tenantId
+				})
+			);
+			if (this._destroyed) return;
+			this.quickAddTitle = '';
+			if (task?.id) this.cardChanged(task.id);
+		} catch {
+			// The service has shown the error; the title stays to try again.
+		} finally {
+			this.quickAddSaving = false;
+			this._changeDetectorRef.markForCheck();
+		}
 	}
 
 	/** A card's menu opened or closed: the one menu template reads its card, and the card keeps its buttons shown. */
@@ -741,6 +813,12 @@ export class ProjectBoardComponent implements OnChanges, OnDestroy {
 		this._popovers?.forEach((popover) => popover.hide());
 	}
 
+	/** The labels a card shows: three at most, the rest counted (a card stays readable). */
+	cardLabels(card: IBoardCard): { shown: IBoardFilterOption[]; more: number } {
+		const labels = card.labels || [];
+		return { shown: labels.slice(0, 3), more: Math.max(0, labels.length - 3) };
+	}
+
 	peopleNames(people: IPersonChip[]): string {
 		return (people || []).map((person) => person.name).join(', ');
 	}
@@ -1040,7 +1118,7 @@ export class ProjectBoardComponent implements OnChanges, OnDestroy {
 			soon: false,
 			people: (task.members || []).map((member) => personOf(member)).filter(Boolean),
 			type: task.taskType?.name || humanize(task.issueType) || undefined,
-			labels: (task.tags || []).map(({ id, name }) => ({ id, name })),
+			labels: (task.tags || []).map(({ id, name, color }) => ({ id, name, color })),
 			done: false,
 			estimate: Number(task.estimate) || 0,
 			isParent: !!this.parentId && task.id === this.parentId,

@@ -6,6 +6,9 @@ import { TaskComponent } from './components/task/task.component';
 import { TaskSettingsComponent } from './components/task/task-settings/task-settings.component';
 import { TaskViewPageComponent } from './components/task-view/task-view-page.component';
 import { TaskTrashPageComponent } from './components/task-trash/task-trash-page.component';
+import { TaskEpicsPageComponent } from './components/task-epics/task-epics-page.component';
+import { TaskOverviewPageComponent } from './components/task-overview/task-overview-page.component';
+import { OrgSprintsPageComponent } from './components/org-sprints/org-sprints-page.component';
 
 const routes: Routes = [
 	{
@@ -40,6 +43,45 @@ const routes: Routes = [
 						redirectTo: '/pages/tasks/dashboard'
 					},
 					selectors: { project: false, team: false, employee: false, date: false }
+				}
+			},
+			{
+				// The current and next sprints of every project, as Hubstaff Tasks' Sprints page.
+				path: 'sprints',
+				component: OrgSprintsPageComponent,
+				canActivate: [PermissionsGuard],
+				data: {
+					permissions: {
+						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_SPRINT_VIEW],
+						redirectTo: '/pages/tasks/dashboard'
+					},
+					selectors: { project: false, team: false, employee: false, date: false }
+				}
+			},
+			{
+				// The organization's epics with the progress of their tasks, as Hubstaff Tasks' Epics page.
+				path: 'epics',
+				component: TaskEpicsPageComponent,
+				canActivate: [PermissionsGuard],
+				data: {
+					permissions: {
+						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+						redirectTo: '/pages/tasks/dashboard'
+					},
+					selectors: { project: true, team: false, employee: false, date: false }
+				}
+			},
+			{
+				// Every task with its people, project managers, time as bars, due date and document.
+				path: 'overview',
+				component: TaskOverviewPageComponent,
+				canActivate: [PermissionsGuard],
+				data: {
+					permissions: {
+						only: [PermissionsEnum.ALL_ORG_VIEW, PermissionsEnum.ORG_TASK_VIEW],
+						redirectTo: '/pages/tasks/dashboard'
+					},
+					selectors: { project: true, team: false, employee: false, date: false }
 				}
 			},
 			{

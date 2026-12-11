@@ -1,0 +1,108 @@
+@if (!hidden) {
+<section class="panel project-view-panel checklist" [nbSpinner]="loading" nbSpinnerSize="small" nbSpinnerStatus="basic">
+	<header class="panel-header">
+		<div class="panel-heading">
+			<h5 class="panel-title panel-title--icon">
+				<nb-icon icon="checkmark-square-2-outline" aria-hidden="true"></nb-icon>
+				{{ 'TASK_VIEW.CHECKLIST.TITLE' | translate }}
+			</h5>
+			@if (progress.total) {
+				<span class="panel-caption">{{ progress.done }}/{{ progress.total }}</span>
+			}
+		</div>
+		@if (canEdit && !items.length && !adding) {
+			<button nbButton ghost size="tiny" (click)="startAdding()">
+				<nb-icon icon="plus-outline"></nb-icon>{{ 'TASK_VIEW.CHECKLIST.ADD' | translate }}
+			</button>
+		}
+	</header>
+	@if (items.length || adding) {
+	<div class="panel-body">
+		@if (progress.total) {
+			<nb-progress-bar
+				class="checklist__progress"
+				size="tiny"
+				[value]="progress.percent"
+				[status]="progress.done === progress.total ? 'success' : 'primary'"
+			></nb-progress-bar>
+		}
+		<ul class="checklist__items">
+			@for (item of items; track trackById($index, item)) {
+				<li class="checklist__item" [class.is-done]="item.isDone">
+					<nb-checkbox
+						[checked]="item.isDone"
+						[disabled]="!canEdit"
+						(checkedChange)="toggle(item, $event)"
+						[attr.aria-label]="item.title"
+					></nb-checkbox>
+					@if (editingId === item.id) {
+						<input
+							nbInput
+							fieldSize="small"
+							class="checklist__title-input"
+							[(ngModel)]="editingTitle"
+							(keydown.enter)="saveEdit(item)"
+							(keydown.escape)="editingId = null"
+							(blur)="saveEdit(item)"
+						/>
+					} @else {
+						<span class="checklist__title" (dblclick)="startEdit(item)">{{ item.title }}</span>
+					}
+					@if (canEdit) {
+						<select
+							class="checklist__assignee"
+							[ngModel]="item.assigneeId || ''"
+							(ngModelChange)="setAssignee(item, $event)"
+							[attr.aria-label]="'TASK_VIEW.CHECKLIST.ASSIGNEE' | translate"
+						>
+							<option value="">{{ 'TASK_VIEW.CHECKLIST.NO_ONE' | translate }}</option>
+							@for (member of members; track member.id) {
+								<option [value]="member.id">{{ memberName(member) }}</option>
+							}
+						</select>
+						<input
+							type="date"
+							class="checklist__due"
+							[class.is-overdue]="isOverdue(item)"
+							[ngModel]="dateValue(item)"
+							(ngModelChange)="setDueDate(item, $event)"
+							[attr.aria-label]="'TASK_VIEW.CHECKLIST.DUE' | translate"
+						/>
+						<button
+							nbButton
+							ghost
+							size="tiny"
+							[attr.aria-label]="'TASK_VIEW.CHECKLIST.REMOVE' | translate"
+							[nbTooltip]="'TASK_VIEW.CHECKLIST.REMOVE' | translate"
+							(click)="remove(item)"
+						>
+							<nb-icon icon="close-outline"></nb-icon>
+						</button>
+					} @else {
+						@if (nameOf(item)) {
+							<span class="checklist__meta">{{ nameOf(item) }}</span>
+						}
+						@if (dateValue(item)) {
+							<span class="checklist__meta" [class.is-overdue]="isOverdue(item)">{{ dateValue(item) }}</span>
+						}
+					}
+				</li>
+			}
+		</ul>
+		@if (canEdit) {
+			<input
+				nbInput
+				fullWidth
+				fieldSize="small"
+				class="checklist__new"
+				[(ngModel)]="newTitle"
+				(keydown.enter)="add()"
+				(keydown.escape)="adding = false"
+				[placeholder]="'TASK_VIEW.CHECKLIST.ADD_PLACEHOLDER' | translate"
+				[attr.aria-label]="'TASK_VIEW.CHECKLIST.ADD' | translate"
+			/>
+		}
+	</div>
+	}
+</section>
+}

@@ -1,0 +1,56 @@
+<nb-card class="workflow-settings">
+	<nb-card-header class="workflow-settings__header">
+		<span>{{ 'TASKS_PAGE.WORKFLOW.TITLE' | translate }}</span>
+		<button nbButton ghost size="small" (click)="add()">
+			<nb-icon icon="plus-outline"></nb-icon>{{ 'TASKS_PAGE.WORKFLOW.ADD' | translate }}
+		</button>
+	</nb-card-header>
+	<nb-card-body>
+		@if (!drafts.length) {
+			<p class="muted">{{ 'TASKS_PAGE.WORKFLOW.EMPTY' | translate }}</p>
+		}
+		@for (draft of drafts; track $index) {
+			<div class="button-row">
+				<label class="field">
+					<span>{{ 'TASKS_PAGE.WORKFLOW.WHEN' | translate }}</span>
+					<select [(ngModel)]="draft.fromStatusId">
+						<option value="">—</option>
+						@for (status of statuses; track status.id) {<option [value]="status.id">{{ status.name }}</option>}
+					</select>
+				</label>
+				<label class="field field--grow">
+					<span>{{ 'TASKS_PAGE.WORKFLOW.LABEL' | translate }}</span>
+					<input nbInput fieldSize="small" maxlength="60" [(ngModel)]="draft.label" [placeholder]="'TASKS_PAGE.WORKFLOW.LABEL_EXAMPLE' | translate" />
+				</label>
+				<label class="field">
+					<span>{{ 'TASKS_PAGE.WORKFLOW.MOVE_TO' | translate }}</span>
+					<select [(ngModel)]="draft.toStatusId">
+						<option value="">—</option>
+						@for (status of statuses; track status.id) {<option [value]="status.id">{{ status.name }}</option>}
+					</select>
+				</label>
+				<div class="field field--people">
+					<span>{{ 'TASKS_PAGE.WORKFLOW.HAND_TO' | translate }}</span>
+					<ga-employee-multi-select
+						label=""
+						placeholder="FORM.PLACEHOLDERS.CHOOSE_EMPLOYEES"
+						[selectedEmployeeIds]="draft.assigneeIds"
+						[allEmployees]="employees"
+						(selectedChange)="draft.assigneeIds = $event"
+					></ga-employee-multi-select>
+				</div>
+				@if (draft.assigneeIds.length) {
+					<nb-checkbox [(checked)]="draft.replaceAssignees">{{ 'TASKS_PAGE.WORKFLOW.REPLACE' | translate }}</nb-checkbox>
+				}
+				<div class="actions">
+					<button nbButton size="small" status="primary" [disabled]="!isComplete(draft) || saving" (click)="save(draft)">
+						{{ 'BUTTONS.SAVE' | translate }}
+					</button>
+					<button nbButton ghost size="small" [attr.aria-label]="'BUTTONS.DELETE' | translate" [nbTooltip]="'BUTTONS.DELETE' | translate" (click)="remove(draft)">
+						<nb-icon icon="trash-2-outline"></nb-icon>
+					</button>
+				</div>
+			</div>
+		}
+	</nb-card-body>
+</nb-card>

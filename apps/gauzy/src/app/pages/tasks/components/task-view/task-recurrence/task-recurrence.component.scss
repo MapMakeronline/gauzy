@@ -1,0 +1,39 @@
+:host {
+	display: block;
+}
+
+.recurrence__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+.recurrence__field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	font-size: 0.8rem;
+	color: var(--text-hint-color);
+	margin: 0;
+
+	select,
+	input {
+		font-size: 0.875rem;
+		border: 1px solid var(--border-basic-color-3);
+		border-radius: 0.25rem;
+		background: var(--background-basic-color-1);
+		color: var(--text-basic-color);
+		padding: 0.25rem 0.4rem;
+		min-width: 8rem;
+	}
+}
+
+.recurrence__field--narrow input {
+	min-width: 0;
+	width: 5rem;
+}
+
+.recurrence__spacer {
+	flex: 1;
+}

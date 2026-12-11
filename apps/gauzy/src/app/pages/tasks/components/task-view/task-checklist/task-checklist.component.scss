@@ -1,0 +1,63 @@
+:host {
+	display: block;
+}
+
+.checklist__progress {
+	margin-bottom: 0.5rem;
+}
+
+.checklist__items {
+	list-style: none;
+	margin: 0 0 0.5rem;
+	padding: 0;
+}
+
+// One line per item: the box, the text, then who and when, as Hubstaff's checklist rows.
+.checklist__item {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.25rem 0;
+
+	&.is-done .checklist__title {
+		text-decoration: line-through;
+		color: var(--text-hint-color);
+	}
+}
+
+.checklist__title {
+	flex: 1 1 auto;
+	min-width: 0;
+	cursor: text;
+	overflow-wrap: anywhere;
+}
+
+.checklist__title-input {
+	flex: 1 1 auto;
+}
+
+.checklist__assignee,
+.checklist__due {
+	font-size: 0.8rem;
+	border: 1px solid var(--border-basic-color-3);
+	border-radius: 0.25rem;
+	background: var(--background-basic-color-1);
+	color: var(--text-basic-color);
+	padding: 0.1rem 0.25rem;
+	max-width: 10rem;
+}
+
+.checklist__meta {
+	font-size: 0.8rem;
+	color: var(--text-hint-color);
+}
+
+.is-overdue {
+	color: var(--color-danger-default);
+	font-weight: 600;
+}
+
+.checklist__empty {
+	color: var(--text-hint-color);
+	margin: 0;
+}
