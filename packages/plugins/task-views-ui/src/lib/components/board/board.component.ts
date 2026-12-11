@@ -125,7 +125,7 @@ export class BoardComponent {
 			})),
 			cards: board.cards.map(({ task, ...card }) => ({
 				...card,
-				due: task.dueDate ? formatDate(dueDateShown(task.dueDate), 'mediumDate', this.locale) : null,
+				due: task.dueDate ? formatDate(dueDateShown(task.dueDate), 'd.MM.y', this.locale) : null,
 				overdue: isOverdue(task),
 				estimate: Number(task.estimate) > 0 ? Number(task.estimate) : null,
 				worked: worked.get(String(task.id)) ?? null

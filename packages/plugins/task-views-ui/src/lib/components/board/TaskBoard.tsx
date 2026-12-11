@@ -1,4 +1,4 @@
-import { type CSSProperties, type FC, useMemo, useRef } from 'react';
+import { type CSSProperties, type FC, useMemo, useRef, useState } from 'react';
 import {
 	Kanban,
 	Willow,
@@ -154,14 +154,24 @@ function initialsOf(name: string): string {
 	return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '?').slice(0, 2)).toUpperCase();
 }
 
-const Person: FC<{ person: BoardPerson }> = ({ person }) =>
-	person.imageUrl ? (
-		<img style={styles.person} src={person.imageUrl} alt={person.name} title={person.name} draggable={false} />
+/** A person's picture, or their initials when they have none or it cannot be shown (another site's policy, gone). */
+const Person: FC<{ person: BoardPerson }> = ({ person }) => {
+	const [broken, setBroken] = useState(false);
+	return person.imageUrl && !broken ? (
+		<img
+			style={styles.person}
+			src={person.imageUrl}
+			alt={person.name}
+			title={person.name}
+			draggable={false}
+			onError={() => setBroken(true)}
+		/>
 	) : (
 		<span style={styles.person} title={person.name}>
 			{initialsOf(person.name)}
 		</span>
 	);
+};
 
 /**
  * The board layout of a view, drawn by SVAR Kanban (its MIT edition): one column per status (or per value of the

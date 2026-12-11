@@ -77,4 +77,21 @@ ngx-task-views-board {
   .wx-kanban .wx-board {
     padding: 0;
   }
+
+  // A board that is the whole page (Tasks → Sprint): as tall as the window leaves below the page's head, and its
+  // columns share the width (none narrower than a card reads well), so the statuses show side by side.
+  &.fill {
+    .board {
+      height: max(30rem, calc(100vh - 12.5rem));
+    }
+
+    .wx-column {
+      flex: 1 1 0;
+      min-width: 17rem;
+    }
+
+    .wx-kanban .wx-board {
+      padding: 0;
+    }
+  }
 }
