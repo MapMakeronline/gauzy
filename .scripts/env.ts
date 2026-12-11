@@ -144,6 +144,8 @@ export type Env = Readonly<{
 	DESKTOP_TIMER_APP_WELCOME_TITLE: string;
 	DESKTOP_TIMER_APP_WELCOME_CONTENT: string;
 	DESKTOP_TIMER_APP_PROTOCOL: string;
+	DESKTOP_TIMER_APP_DEFAULT_LANGUAGE: string;
+	DESKTOP_TIMER_APP_PRESET_SERVER_URL: string;
 
 	DESKTOP_APP_NAME: string;
 	DESKTOP_APP_DESCRIPTION: string;
@@ -359,6 +361,10 @@ export const env: Env = cleanEnv(
 		DESKTOP_TIMER_APP_WELCOME_TITLE: str({ default: '' }),
 		DESKTOP_TIMER_APP_WELCOME_CONTENT: str({ default: '' }),
 		DESKTOP_TIMER_APP_PROTOCOL: str({ default: 'gauzy-timer' }),
+		// GARD: a new install of the timer starts in Polish and is connected to our Gauzy API without the
+		// setup wizard (an empty value keeps the wizard / English). Both can be changed later in Settings.
+		DESKTOP_TIMER_APP_DEFAULT_LANGUAGE: str({ default: 'pl' }),
+		DESKTOP_TIMER_APP_PRESET_SERVER_URL: str({ default: 'https://czas-api.biurogard.com' }),
 
 		DESKTOP_APP_NAME: str({
 			default: 'gauzy-desktop'

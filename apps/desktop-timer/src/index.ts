@@ -50,6 +50,7 @@ import { DesktopSetupConfig } from '@gauzy/contracts';
 import {
 	AppError,
 	AppMenu,
+	applyFirstRunPreset,
 	AppWindowManager,
 	DesktopDialog,
 	DesktopThemeListener,
@@ -521,13 +522,29 @@ app.on('ready', async () => {
 	});
 	report = new ErrorReport(new ErrorReportRepository(process.env.REPO_OWNER, process.env.REPO_NAME));
 
-	const configs: any = store.get('configs');
 	const settings: any = store.get('appSetting');
 
 	if (!settings) {
 		launchAtStartup(true, false);
 		LocalStore.setAllDefaultConfig();
 	}
+
+	// The build's preset (language of a new install, server without the setup wizard). It only fills in
+	// what the person has not chosen yet, see applyFirstRunPreset.
+	const preset = applyFirstRunPreset(
+		{
+			language: (environment as any).DEFAULT_LANGUAGE,
+			serverUrl: (environment as any).PRESET_SERVER_URL,
+			awHost: environment.AWHost
+		},
+		{ settings, configs: store.get('configs') as IConfig | undefined },
+		LocalStore
+	);
+	if (preset.language || preset.config) {
+		log.info('First run preset applied:', preset.language ?? '-', preset.config?.serverUrl ?? '-');
+	}
+
+	const configs: any = store.get('configs');
 
 	// Setup Akita storage handler for IPC communication
 	setupAkitaStorageHandler();

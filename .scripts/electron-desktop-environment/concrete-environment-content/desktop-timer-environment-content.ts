@@ -27,6 +27,8 @@ export class DesktopTimerEnvironmentContent implements IContentGenerator {
 			WELCOME_TITLE: '${variable.DESKTOP_TIMER_APP_WELCOME_TITLE || variable.WELCOME_TITLE || ''}',
 			WELCOME_CONTENT: '${variable.DESKTOP_TIMER_APP_WELCOME_CONTENT || variable.WELCOME_CONTENT || ''}',
 			PROTOCOL: '${variable.DESKTOP_TIMER_APP_PROTOCOL || variable.PROTOCOL || 'gauzy-timer'}',
+			DEFAULT_LANGUAGE: '${variable.DESKTOP_TIMER_APP_DEFAULT_LANGUAGE || ''}',
+			PRESET_SERVER_URL: '${variable.DESKTOP_TIMER_APP_PRESET_SERVER_URL || ''}',
 			IS_DESKTOP_TIMER: ${true},
 			IS_DESKTOP: ${false},
 			IS_SERVER: ${false},

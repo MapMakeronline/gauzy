@@ -135,6 +135,10 @@
 			"allowToChangeInstallationDirectory": true,
 			"allowElevation": true,
 			"installerIcon": "icon.ico",
+			"installerLanguages": [
+				"pl_PL"
+			],
+			"language": "1045",
 			"artifactName": "${name}-${arch}-${version}.${ext}",
 			"deleteAppDataOnUninstall": true,
 			"menuCategory": true
