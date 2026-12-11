@@ -125,6 +125,55 @@ export class TaskOverviewPageComponent implements OnInit {
 		}
 	}
 
+	/** The row whose document link is being typed, and the link. */
+	documentFor: ID | null = null;
+	documentUrl = '';
+	savingDocument = false;
+
+	/** Adding a document link needs the right to edit tasks, as on the task's page. */
+	get canEditTasks(): boolean {
+		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_EDIT);
+	}
+
+	startDocument(row: ITaskOverviewRow): void {
+		this.documentFor = row.id;
+		this.documentUrl = '';
+		// The field appears on the next render; put the cursor in it.
+		setTimeout(() => (document.querySelector('.doc-input') as HTMLInputElement | null)?.focus());
+	}
+
+	cancelDocument(): void {
+		this.documentFor = null;
+		this.documentUrl = '';
+	}
+
+	/** Saves the typed link as the task's document (often once the task is done) and shows it in the row. */
+	async saveDocument(row: ITaskOverviewRow): Promise<void> {
+		const url = this.documentUrl.trim();
+		if (!url || this.savingDocument || !this.organization) return;
+		this.savingDocument = true;
+		this._cdr.markForCheck();
+		try {
+			const { id: organizationId, tenantId } = this.organization;
+			const link = await firstValueFrom(
+				this._http.post<{ name: string; url: string }>(`${API_PREFIX}/task-document-link`, {
+					organizationId,
+					tenantId,
+					taskId: row.id,
+					url
+				})
+			);
+			this.rows = this.rows.map((r) => (r.id === row.id ? { ...r, document: { name: link.name, url: link.url } } : r));
+			this.cancelDocument();
+			this.refresh();
+		} catch (error) {
+			this._toastr.danger(error);
+		} finally {
+			this.savingDocument = false;
+			this._cdr.markForCheck();
+		}
+	}
+
 	get canAdd(): boolean {
 		return this._store.hasAnyPermission(PermissionsEnum.ALL_ORG_EDIT, PermissionsEnum.ORG_TASK_ADD);
 	}

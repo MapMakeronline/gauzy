@@ -99,6 +99,7 @@
 				<option value="">{{ 'TASKS_PAGE.OVERVIEW.PROJECT' | translate }}</option>
 				@for (p of view.options.projects; track p.id) {<option [value]="p.id">{{ p.name }}</option>}
 			</select>
+			<nb-checkbox [checked]="includeDone" (checkedChange)="toggleDone($event)">{{ 'TASKS_PAGE.OVERVIEW.SHOW_DONE' | translate }}</nb-checkbox>
 			<button nbButton ghost size="tiny" [attr.aria-expanded]="moreFilters" (click)="moreFilters = !moreFilters">
 				{{ 'TASKS_PAGE.OVERVIEW.MORE_FILTERS' | translate }}
 			</button>
@@ -115,7 +116,6 @@
 						<option value="manager">{{ 'TASKS_PAGE.OVERVIEW.GROUP' | translate }}: {{ 'TASKS_PAGE.OVERVIEW.MANAGER' | translate }}</option>
 					</select>
 					<nb-checkbox [(checked)]="filters.overdueOnly" (checkedChange)="refresh()">{{ 'TASKS_PAGE.OVERVIEW.OVERDUE_ONLY' | translate }}</nb-checkbox>
-					<nb-checkbox [checked]="includeDone" (checkedChange)="toggleDone($event)">{{ 'TASKS_PAGE.OVERVIEW.SHOW_DONE' | translate }}</nb-checkbox>
 				</div>
 			}
 		</div>
@@ -175,6 +175,30 @@
 										<a class="doc" [href]="row.document.url" target="_blank" rel="noopener noreferrer" [title]="row.document.name" [attr.aria-label]="row.document.name">
 											<nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>
 										</a>
+									} @else if (documentFor === row.id) {
+										<input
+											nbInput
+											fieldSize="tiny"
+											type="url"
+											class="doc-input"
+															[(ngModel)]="documentUrl"
+											[disabled]="savingDocument"
+											(keydown.enter)="saveDocument(row)"
+											(keydown.escape)="cancelDocument()"
+											(blur)="documentUrl.trim() ? saveDocument(row) : cancelDocument()"
+											[placeholder]="'TASKS_PAGE.OVERVIEW.DOCUMENT_URL' | translate"
+											[attr.aria-label]="'TASKS_PAGE.OVERVIEW.DOCUMENT_URL' | translate"
+										/>
+									} @else if (canEditTasks) {
+										<button
+											type="button"
+											class="doc-add"
+											(click)="startDocument(row)"
+											[title]="'TASKS_PAGE.OVERVIEW.ADD_DOCUMENT' | translate"
+											[attr.aria-label]="'TASKS_PAGE.OVERVIEW.ADD_DOCUMENT' | translate"
+										>
+											<nb-icon icon="plus-outline" aria-hidden="true"></nb-icon>
+										</button>
 									}
 								</td>
 							</tr>
