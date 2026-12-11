@@ -65,6 +65,7 @@ import {
 import { BoardField, BoardMove, boardFieldOf, isBoardMovable } from '../../models/board';
 import { applicableTree, ApplicableTree, conditionsOf, invalidByPath } from '../../models/filter-tree';
 import { browserStorage, lastViewStorageKey, ViewRef, writeLastView } from '../../models/last-view';
+import { readViewDraft, tabStorage, writeViewDraft } from '../../models/view-draft';
 import {
 	BulkAction,
 	bulkRequest,
@@ -448,6 +449,8 @@ export class TaskViewsPageComponent implements OnInit {
 
 		this.registerShortcuts();
 		this.destroyRef.onDestroy(() => {
+			// Leaving for a task's page: the view's unsaved edits wait in this tab for the way back.
+			this.keepDraft();
 			if (this.filterTimer) clearTimeout(this.filterTimer);
 			if (this.undoTimer) clearTimeout(this.undoTimer);
 			if (this.centerFrame !== null) cancelAnimationFrame(this.centerFrame);
@@ -484,6 +487,31 @@ export class TaskViewsPageComponent implements OnInit {
 			return;
 		}
 		if (stored === `saved:${ref.id}`) writeLastView(storage, last, null);
+	}
+
+	/** Whose drafts these are: the signed-in person's in the scope shown. */
+	private draftScope(): { userId: string | null; organizationId: ID | null } {
+		const userId = (this.store.user as IUser | undefined)?.id;
+		return { userId: userId ? String(userId) : null, organizationId: this.scope()?.organizationId ?? null };
+	}
+
+	/** Keeps the open view's draft for this tab, unless the view is still loading (its draft is not its own yet). */
+	private keepDraft(): void {
+		const ref = this.current();
+		if (this.loading() || (ref.kind === 'saved' && !this.savedView())) return;
+		writeViewDraft(tabStorage(), this.draftScope(), ref, this.draft(), this.draftBase());
+	}
+
+	/** The draft the reader left for `ref` in this tab, applied over the view as opened. */
+	private restoreDraft(ref: ViewRef): void {
+		const draft = readViewDraft(tabStorage(), this.draftScope(), ref, this.draftBase());
+		if (draft) this.draft.set(draft);
+	}
+
+	/** The view as opened, before the reader's edits: a saved view's own definition, a built-in view's default. */
+	private draftBase(): TaskViewDefinition {
+		const view = this.savedView();
+		return view ? definitionOf(view) : { ...DEFAULT_DEFINITION, properties: {} };
 	}
 
 	private refOf(key: string | null, viewId: string | null): ViewRef {
@@ -533,6 +561,7 @@ export class TaskViewsPageComponent implements OnInit {
 		if (ref.kind === 'built-in') {
 			this.savedView.set(null);
 			this.draft.set({ ...DEFAULT_DEFINITION, properties: {} });
+			this.restoreDraft(ref);
 			this.remember(ref);
 			await this.reload();
 			return;
@@ -549,6 +578,7 @@ export class TaskViewsPageComponent implements OnInit {
 			if (opening !== this.opening) return;
 			this.savedView.set(view);
 			this.draft.set(definitionOf(view));
+			this.restoreDraft(ref);
 			this.remember(ref);
 			await this.reload();
 		} catch (error) {
