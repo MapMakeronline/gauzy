@@ -1,11 +1,19 @@
 import { HttpClient } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ITask, ITaskStatus, ITaskUpdateInput, TaskStatusEnum } from '@gauzy/contracts';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Angular2SmartTableComponent, Cell, Angular2SmartTableModule } from 'angular2-smart-table';
-import { combineLatest, concatMap, Observable, tap } from 'rxjs';
+import { combineLatest, concatMap, firstValueFrom, Observable, Subscription, tap } from 'rxjs';
 import { TaskTableStore } from '../+state/task-table.store';
+import { TimeTrackerQuery } from '../../+state/time-tracker.query';
+import { IgnitionState, TimeTrackerStore } from '../../+state/time-tracker.store';
+import { TimerStartRequestService } from '../../+state/timer-start-request.service';
+import { AlertComponent } from '../../../dialogs/alert/alert.component';
+import {
+	ITimeTrackerFormState,
+	TimeTrackerFormService
+} from '../../../shared/features/time-tracker-form/time-tracker-form.service';
 import { API_PREFIX } from '../../../constants';
 import { ElectronService } from '../../../electron/services';
 import { LanguageElectronService } from '../../../language/language-electron.service';
@@ -21,7 +29,7 @@ import { TimeTrackerService } from '../../time-tracker.service';
 import { ActionButtonStore } from '../action-button/+state/action-button.store';
 import { SearchTermQuery } from '../search/+state/search-term.query';
 import { SearchTermStore } from '../search/+state/search-term.store';
-import { NbCardModule, NbSpinnerModule } from '@nebular/theme';
+import { NbCardModule, NbDialogService, NbSpinnerModule } from '@nebular/theme';
 import { SearchComponent } from '../search/search.component';
 import { ActionButtonComponent } from '../action-button/action-button.component';
 import { PaginationComponent } from '../../pagination/pagination.component';
@@ -36,11 +44,13 @@ import { AsyncPipe } from '@angular/common';
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [NbCardModule, SearchComponent, ActionButtonComponent, NbSpinnerModule, Angular2SmartTableModule, PaginationComponent, NoDataMessageComponent, AsyncPipe, TranslatePipe]
 })
-export class TaskTableComponent implements OnInit, AfterViewInit {
+export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 	private _smartTable: Angular2SmartTableComponent;
 	public smartTableSource: CachedServerDataSource;
 	public smartTableSettings: any;
 	public loading$!: Observable<boolean>;
+	/** The rows of the current source, watched to show the timer's task (ended on the next source). */
+	private _sourceChanges: Subscription;
 
 	@ViewChild('smartTable')
 	public set smartTable(content: Angular2SmartTableComponent) {
@@ -67,8 +77,18 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		private readonly searchTermQuery: SearchTermQuery,
 		private readonly searchTermStore: SearchTermStore,
 		private readonly taskCacheService: TaskCacheService,
-		private readonly store: Store
+		private readonly store: Store,
+		private readonly timeTrackerQuery: TimeTrackerQuery,
+		private readonly timeTrackerStore: TimeTrackerStore,
+		private readonly timeTrackerFormService: TimeTrackerFormService,
+		private readonly timerStartRequest: TimerStartRequestService,
+		private readonly dialogService: NbDialogService,
+		private readonly cdr: ChangeDetectorRef
 	) { }
+
+	ngOnDestroy(): void {
+		this._sourceChanges?.unsubscribe();
+	}
 	ngOnInit(): void {
 		combineLatest([
 			this.teamSelectorService.selected$,
@@ -80,51 +100,140 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 				untilDestroyed(this)
 			)
 			.subscribe();
+		// The row of the timer's task follows the timer (a restart on another task, the change dialog).
+		this.taskSelectorService.selected$
+			.pipe(
+				tap(() => this.reselectTimerTask()),
+				untilDestroyed(this)
+			)
+			.subscribe();
 		this.loadSmartTableSettings();
 		this.setSmartTableSource();
-		this.monitorLoadingState();
 	}
 
 	ngAfterViewInit(): void {
 		this.languageElectronService.onLanguageChange(() => {
 			this.loadSmartTableSettings();
 		});
-		this.onChangedSource();
-	}
-
-	private monitorLoadingState(): void {
-		this.loading$ = this.smartTableSource.loading$;
 	}
 
 	public refreshTimer(): void {
 		this.electronService.ipcRenderer.send('refresh-timer');
 	}
 
-	public handleRowSelection(selectionEvent): void {
-		if (this.isNoRowSelected(selectionEvent)) {
-			this.clearSelectedTaskAndRefresh();
-		} else {
-			const selectedRow = selectionEvent.data;
-			this.handleSelectedTaskChange(selectedRow.id);
-			this.handleTimerTaskSelected(selectedRow);
+	/**
+	 * A click on a task. With the timer stopped, the task (and its project) becomes the timer's and the user is
+	 * offered to start working on it. With the timer running, another task is offered as a switch: confirmed,
+	 * the timer restarts on it as from the change dialog (the running time log ends, a new one starts), so the
+	 * timer's task is never changed under a running time log.
+	 */
+	public async handleRowSelection(selectionEvent): Promise<void> {
+		const { state } = this.timeTrackerQuery.ignition;
+		const isStopped = state === IgnitionState.STOPPED;
+		const task: ITask = selectionEvent?.data;
+
+		if (this.isNoRowSelected(selectionEvent) || !task) {
+			// Unselecting a row clears the choice only while nothing is tracked.
+			if (isStopped) {
+				this.clearSelectedTaskAndRefresh();
+			} else {
+				this.handleRowAutoSelection();
+			}
+			return;
 		}
+
+		if (!isStopped) {
+			if (!this.isSwitchable(state) || !this.isDifferentTask(task.id)) {
+				this.reselectTimerTask();
+				return;
+			}
+			const switchTo = await this.confirm('TIMER_TRACKER.TASK_TABLE.SWITCH', task);
+			if (switchTo && this.isSwitchable(this.timeTrackerQuery.ignition.state)) {
+				this.makeSelectable(task);
+				this.timeTrackerStore.ignition({
+					state: IgnitionState.RESTARTING,
+					data: { ...this.timeTrackerFormService.getState(), ...this.selectionOf(task) }
+				});
+			} else {
+				this.reselectTimerTask();
+			}
+			return;
+		}
+
+		this.makeSelectable(task);
+		this.timeTrackerFormService.setState(this.selectionOf(task));
+		this.handleTimerTaskSelected(task);
+		if (await this.confirm('TIMER_TRACKER.TASK_TABLE.START', task)) {
+			this.timerStartRequest.request();
+		}
+	}
+
+	/** A running timer (not between states) can be moved to another task. */
+	private isSwitchable(state: IgnitionState): boolean {
+		return state === IgnitionState.STARTED || state === IgnitionState.RESTARTED;
+	}
+
+	/** The timer's choice for a task of the table: its project (and that project's client) with it. */
+	private selectionOf(task: ITask): Partial<ITimeTrackerFormState> {
+		const projectId = task.projectId ?? task.project?.id ?? null;
+		return {
+			taskId: task.id,
+			projectId,
+			...(projectId && task.project && { clientId: task.project.organizationContactId ?? null })
+		};
+	}
+
+	/**
+	 * Puts the task and its project in the timer's lists (without choosing them), so that choosing them by id
+	 * finds them even when they are not on the pages loaded there.
+	 */
+	private makeSelectable(task: ITask): void {
+		const keepTotal = (service: ProjectSelectorService | TaskSelectorService) =>
+			service.selectorStore.getValue().total ?? 0;
+		if (task.project?.id) {
+			this.projectSelectorService.selectorStore.updateInfiniteList({
+				data: [task.project],
+				total: keepTotal(this.projectSelectorService)
+			});
+		}
+		this.taskSelectorService.selectorStore.updateInfiniteList({
+			data: [task],
+			total: keepTotal(this.taskSelectorService)
+		});
+	}
+
+	/** Shows the timer's task as the selected row again (a switch declined or not possible). */
+	private reselectTimerTask(): void {
+		this.clearItem();
+		this.handleRowAutoSelection();
+	}
+
+	private async confirm(key: string, task: ITask): Promise<boolean> {
+		const params = { title: task.title };
+		const dialog = this.dialogService.open(AlertComponent, {
+			context: {
+				data: {
+					title: this.translateService.instant(`${key}.TITLE`),
+					message: this.translateService.instant(`${key}.MESSAGE`, params),
+					confirmText: this.translateService.instant(`${key}.CONFIRM`),
+					dismissText: this.translateService.instant('TIMER_TRACKER.TASK_TABLE.NOT_NOW'),
+					status: 'primary'
+				}
+			},
+			backdropClass: 'backdrop-blur'
+		});
+		return !!(await firstValueFrom(dialog.onClose));
 	}
 
 	private async handleTimerTaskSelected(task: Record<string, any>) {
 		try {
 			await this.electronService.ipcRenderer.invoke('TASK_SELECTED', {
-				projectId: task.taskStatus?.projectId,
+				projectId: task.projectId ?? task.project?.id,
 				taskId: task.id,
 				organizationId: task.organizationId
 			});
 		} catch (error) {
 			console.error('Failed to send TASK_SELECTED event:', error);
-		}
-	}
-
-	private handleSelectedTaskChange(selectedTaskId: string): void {
-		if (this.isDifferentTask(selectedTaskId)) {
-			this.taskSelectorService.selected = selectedTaskId;
 		}
 	}
 
@@ -292,8 +401,16 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		// Register operator to handle task responses
 		source.registerOperatorFunction(concatMap((res: ITask[]) => this.mergeTaskWithStatistics(res)));
 
-		// Assign source to the component property
+		// Assign source to the component property; its loading state and its rows are watched from now on
+		// (the table used to watch the first source only, so a later one never showed the timer's task).
 		this.smartTableSource = source;
+		this.loading$ = source.loading$;
+		this._sourceChanges?.unsubscribe();
+		this._sourceChanges = source
+			.onChanged()
+			.pipe(tap(() => this.reselectTimerTask()))
+			.subscribe();
+		this.cdr.markForCheck();
 	}
 
 	private async mergeTaskWithStatistics(tasks: ITask[]): Promise<ITask[]> {
@@ -326,22 +443,9 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		}
 	}
 
-	private onChangedSource(): void {
-		this.smartTable.source
-			.onChanged()
-			.pipe(
-				tap(() => {
-					this.clearItem();
-					this.handleRowAutoSelection();
-				}),
-				untilDestroyed(this)
-			)
-			.subscribe();
-	}
-
 	private handleRowAutoSelection(): void {
 		const { selectedId } = this.taskSelectorService;
-		if (!selectedId) return;
+		if (!selectedId || !this.smartTable?.grid) return;
 		const row = this.findRowById(selectedId);
 		if (row) {
 			this.smartTable.grid.selectRow(row);

@@ -6743,6 +6743,19 @@
 		"STOP_TIMER_CHANGE_CLIENT": "Proszę zatrzymaj czasomierz przed zmianą klienta",
 		"ADD_CONTACT": "Dodaj kontakt",
 		"ADD_TASK": "Dodaj zadanie",
+		"TASK_TABLE": {
+			"START": {
+				"TITLE": "Rozpocznij pracę",
+				"MESSAGE": "Rozpocząć pracę nad zadaniem „{{ title }}”?",
+				"CONFIRM": "Rozpocznij"
+			},
+			"SWITCH": {
+				"TITLE": "Zmiana zadania",
+				"MESSAGE": "Timer działa. Przełączyć go na zadanie „{{ title }}”? Bieżący wpis czasu kończy się teraz i zaczyna się nowy.",
+				"CONFIRM": "Przełącz"
+			},
+			"NOT_NOW": "Nie teraz"
+		},
 		"STOP_TIMER_CHANGE_PROJECT": "Przed zmianą projektu proszę zatrzymać timer",
 		"STOP_TIMER_CHANGE_TASK": "Przed zmianą zadania proszę zatrzymać stoper",
 		"STOP_TIMER_CHANGE_DESCRIPTION": "Proszę zatrzymać licznik czasu przed zmianą opisu",
