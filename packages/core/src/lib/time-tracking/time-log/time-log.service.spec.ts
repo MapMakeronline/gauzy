@@ -862,6 +862,24 @@ describe('TimeLogService', () => {
 				// The logs it was priced from stay out of the answer
 				expect(report[0].project).not.toHaveProperty('timeLogs');
 			});
+
+			it('selects the time logs of its filtered join, and joins them only once (no second, unfiltered join)', async () => {
+				const projectBuilder = new RecordingQueryBuilder('organization_project');
+				Object.assign(service.typeOrmOrganizationProjectRepository, {
+					createQueryBuilder: () => projectBuilder
+				});
+				const setFindOptions = jest.spyOn(projectBuilder, 'setFindOptions');
+
+				await service.getProjectBudgetLimit(request);
+
+				const [{ relations }] = setFindOptions.mock.calls[0] as unknown as [{ relations: Record<string, any> }];
+				expect(relations ?? {}).not.toHaveProperty('timeLogs');
+				expect(projectBuilder.addedSelects).toEqual(['timeLogs', 'employee']);
+				expect(projectBuilder.expressionMap.joinAttributes.map(({ alias }) => alias.name)).toEqual([
+					'timeLogs',
+					'employee'
+				]);
+			});
 		});
 	});
 

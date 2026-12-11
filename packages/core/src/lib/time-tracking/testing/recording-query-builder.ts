@@ -45,6 +45,14 @@ export class RecordingQueryBuilder {
 		return this;
 	}
 
+	/** The aliases selected beside the find options, in order, as `addSelect` was called with them. */
+	readonly addedSelects: string[] = [];
+
+	addSelect(selection: string | string[]): this {
+		this.addedSelects.push(...(Array.isArray(selection) ? selection : [selection]));
+		return this;
+	}
+
 	/** A sub-query whose SQL a condition callback embeds (`EXISTS (...)`, `IN (...)`), like typeorm's `subQuery()`. */
 	subQuery(): RecordingSubQuery {
 		return new RecordingSubQuery(this);

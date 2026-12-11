@@ -1380,7 +1380,10 @@ export class TimeLogService extends TenantAwareCrudService<TimeLog> {
 				// Step 1: Create a query builder for the OrganizationProject entity
 				const query = this.typeOrmOrganizationProjectRepository.createQueryBuilder('organization_project');
 
-				// Inner join with related entities (employee, timeLogs)
+				// The time logs (and their employees) are joined once, filtered by the conditions below. A second,
+				// unfiltered join of the same relations through `relations` multiplied the rows by every time log of every
+				// project, which ran the server out of memory on a large organization. The filtered join is the one
+				// selected (after the find options, below), so the report prices the logs of the range, as before.
 				query.innerJoin(`${query.alias}.timeLogs`, 'timeLogs');
 				query.innerJoin(`timeLogs.employee`, 'employee');
 
@@ -1396,12 +1399,9 @@ export class TimeLogService extends TenantAwareCrudService<TimeLog> {
 						currency: true,
 						color: true
 					},
-					relations: {
-						timeLogs: {
-							employee: true
-						}
-					}
+					relations: {}
 				});
+				query.addSelect('timeLogs').addSelect('employee');
 				query.andWhere(
 					new Brackets((qb: WhereExpressionBuilder) => {
 						qb.andWhere(p(`"${query.alias}"."organizationId" =:organizationId`), {
