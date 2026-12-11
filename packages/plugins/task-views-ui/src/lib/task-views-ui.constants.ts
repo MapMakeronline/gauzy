@@ -16,11 +16,6 @@ export const TASK_VIEWS_SECTIONS_LOCATION = 'task-views-sections' as const;
 export const TASK_VIEWS_NAV_SECTION_ID = 'tasks';
 export const TASK_VIEWS_NAV_ID = 'tasks-views';
 
-/** Tasks → Sprint: the board of the sprint running today (/pages/task-sprint), below Views. */
-export const TASK_SPRINT_PATH = 'task-sprint';
-export const TASK_SPRINT_LINK = `/pages/${TASK_SPRINT_PATH}`;
-export const TASK_SPRINT_NAV_ID = 'tasks-sprint';
-
 /** Settings → Keyboard shortcuts (`settings-sections`). */
 export const KEYBOARD_SETTINGS_PATH = 'keyboard-shortcuts';
 export const KEYBOARD_SETTINGS_LINK = `/pages/settings/${KEYBOARD_SETTINGS_PATH}`;

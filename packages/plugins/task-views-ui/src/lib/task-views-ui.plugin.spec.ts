@@ -24,7 +24,6 @@ import {
 	KEYBOARD_SETTINGS_NAV_ID,
 	SETTINGS_NAV_SECTION_ID,
 	TASK_VIEW_ACTIONS_SLOT,
-	TASK_SPRINT_NAV_ID,
 	TASK_VIEWS_NAV_ID,
 	TASK_VIEWS_NAV_SECTION_ID
 } from './task-views-ui.constants';
@@ -102,7 +101,7 @@ describe('TaskViewsUiPlugin', () => {
 		registerTaskViewsEntryPoints(injector);
 		available$.next(true);
 		expect(nav.addNavMenuItems).toHaveBeenCalledWith(
-			[expect.objectContaining({ id: TASK_VIEWS_NAV_ID }), expect.objectContaining({ id: TASK_SPRINT_NAV_ID })],
+			[expect.objectContaining({ id: TASK_VIEWS_NAV_ID })],
 			TASK_VIEWS_NAV_SECTION_ID
 		);
 		expect(nav.addNavMenuItems).toHaveBeenCalledWith(
