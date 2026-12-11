@@ -97,8 +97,9 @@ export class ProjectSelectorComponent extends AbstractSelectorComponent<IOrganiz
 	}
 
 	public get disabled$(): Observable<boolean> {
+		// A running timer locks the timer's own project choice, not a form's (e.g. "Add task" while tracking).
 		return combineLatest([this.timeTrackerQuery.disabled$, this.isDisabled$.asObservable()]).pipe(
-			map(([disabled, selectorDisabled]) => disabled || selectorDisabled)
+			map(([disabled, selectorDisabled]) => (this.useStore && disabled) || selectorDisabled)
 		);
 	}
 
