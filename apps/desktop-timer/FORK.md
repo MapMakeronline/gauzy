@@ -1,7 +1,8 @@
 # Desktop timer — zmiany w forku
 
 Ten dokument opisuje, czym timer desktopowy w tym forku różni się od Ever Gauzy, dlaczego, jak go zbudować i jak
-testować. Gałąź: `gard/desktop-timer` (od `gard/release-overview`, czyli wersji API, z którą timer ma działać).
+testować. Gałąź: `feat/desktop-timer` (od `develop`, PR do `develop`). Jak inne gałęzie forka trafia do wydania przez
+scalenie do gałęzi wydania (`gard/release-*`), z której budujemy produkcję.
 
 > Repozytorium jest publiczne: nie wpisuj tu adresów serwerów, danych logowania ani szczegółów infrastruktury.
 > Trzymaj je w dokumentacji wewnętrznej.
@@ -33,7 +34,7 @@ są wspólne z `apps/desktop` (Gauzy Desktop), więc zmiany działają też tam.
 | Bez wykrywania bezczynności           | Nie ma pytania „czy nadal pracujesz?” po minutach bez myszy/klawiatury.                                                                                                                                                            | `desktop-lib/src/lib/config/inactivity-policy.ts` (`DETECT_INACTIVITY`)                                                     |
 | Bez poziomu aktywności                | Odcinki czasu wysyłają 0 % aktywności klawiatury, myszy i ogólnej (także z ActivityWatch). Licznik dalej działa, bo odmierza czas wysyłki odcinków.                                                                                 | `inactivity-policy.ts` (`MEASURE_INPUT_ACTIVITY`), `desktop-lib/src/lib/desktop-timer.ts`                                    |
 | Świeższe dane                         | Pamięć podręczna: zadania 1 dzień → 30 s, projekty 1 h → 30 s, użytkownik z ustawieniami organizacji 24 h → 5 min.                                                                                                                 | `desktop-ui-lib/src/lib/services/*-cache.service.ts`                                                                         |
-| Tłumaczenia                           | `TASKS_PAGE.DUE_DATE` (pl) „Termin płatności” → „Termin wykonania” (sekcja faktur bez zmian); nowe klucze `TIMER_TRACKER.TASK_REQUIRED` i `TIMER_TRACKER.TASK_TABLE.*` (pl, en).                                                  | `packages/ui-core/i18n/assets/i18n/{pl,en}.json` (build timera kopiuje je do aplikacji)                                     |
+| Tłumaczenia                           | `TASKS_PAGE.DUE_DATE` (pl) „Termin płatności” → „Termin wykonania” (sekcja faktur bez zmian); nowe klucze `TIMER_TRACKER.TASK_REQUIRED`, `TIMER_TRACKER.TASK_FORM.*` i `TIMER_TRACKER.TASK_TABLE.*` (pl, en).                                                  | `packages/ui-core/i18n/assets/i18n/{pl,en}.json` (build timera kopiuje je do aplikacji)                                     |
 
 ## Reguły „na sztywno” — jak je przywrócić
 
@@ -163,5 +164,8 @@ Lista do sprawdzenia w działającej aplikacji:
 - **Ukrywanie zakończonych zadań w tabeli** — robione osobno (inna gałąź); przy łączeniu uwaga na konflikty w
   `task-table/`.
 - **Sprint w formularzu** pokazuje sprinty projektu z `/organization-sprint` (bez zakończonych). Gdy projekty nie mają
-  sprintów, pole zostaje na „Bez sprintu (backlog)”.
+  sprintów, pole zostaje na „Bez sprintu (backlog)”. Lista wymaga uprawnienia `ORG_SPRINT_VIEW`: na samym `develop`
+  pracownik go domyślnie nie ma (dodaje je gałąź `gard/hubstaff-parity`) — wtedy pole jest puste, a zadanie trafia do
+  backlogu. Etykiety pola to własne klucze timera `TIMER_TRACKER.TASK_FORM.*` (nie `TASKS_PAGE.SPRINT`, żeby nie
+  kolidować z tą gałęzią przy scalaniu).
 - Komunikat `TASK_SELECTED` z tabeli ma obsługę tylko w aplikacji `agent`; w timerze jest ignorowany (błąd łapany).

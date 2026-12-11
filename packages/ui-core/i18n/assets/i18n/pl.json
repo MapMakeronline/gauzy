@@ -6744,6 +6744,10 @@
 		"ADD_CONTACT": "Dodaj kontakt",
 		"ADD_TASK": "Dodaj zadanie",
 		"TASK_REQUIRED": "Wybierz zadanie, aby rozpocząć pracę.",
+		"TASK_FORM": {
+			"SPRINT": "Sprint",
+			"NO_SPRINT": "Bez sprintu (backlog)"
+		},
 		"TASK_TABLE": {
 			"START": {
 				"TITLE": "Rozpocznij pracę",
