@@ -4810,6 +4810,7 @@
 			"GROUP_NONE": "Brak",
 			"OVERDUE_ONLY": "Tylko po terminie",
 			"MORE_FILTERS": "Więcej filtrów",
+			"SPRINT": "Sprint",
 			"ESTIMATE_GUESSED": "Brak szacunku: mediana {{ count }} podobnych ukończonych zadań",
 			"SHOW_DONE": "Pokaż ukończone",
 			"COL_TASK": "Zadanie",

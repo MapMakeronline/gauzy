@@ -53,6 +53,17 @@ export interface ITaskOverviewRow {
 	/** Seconds logged on the task since `weekStart`. */
 	workedThisWeek: number;
 	document?: { name: string; url: string } | null;
+	/** The task's sprint, if it is in one. */
+	sprint?: ITaskOverviewSprint | null;
+}
+
+export interface ITaskOverviewSprint {
+	id: ID;
+	name: string;
+	startDate?: Date | string | null;
+	endDate?: Date | string | null;
+	/** The sprint's project, to tell apart sprints of the same name. */
+	projectName?: string | null;
 }
 
 export interface ITaskOverview {

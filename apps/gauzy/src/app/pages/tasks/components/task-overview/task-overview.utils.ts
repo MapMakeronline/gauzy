@@ -1,21 +1,62 @@
-import { ID, ITaskOverviewPerson, ITaskOverviewRow } from '@gauzy/contracts';
+import { ID, ITaskOverviewPerson, ITaskOverviewRow, ITaskOverviewSprint } from '@gauzy/contracts';
 
 /** The bars of the time column share one scale, at least this many hours wide. */
 export const MIN_SCALE_HOURS = 8;
 /** On a bar shorter than this share of its scale the hours sit after the bar, not on it. */
 export const LABEL_INSIDE_SHARE = 0.28;
 
-export type OverviewGroupBy = 'none' | 'person' | 'project' | 'manager';
+export type OverviewGroupBy = 'none' | 'person' | 'project' | 'manager' | 'sprint';
 
 export interface IOverviewFilters {
 	search: string;
 	personId: ID | '';
 	projectId: ID | '';
 	managerId: ID | '';
+	sprintId: ID | '';
 	overdueOnly: boolean;
 }
 
-export const EMPTY_FILTERS: IOverviewFilters = { search: '', personId: '', projectId: '', managerId: '', overdueOnly: false };
+export const EMPTY_FILTERS: IOverviewFilters = {
+	search: '',
+	personId: '',
+	projectId: '',
+	managerId: '',
+	sprintId: '',
+	overdueOnly: false
+};
+
+const time = (value?: Date | string | null) => (value ? new Date(value).getTime() : NaN);
+
+/** A sprint as the lists name it: `Sprint 50 · Strona www · 07.12–20.12`. */
+export function sprintLabel(sprint: ITaskOverviewSprint): string {
+	const day = (value?: Date | string | null) => {
+		const d = new Date(value as string);
+		return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+	};
+	const dates = sprint.startDate && sprint.endDate ? `${day(sprint.startDate)}–${day(sprint.endDate)}` : '';
+	return [sprint.name, sprint.projectName, dates].filter(Boolean).join(' · ');
+}
+
+/**
+ * Sprints in the order a reader wants them: the ones running now first, then the coming ones (soonest first), then
+ * the past ones (latest first), then those without dates.
+ */
+export function compareSprints(a: ITaskOverviewSprint, b: ITaskOverviewSprint, now: Date = new Date()): number {
+	const t = now.getTime();
+	const rank = (s: ITaskOverviewSprint) => {
+		const start = time(s.startDate);
+		const end = time(s.endDate);
+		if (Number.isNaN(start)) return 3;
+		if (start <= t && (Number.isNaN(end) || t <= end)) return 0;
+		return start > t ? 1 : 2;
+	};
+	const ra = rank(a);
+	const rb = rank(b);
+	if (ra !== rb) return ra - rb;
+	if (ra === 1) return time(a.startDate) - time(b.startDate);
+	if (ra === 0 || ra === 2) return time(b.startDate) - time(a.startDate) || a.name.localeCompare(b.name, 'pl');
+	return a.name.localeCompare(b.name, 'pl');
+}
 
 /** Seconds as the page writes hours: `7,5 h`, `0 h`. */
 export function hoursLabel(seconds: number): string {
@@ -29,6 +70,7 @@ export function matchesFilters(row: ITaskOverviewRow, filters: IOverviewFilters)
 	if (filters.personId && !row.assignees.some((p) => p.id === filters.personId)) return false;
 	if (filters.projectId && row.project?.id !== filters.projectId) return false;
 	if (filters.managerId && !row.managers.some((p) => p.id === filters.managerId)) return false;
+	if (filters.sprintId && row.sprint?.id !== filters.sprintId) return false;
 	const words = filters.search.trim().toLowerCase();
 	if (words) {
 		const text = `${row.key} ${row.title} ${row.project?.name || ''} ${row.assignees.map((p) => p.name).join(' ')}`.toLowerCase();
@@ -42,6 +84,7 @@ export function filterOptions(rows: ITaskOverviewRow[]): {
 	people: ITaskOverviewPerson[];
 	projects: ITaskOverviewPerson[];
 	managers: ITaskOverviewPerson[];
+	sprints: { id: ID; name: string }[];
 } {
 	const collect = (pick: (row: ITaskOverviewRow) => ITaskOverviewPerson[]) => {
 		const byId = new Map<ID, ITaskOverviewPerson>();
@@ -51,7 +94,10 @@ export function filterOptions(rows: ITaskOverviewRow[]): {
 	return {
 		people: collect((row) => row.assignees),
 		projects: collect((row) => (row.project ? [row.project] : [])),
-		managers: collect((row) => row.managers)
+		managers: collect((row) => row.managers),
+		sprints: [...new Map(rows.filter((row) => row.sprint?.id).map((row) => [row.sprint.id, row.sprint])).values()]
+			.sort((a, b) => compareSprints(a, b))
+			.map((sprint) => ({ id: sprint.id, name: sprintLabel(sprint) }))
 	};
 }
 
@@ -64,6 +110,19 @@ export interface IOverviewGroup {
 
 export function groupRows(rows: ITaskOverviewRow[], by: OverviewGroupBy, noneLabel: string): IOverviewGroup[] {
 	if (by === 'none') return [{ key: 'all', label: '', rows }];
+	if (by === 'sprint') {
+		const bySprint = new Map<string, { sprint: ITaskOverviewSprint | null; group: IOverviewGroup }>();
+		for (const row of rows) {
+			const key = row.sprint?.id || '';
+			if (!bySprint.has(key)) {
+				bySprint.set(key, { sprint: row.sprint || null, group: { key, label: row.sprint ? sprintLabel(row.sprint) : noneLabel, rows: [] } });
+			}
+			bySprint.get(key).group.rows.push(row);
+		}
+		return [...bySprint.values()]
+			.sort((a, b) => (!a.sprint ? 1 : !b.sprint ? -1 : compareSprints(a.sprint, b.sprint)))
+			.map((entry) => entry.group);
+	}
 	const groups = new Map<string, IOverviewGroup>();
 	const add = (key: string, label: string, row: ITaskOverviewRow) => {
 		if (!groups.has(key)) groups.set(key, { key, label, rows: [] });
