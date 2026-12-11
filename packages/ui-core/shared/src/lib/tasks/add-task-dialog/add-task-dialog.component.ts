@@ -41,6 +41,11 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 	employees: IEmployee[] = [];
 	teams: IOrganizationTeam[] = [];
 	selectedMembers: string[] = [];
+	/**
+	 * A task is assigned to one person. A task that already has several (a shared one, kept from before) stays as it
+	 * is, so opening it does not drop anyone; it can be narrowed to one by hand.
+	 */
+	singleMember = true;
 	selectedTeams: string[] = [];
 	selectedModules: string[] = [];
 	selectedTask: ITask;
@@ -172,7 +177,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 				filter((employee: ISelectedEmployee) => !!employee && !!employee.id),
 				tap((employee: ISelectedEmployee) => {
 					if (!this.selectedTask) {
-						this.selectedMembers.push(employee.id);
+						this.selectedMembers = [employee.id];
 					}
 				}),
 				untilDestroyed(this)
@@ -244,6 +249,7 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 
 			// Load both members and teams - now supporting dual assignment
 			this.selectedMembers = (members || []).map((member) => member.id);
+			this.singleMember = this.selectedMembers.length <= 1;
 			this.selectedTeams = (teams || []).map((team) => team.id);
 			this.selectedModules = (modules || []).map((module) => module.id);
 
@@ -346,8 +352,8 @@ export class AddTaskDialogComponent extends TranslationBaseComponent implements 
 		this.employees = items;
 	}
 
-	onMembersSelected(members: string[]) {
-		this.selectedMembers = members;
+	onMembersSelected(members: string[] | string | null) {
+		this.selectedMembers = ([] as string[]).concat(members ?? []).filter(Boolean);
 	}
 
 	async loadTeams() {

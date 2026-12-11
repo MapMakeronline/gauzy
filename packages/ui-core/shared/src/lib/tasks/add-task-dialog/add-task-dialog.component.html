@@ -65,7 +65,8 @@
             <ga-employee-multi-select
               label=""
               placeholder="FORM.PLACEHOLDERS.CHOOSE_EMPLOYEES"
-              [selectedEmployeeIds]="selectedMembers"
+              [multiple]="!singleMember"
+              [selectedEmployeeIds]="singleMember ? (selectedMembers[0] ?? null) : selectedMembers"
               [allEmployees]="employees"
               (selectedChange)="onMembersSelected($event)"
               >
