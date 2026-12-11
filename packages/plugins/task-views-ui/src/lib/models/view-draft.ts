@@ -1,6 +1,13 @@
 import { ITaskViewFilterGroup } from '@gauzy/contracts';
 import { LastViewScope, LastViewStorage, ViewRef, viewPath } from './last-view';
-import { groupingOf, orderingOf, TASK_VIEW_LAYOUTS, TaskViewDefinition, TaskViewLayout } from './view-definition';
+import {
+	groupingOf,
+	hiddenColumnsIn,
+	orderingOf,
+	TASK_VIEW_LAYOUTS,
+	TaskViewDefinition,
+	TaskViewLayout
+} from './view-definition';
 
 /**
  * A view's unsaved edits (its filter, grouping, ordering, properties, layout) as the reader left them in this browser
@@ -78,6 +85,7 @@ export function readViewDraft(
 						Object.entries(properties as Record<string, unknown>).filter(([, shown]) => typeof shown === 'boolean')
 				  ) as Record<string, boolean>
 				: {},
-		layout: TASK_VIEW_LAYOUTS.includes(value['layout'] as TaskViewLayout) ? (value['layout'] as TaskViewLayout) : 'list'
+		layout: TASK_VIEW_LAYOUTS.includes(value['layout'] as TaskViewLayout) ? (value['layout'] as TaskViewLayout) : 'list',
+		hiddenColumns: hiddenColumnsIn(value['hiddenColumns'])
 	};
 }

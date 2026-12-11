@@ -13,7 +13,7 @@ import {
 	untracked,
 	ViewEncapsulation
 } from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ID, ITask, ITaskViewGroupCount } from '@gauzy/contracts';
 import { dueDateShown } from '@gauzy/ui-core/common';
 import { TimesheetStatisticsService } from '@gauzy/ui-core/core';
@@ -37,8 +37,57 @@ const WORKED_FROM = '2000-01-01T00:00:00.000Z';
 @Component({
 	selector: 'ngx-task-views-board',
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ReactHostDirective],
-	template: `<div class="board" [gaReactHost]="component" [props]="props()"></div>`,
+	imports: [ReactHostDirective, TranslatePipe],
+	template: `
+		<div class="board-toolbar">
+			<button
+				type="button"
+				class="board-columns-toggle"
+				[class.is-filtered]="hiddenCount() > 0"
+				[attr.aria-expanded]="columnsOpen()"
+				aria-controls="board-columns-menu"
+				(click)="columnsOpen.set(!columnsOpen())"
+			>
+				{{
+					hiddenCount()
+						? ('TASK_VIEWS.BOARD.COLUMNS_HIDDEN' | translate: { count: hiddenCount() })
+						: ('TASK_VIEWS.BOARD.COLUMNS' | translate)
+				}}
+			</button>
+			@if (columnsOpen()) {
+				<div
+					id="board-columns-menu"
+					class="board-columns-menu"
+					role="group"
+					[attr.aria-label]="'TASK_VIEWS.BOARD.COLUMNS_TITLE' | translate"
+					(keydown.escape)="columnsOpen.set(false)"
+				>
+					<div class="board-columns-menu__title">{{ 'TASK_VIEWS.BOARD.COLUMNS_TITLE' | translate }}</div>
+					@for (column of allColumns(); track column.id) {
+						<label class="board-columns-menu__item">
+							<input type="checkbox" [checked]="!isHidden(column.id)" (change)="toggleColumn(column.id)" />
+							@if (column.color) {
+								<span class="board-columns-menu__dot" [style.background-color]="column.color"></span>
+							}
+							<span class="board-columns-menu__label">{{ column.label }}</span>
+							@if (column.count !== null) {
+								<span class="board-columns-menu__count">{{ column.count }}</span>
+							}
+						</label>
+					}
+					@if (hiddenCount()) {
+						<button type="button" class="board-columns-menu__all" (click)="showAll()">
+							{{ 'TASK_VIEWS.BOARD.SHOW_ALL' | translate }}
+						</button>
+					}
+				</div>
+			}
+		</div>
+		@if (allColumns().length && !shownColumnCount()) {
+			<p class="board-all-hidden">{{ 'TASK_VIEWS.BOARD.ALL_HIDDEN' | translate }}</p>
+		}
+		<div class="board" [gaReactHost]="component" [props]="props()"></div>
+	`,
 	styleUrl: './board.component.scss',
 	// The board is drawn by React, outside Angular's scoped styles: the rules are global, each under the host's tag.
 	encapsulation: ViewEncapsulation.None
@@ -56,9 +105,16 @@ export class BoardComponent {
 	/** The platform's counts per column, when the tasks were counted by the board's field. */
 	readonly counts = input<ITaskViewGroupCount[] | null>(null);
 	readonly editable = input(false);
+	/** The ids of the columns the view hides (for the board's field); their cards are not shown either. */
+	readonly hidden = input<string[]>([]);
 
 	readonly opened = output<ID>();
 	readonly moved = output<BoardMove>();
+	/** The columns to hide after a change in the Columns menu: the page keeps them in the view. */
+	readonly hiddenChange = output<string[]>();
+
+	/** Whether the Columns menu is open. */
+	protected readonly columnsOpen = signal(false);
 
 	protected readonly component = TaskBoard as never;
 	/** The language, so the words of the board follow a change of it. */
@@ -112,18 +168,50 @@ export class BoardComponent {
 		return boardOf(this.tasks(), this.field(), this.records(), this.counts(), (key) => (key ? '' : none));
 	});
 
+	/** Every column of the board, hidden or not, as the Columns menu lists them. */
+	protected readonly allColumns = computed(() =>
+		this.board().columns.map((column) => ({
+			...column,
+			label: column.label || this.translate.instant('TASK_VIEWS.FILTER.UNKNOWN')
+		}))
+	);
+
+	/** The hidden ids that name a column of this board (a hidden column no longer there does not count). */
+	private readonly hiddenSet = computed(() => {
+		const ids = new Set(this.board().columns.map((column) => column.id));
+		return new Set(this.hidden().filter((id) => ids.has(id)));
+	});
+
+	protected readonly hiddenCount = computed(() => this.hiddenSet().size);
+	protected readonly shownColumnCount = computed(() => this.board().columns.length - this.hiddenSet().size);
+
+	protected isHidden(id: string): boolean {
+		return this.hiddenSet().has(id);
+	}
+
+	/** Hides a shown column or shows a hidden one; the ids of columns no longer on the board are kept as they were. */
+	protected toggleColumn(id: string): void {
+		const hidden = new Set(this.hidden());
+		if (hidden.has(id)) hidden.delete(id);
+		else hidden.add(id);
+		this.hiddenChange.emit([...hidden]);
+	}
+
+	protected showAll(): void {
+		const onBoard = new Set(this.board().columns.map((column) => column.id));
+		this.hiddenChange.emit(this.hidden().filter((id) => !onBoard.has(id)));
+	}
+
 	protected readonly props = computed<Record<string, unknown>>(() => {
 		this.language();
 		const board = this.board();
+		const hidden = this.hiddenSet();
 		const worked = this.worked();
 		const field = board.field;
 		const records = this.records();
 		const props: TaskBoardProps = {
-			columns: board.columns.map((column) => ({
-				...column,
-				label: column.label || this.translate.instant('TASK_VIEWS.FILTER.UNKNOWN')
-			})),
-			cards: board.cards.map(({ task, ...card }) => ({
+			columns: this.allColumns().filter((column) => !hidden.has(column.id)),
+			cards: board.cards.filter((card) => !hidden.has(card.column)).map(({ task, ...card }) => ({
 				...card,
 				due: task.dueDate ? formatDate(dueDateShown(task.dueDate), 'mediumDate', this.locale) : null,
 				overdue: isOverdue(task),

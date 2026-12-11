@@ -96,6 +96,7 @@ import {
 	DEFAULT_DEFINITION,
 	definitionOf,
 	groupViews,
+	hiddenColumnsOf,
 	isBuiltInViewKey,
 	isPropertyShown,
 	isSameDefinition,
@@ -109,7 +110,8 @@ import {
 	TaskViewDefinition,
 	TaskViewLayout,
 	TaskViewPlacement,
-	TaskViewScope
+	TaskViewScope,
+	withHiddenColumns
 } from '../../models/view-definition';
 import { ShortcutRegistryService } from '../../keyboard/shortcut-registry.service';
 import { browserTimeZone, TaskViewsApiService, TaskViewsScope } from '../../services/task-views-api.service';
@@ -299,6 +301,8 @@ export class TaskViewsPageComponent implements OnInit {
 	protected readonly isList = computed(() => !this.isTimeline() && !this.isBoard());
 	/** What the columns of the board stand for: the view's grouping, statuses when it names none. */
 	protected readonly boardField = computed(() => boardFieldOf(this.draft().groupBy));
+	/** The board columns the view hides for the field its columns stand for. */
+	protected readonly boardHidden = computed(() => hiddenColumnsOf(this.draft(), this.boardField()));
 	protected readonly boardRecords = computed(() => this.options()[GROUPING_OPTIONS[this.boardField()]] ?? []);
 	/** The platform's counts per column, once the tasks read were counted by the board's field. */
 	protected readonly boardCounts = computed(() => (this.countedBy() === this.boardField() ? this.counts() : null));
@@ -775,6 +779,11 @@ export class TaskViewsPageComponent implements OnInit {
 		if (layout !== 'list') this.focusedId.set(null);
 		// A board reads its own pages (larger, counted by its columns): to and from it, the tasks are read again.
 		if ((layout === 'board') !== (previous === 'board')) void this.reload();
+	}
+
+	/** Hides the board columns given (for the board's field): shown at once, saved with the view. */
+	protected setHiddenColumns(ids: string[]): void {
+		this.draft.update((draft) => withHiddenColumns(draft, this.boardField(), ids));
 	}
 
 	protected setGroupBy(groupBy: TaskViewGroupBy): void {

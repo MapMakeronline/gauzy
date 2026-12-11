@@ -442,8 +442,10 @@
 									[records]="boardRecords()"
 									[counts]="boardCounts()"
 									[editable]="canEdit()"
+									[hidden]="boardHidden()"
 									(opened)="openTask($event)"
 									(moved)="moveCard($event)"
+									(hiddenChange)="setHiddenColumns($event)"
 								></ngx-task-views-board>
 							}
 						} @else {
