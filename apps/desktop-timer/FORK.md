@@ -29,7 +29,8 @@ robiły to samo inaczej, obowiązuje poniższe — **ma pierwszeństwo przed res
   założone w jednym projekcie, a zbierają zadania ze wszystkich. Podpowiadany jest sprint aktywny, a gdy żaden
   nie jest aktywny – ten, w którego dniach jest dzisiaj (`tasks/current-sprint.ts`). Na liście nie ma sprintów
   zakończonych ani takich, których ostatni dzień minął (`isSprintOver`): zostaje bieżący i przyszłe.
-  Termin jest pisany po polsku (15.12.2026) i wybierany z kalendarza.
+  Termin jest pisany liczbami, jak w tabeli zadań (2026-12-15), nie „Dec 15, 2026”. Zapis 15.12.2026 nie
+  działa: usługa dat Nebulara czyta pole przez `Date.parse` i pole zostawało puste.
 - **Nowe zadanie widać od razu.** Po zapisie w „Dodaj zadanie” tabela czyta wiersze ponownie, a przy zatrzymanym
   liczniku nowe zadanie (z projektem) staje się zadaniem licznika. Chodzący licznik zostaje przy swoim zadaniu.
   Wcześniej tabela czytała wiersze tylko przy zmianie projektu, zespołu albo wyszukiwania, więc nowe zadanie

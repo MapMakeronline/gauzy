@@ -98,12 +98,12 @@
 								fullWidth
 								id="dueDate"
 								nbInput
-								readonly
 								type="text"
 							/>
-							<!-- GARD: the date as written in Poland (15.12.2026), not "Dec 15, 2026". It is picked in the
-							     calendar: the date service of the timer cannot read a typed date in this format. -->
-							<nb-datepicker #taskDueDatePicker format="dd.MM.yyyy"></nb-datepicker>
+							<!-- GARD: the date in numbers, as the task table writes it ("Termin: 2026-12-15"), not
+							     "Dec 15, 2026". Not 15.12.2026: the date service of the timer reads the field back with
+							     Date.parse, which does not know that format, and the field showed up empty. -->
+							<nb-datepicker #taskDueDatePicker format="yyyy-MM-dd"></nb-datepicker>
 						</div>
 					</div>
 					<div class="col-sm-6">

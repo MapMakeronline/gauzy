@@ -122,10 +122,13 @@ describe('GARD 0.2.2: after the decisions of 14.12', () => {
 		expect(text(`${dialog}.ts`)).toContain('note: new FormControl(null)');
 	});
 
-	it('the due date of "Add task" is written as in Poland and picked in the calendar', () => {
+	it('the due date of "Add task" is written in numbers, in a format the date service can read back', () => {
 		const dialog = text('tasks/tasks.component.html');
-		expect(dialog).toContain('<nb-datepicker #taskDueDatePicker format="dd.MM.yyyy">');
-		expect(dialog).toMatch(/id="dueDate"\s+nbInput\s+readonly/);
+		const format = /<nb-datepicker #taskDueDatePicker format="([^"]+)">/.exec(dialog)?.[1];
+		expect(format).toBe('yyyy-MM-dd');
+		// what the field shows for 15.12.2026 must survive Date.parse (the native date service of Nebular)
+		expect(new Date(Date.parse('2026-12-15')).getDate()).toBe(15);
+		expect(Number.isNaN(Date.parse('15.12.2026'))).toBe(true);
 	});
 
 	it('the title of a question on a coloured header takes the colour of the header text', () => {
