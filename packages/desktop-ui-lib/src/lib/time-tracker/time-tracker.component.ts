@@ -111,6 +111,7 @@ import { TimeTrackerQuery } from './+state/time-tracker.query';
 import { IgnitionState, TimeTrackerStore } from './+state/time-tracker.store';
 import { SoundFilePlayer, TimerSoundService } from './sounds';
 import { isTeamRequired, timerRequiredFields } from './timer-required-fields';
+import { taskClockOffset, taskClockSeconds } from './task-clock';
 import { OrganizationSelectorComponent } from './organization-selector/organization-selector.component';
 import { OrganizationSwitchService } from './organization-selector/organization-switch.service';
 import { HumanizePipe } from './pipes/humanize.pipe';
@@ -197,6 +198,11 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	private _lastTotalWorkedWeek$: BehaviorSubject<number> = new BehaviorSubject(0);
 	private _permissions$: Subject<any> = new Subject();
 	private _lastTime = 0;
+	/**
+	 * GARD: the big counter shows the time of the task that runs now. The seconds of the session (`timer_push`)
+	 * at which the timer was last changed to another task: 0 until the first change.
+	 */
+	private _taskClockOffset = 0;
 	private _isLockSyncProcess = false;
 	private _isLockSyncScreenshotProcess = false;
 	private _startMode = TimerStartMode.STOP;
@@ -853,6 +859,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 					this.timeTrackerStore.update({ isEditing: false });
 					this._timeRun$.next('00:00:00');
 					this._lastTime = 0;
+					this._taskClockOffset = 0;
 				}),
 				untilDestroyed(this)
 			)
@@ -1958,7 +1965,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		this._lastTotalWorkedToday$.next(this._lastTotalWorkedToday + dt);
 		this._lastTotalWorkedWeek$.next(this._lastTotalWorkedWeek + dt);
 		this._lastTime = second;
-		this._timeRun$.next(moment.duration(second, 'seconds').format('hh:mm:ss', { trim: false }));
+		// GARD: the counter shows the task that runs now; the day and the week above count the whole session.
+		this._timeRun$.next(
+			moment
+				.duration(taskClockSeconds(second, this._taskClockOffset), 'seconds')
+				.format('hh:mm:ss', { trim: false })
+		);
 		if (second % OWN_RUN_BEAT_SECONDS === 0) {
 			this.beatOwnRun();
 		}
@@ -3232,6 +3244,15 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		}
 
 		this.isProcessingEnabled = false;
+
+		// GARD: the counter in the window starts again for the new task (display only: the session, the time
+		// logs and the totals of the day and the week are counted as before).
+		this._taskClockOffset = taskClockOffset(this._session, current.startedAt);
+		this._timeRun$?.next(
+			moment
+				.duration(taskClockSeconds(this._lastTime, this._taskClockOffset), 'seconds')
+				.format('hh:mm:ss', { trim: false })
+		);
 
 		asapScheduler.schedule(async () => {
 			const lastTimer = {
