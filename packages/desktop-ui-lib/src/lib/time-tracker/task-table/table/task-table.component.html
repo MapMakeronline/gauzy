@@ -5,7 +5,7 @@
         <ngx-search></ngx-search>
       </div>
       <div class="col-6">
-        <ngx-action-button></ngx-action-button>
+        <ngx-action-button (taskAdded)="onTaskAdded($event)"></ngx-action-button>
       </div>
     </div>
     <div class="row grow">

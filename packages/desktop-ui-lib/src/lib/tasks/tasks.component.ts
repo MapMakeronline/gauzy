@@ -3,6 +3,7 @@ import { FormControl, UntypedFormGroup, Validators, FormsModule, ReactiveFormsMo
 import {
 	IEmployee,
 	IOrganizationSprint,
+	ITask,
 	ITaskCreateInput,
 	ITaskPriority,
 	ITaskStatus,
@@ -59,6 +60,7 @@ export class TasksComponent implements OnInit {
 	@Output() newTaskCallback: EventEmitter<{
 		isSuccess: boolean;
 		message: string;
+		task?: ITask;
 	}> = new EventEmitter();
 	public isSaving = false;
 	public isLoadingSprints = false;
@@ -97,7 +99,7 @@ export class TasksComponent implements OnInit {
 	}
 
 	/**
-	 * GARD: the sprints of the organization that are not completed, the current one chosen (see `currentSprint`).
+	 * GARD: the sprints of the organization that are not over, the current one chosen (see `currentSprint`).
 	 * The sprints do not follow the project: the weekly sprints hold the tasks of every project. No sprints, or
 	 * sprints the employee may not read, leave the task in the backlog.
 	 */
@@ -171,10 +173,15 @@ export class TasksComponent implements OnInit {
 		};
 
 		try {
-			await this.timeTrackerService.saveNewTask(user, input);
+			const saved = (await this.timeTrackerService.saveNewTask(user, input)) as ITask;
+			// GARD: the task goes back to whoever opened the dialog, which shows it at once (the task table used to
+			// keep its old rows until the program was started again). What the form chose stands in for anything
+			// the answer of the server leaves out.
+			const task = saved?.id ? ({ title, projectId: projectId || null, ...saved } as ITask) : undefined;
 			this.close({
 				isSuccess: true,
-				message: this.translate.instant('TOASTR.MESSAGE.CREATED')
+				message: this.translate.instant('TOASTR.MESSAGE.CREATED'),
+				task
 			});
 		} catch (error) {
 			console.log(error);

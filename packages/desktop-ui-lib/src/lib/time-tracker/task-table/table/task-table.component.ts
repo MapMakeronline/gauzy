@@ -19,6 +19,7 @@ import { ElectronService } from '../../../electron/services';
 import { LanguageElectronService } from '../../../language/language-electron.service';
 import { Store, TaskCacheService, ToastrNotificationService } from '../../../services';
 import { ProjectSelectorService } from '../../../shared/features/project-selector/+state/project-selector.service';
+import { SelectorElectronService } from '../../../shared/services/selector-electron.service';
 import { TaskSelectorService } from '../../../shared/features/task-selector/+state/task-selector.service';
 import { TeamSelectorService } from '../../../shared/features/team-selector/+state/team-selector.service';
 import { CachedServerDataSource } from '../../../utils/smart-table/cached-server.data-source';
@@ -85,7 +86,8 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		private readonly timeTrackerFormService: TimeTrackerFormService,
 		private readonly timerStartRequest: TimerStartRequestService,
 		private readonly dialogService: NbDialogService,
-		private readonly changeDetector: ChangeDetectorRef
+		private readonly changeDetector: ChangeDetectorRef,
+		private readonly selectorElectronService: SelectorElectronService
 	) { }
 
 	ngOnDestroy(): void {
@@ -163,11 +165,45 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		}
 
 		this.makeSelectable(task);
-		this.timeTrackerFormService.setState(this.selectionOf(task));
+		this.choose(task);
 		this.handleTimerTaskSelected(task);
 		if (await this.confirm('TIMER_TRACKER.TASK_TABLE.START', task)) {
 			this.timerStartRequest.request();
 		}
+	}
+
+	/**
+	 * GARD: a task was added with the "Add task" dialog. The table reads its rows again, and with the timer stopped
+	 * the new task (with its project) becomes the timer's, as a task added from a list of Gauzy does. A running
+	 * timer keeps its task: the new one is only listed.
+	 *
+	 * The table used to keep the rows it had: its rows are read when the project, the team or the search changes,
+	 * and nothing else asked for them again, so the new task showed up only after the program was started again.
+	 * (`refresh-timer`, sent after the dialog, reloads the lists of the timer's fields, not the table.)
+	 */
+	public onTaskAdded(task?: ITask): void {
+		if (task?.id) {
+			this.makeSelectable(task);
+			if (this.timeTrackerQuery.ignition.state === IgnitionState.STOPPED) {
+				this.choose(task);
+			}
+		}
+		this.setSmartTableSource();
+	}
+
+	/**
+	 * Makes a task (and its project) the choice of the stopped timer, and saves the choice the way the timer's own
+	 * fields do: `refresh-timer` puts the saved selection back over the form, so a choice made only in the form
+	 * was lost on the next refresh.
+	 */
+	private choose(task: ITask): void {
+		const selection = this.selectionOf(task);
+		this.timeTrackerFormService.setState(selection);
+		this.selectorElectronService.update({
+			taskId: selection.taskId,
+			...(selection.projectId && { projectId: selection.projectId }),
+			...('clientId' in selection && { organizationContactId: selection.clientId })
+		});
 	}
 
 	/** A running timer (not between states) can be moved to another task. */

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
 import { ITask } from '@gauzy/contracts';
 import { NbDialogService, NbButtonModule, NbIconModule } from '@nebular/theme';
-import { filter, Observable, of, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { ElectronService } from '../../../electron/services';
 import { ToastrNotificationService } from '../../../services';
 import { TaskSelectorService } from '../../../shared/features/task-selector/+state/task-selector.service';
@@ -20,6 +20,12 @@ import { TranslatePipe } from '@ngx-translate/core';
     imports: [NbButtonModule, NbIconModule, AsyncPipe, TranslatePipe]
 })
 export class ActionButtonComponent {
+	/**
+	 * GARD: a task was added with the "Add task" dialog. The task table listens: it shows the task at once and,
+	 * while the timer is stopped, makes it the timer's task.
+	 */
+	@Output() taskAdded = new EventEmitter<ITask>();
+
 	constructor(
 		private readonly toastrService: ToastrNotificationService,
 		private readonly electronService: ElectronService,
@@ -34,12 +40,13 @@ export class ActionButtonComponent {
 			.open(TasksComponent, {
 				backdropClass: 'backdrop-blur'
 			})
-			.onClose.pipe(
-				tap(() => this.onFinishAdding()),
-				filter(Boolean),
-				tap((result) => this.onCreateNewTask(result))
-			)
-			.subscribe();
+			.onClose.subscribe((result) => {
+				// The new task first: what it selects is saved before `refresh-timer` reads the saved selection back.
+				if (result) {
+					this.onCreateNewTask(result);
+				}
+				this.onFinishAdding();
+			});
 	}
 	public view() {
 		this.actionButtonStore.update({ action: ActionButton.EDIT });
@@ -65,10 +72,10 @@ export class ActionButtonComponent {
 		this.electronService.ipcRenderer.send('refresh-timer');
 	}
 
-	public onCreateNewTask({ isSuccess, message }): void {
+	public onCreateNewTask({ isSuccess, message, task }: { isSuccess: boolean; message: string; task?: ITask }): void {
 		if (isSuccess) {
 			this.toastrService.success(message);
-			this.electronService.ipcRenderer.send('refresh-timer');
+			this.taskAdded.emit(task);
 		} else {
 			this.toastrService.error(message);
 		}
