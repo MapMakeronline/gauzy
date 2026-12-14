@@ -1,5 +1,6 @@
 import * as ElectronLog from 'electron-log';
 import { log, functions as logFunctions } from 'electron-log';
+import { redactSecrets } from './redact';
 import { ILogger } from './types';
 
 export class Logger implements ILogger {
@@ -9,6 +10,23 @@ export class Logger implements ILogger {
 		Object.assign(console, { ...logFunctions, log });
 		this.info('Electron logger has been initialized');
 	}
+
+	/**
+	 * GARD: from now on nothing that signs a user in is written to the log (file, console, or any other transport
+	 * of electron-log), whoever logs it: the main process, or a window whose log lines come here. See `redact.ts`.
+	 */
+	public hideSecrets(): void {
+		const hooks = ElectronLog.hooks as Array<(message: ElectronLog.LogMessage) => ElectronLog.LogMessage | false>;
+		if (hooks.includes(Logger.redactHook)) {
+			return;
+		}
+		hooks.push(Logger.redactHook);
+	}
+
+	private static readonly redactHook = (message: ElectronLog.LogMessage): ElectronLog.LogMessage => {
+		message.data = (message.data ?? []).map((item) => redactSecrets(item));
+		return message;
+	};
 
 	public info(...message: any[]): void {
 		ElectronLog.info(`[${this.name}]`, ...message);

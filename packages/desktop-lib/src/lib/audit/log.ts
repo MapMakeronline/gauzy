@@ -5,6 +5,7 @@ import {
 } from '@gauzy/contracts';
 import { IPaginationResult } from '../interfaces';
 import { sendToChildWindow } from '@gauzy/desktop-window';
+import { redactSecrets } from '@gauzy/desktop-core';
 
 export class AuditLogHandler {
 	private static instance: AuditLogHandler;
@@ -36,7 +37,8 @@ export class AuditLogHandler {
 			createdAt: new Date(),
 			logLevel: level,
 			serviceName: service,
-			message
+			// GARD: no token in the audit log (it is shown in the settings and handed to support)
+			message: redactSecrets(message)
 		}
 		await this.saveLog(auditEntry);
 		this.purgeOldLogs();

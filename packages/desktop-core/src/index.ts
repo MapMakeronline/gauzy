@@ -1,4 +1,5 @@
 export * from './lib/logger/logger';
+export * from './lib/logger/redact';
 export * from './lib/logger/types';
 export * from './lib/store/akita/akita-storage.engine';
 export * from './lib/store/electron-helpers';

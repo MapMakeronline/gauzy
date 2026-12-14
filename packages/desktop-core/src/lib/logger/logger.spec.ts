@@ -35,3 +35,22 @@ describe('Logger.catchErrors', () => {
 		expect(onError).toHaveBeenCalledTimes(1);
 	});
 });
+
+/** GARD: see redact.ts. */
+describe('Logger.hideSecrets', () => {
+	const hooks = ElectronLog.hooks as Array<(message: any) => any>;
+	const before = [...hooks];
+	afterEach(() => hooks.splice(0, hooks.length, ...before));
+
+	it('takes the secrets out of everything electron-log writes, and is installed once', () => {
+		logger.hideSecrets();
+		logger.hideSecrets();
+		expect(hooks.length).toBe(before.length + 1);
+
+		const packet = { token: 'abc', projectId: 'p1' };
+		const message = hooks.at(-1)({ data: ['[Timer]', 'Sending Activities', packet], level: 'info' });
+
+		expect(message.data).toEqual(['[Timer]', 'Sending Activities', { token: '[redacted]', projectId: 'p1' }]);
+		expect(packet.token).toBe('abc'); // the program's own data is untouched
+	});
+});

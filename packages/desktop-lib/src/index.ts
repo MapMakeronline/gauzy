@@ -32,3 +32,4 @@ export * from './lib/translation';
 export * from './lib/update-server/desktop-local-update-server';
 export * from './lib/utilities/desktop-startup-handler';
 export * from './lib/utilities/session-end';
+export * from './lib/utilities/external-url';

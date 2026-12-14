@@ -75,6 +75,7 @@ import {
 	UIError,
 	handleDesktopStartup,
 	stopTimerOnSessionEnd,
+	externalWebUrl,
 	DesktopOfflineModeHandler
 } from '@gauzy/desktop-lib';
 import {
@@ -211,10 +212,16 @@ ipcMain.setMaxListeners(0);
 /* Remove handler if exist */
 ipcMain.removeHandler('PREFERRED_LANGUAGE');
 
-// setup logger to catch all unhandled errors and submit as bug reports to our repo
+// GARD: nothing that signs an employee in is written to the log files, whoever logs it
+log.hideSecrets();
+
+// setup logger to catch all unhandled errors
+// GARD: errors are NOT submitted as bug reports. "Report" opened a public GitHub issue with the stack trace: the
+// paths on the employee's computer and the Windows user name, on a public page. The button stays hidden until
+// there is a private place for reports.
 log.catchErrors({
 	showDialog: false,
-	onError({ error, versions, createIssue: submitIssue }) {
+	onError({ error, versions }) {
 		// Set user information, as well as tags and further extras
 		const scope = new Sentry.Scope();
 		scope.setExtra('Version', versions.app);
@@ -222,22 +229,13 @@ log.catchErrors({
 		// Capture exceptions, messages
 		Sentry.captureMessage(error.message);
 		Sentry.captureException(new Error(error.stack), scope);
-		const dialog = new DialogErrorHandler(error.message);
+		const dialog = new DialogErrorHandler(error.message, undefined, { report: false });
 		dialog.options.detail = error.stack;
 		dialog.show().then((result) => {
+			// buttons: 0 Ignore, 1 Exit
 			if (result.response === 1) {
-				submitIssue(`https://github.com/${process.env.REPO_OWNER}/${process.env.REPO_NAME}/issues/new`, {
-					title: `Automatic error report for Desktop Timer App ${versions.app}`,
-					body: 'Error:\n```' + error.stack + '\n```\n' + `OS: ${versions.os}`
-				});
-				return;
-			}
-
-			if (result.response === 2) {
 				app.quit();
-				return;
 			}
-			return;
 		});
 	}
 });
@@ -249,26 +247,18 @@ process.on('uncaughtException', (error) => {
 eventErrorManager.onSendReport(async (message) => {
 	if (!timeTrackerWindow) return;
 	timeTrackerWindow.focus();
-	const dialog = new DialogErrorHandler(message, timeTrackerWindow);
-	dialog.options.buttons.shift();
-	const button = await dialog.show();
-	switch (button.response) {
-		case 0:
-			report.description = message;
-			await report.submit();
-			app.exit(0);
-			break;
-		default:
-			app.exit(0);
-			break;
-	}
+	// GARD: no "Report" button (see the note at log.catchErrors): the error is shown, then the app closes.
+	const dialog = new DialogErrorHandler(message, timeTrackerWindow, { report: false });
+	dialog.options.buttons.shift(); // only Exit
+	dialog.options.defaultId = 0;
+	await dialog.show();
+	app.exit(0);
 });
 
 eventErrorManager.onShowError(async (message) => {
 	if (!timeTrackerWindow) return;
 	timeTrackerWindow.focus();
-	const dialog = new DialogErrorHandler(message, timeTrackerWindow);
-	dialog.options.buttons.splice(1, 1);
+	const dialog = new DialogErrorHandler(message, timeTrackerWindow, { report: false }); // buttons: Ignore, Exit
 	const button = await dialog.show();
 	switch (button.response) {
 		case 1:
@@ -680,8 +670,15 @@ ipcMain.on('server_already_start', () => {
 });
 
 ipcMain.on('open_browser', async (event, arg) => {
+	// GARD: web pages only. Any other address (a file, a program path, a Windows-own scheme) would be started
+	// by Windows.
+	const url = externalWebUrl(arg?.url);
+	if (!url) {
+		log.warn('open_browser: refused an address that is not a web page');
+		return;
+	}
 	try {
-		await shell.openExternal(arg.url);
+		await shell.openExternal(url);
 	} catch (error) {
 		throw new AppError('MAINOPENEXT', error);
 	}
