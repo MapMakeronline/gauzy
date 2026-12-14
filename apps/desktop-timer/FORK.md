@@ -25,6 +25,9 @@ robiły to samo inaczej, obowiązuje poniższe — **ma pierwszeństwo przed res
   odfiltrowaniu (`FilteredServerDataSource`, z `gard/timer`).
 - **Okno „Dodaj zadanie”**: stąd (ze sprintem); projekt jest w nim wymagany, bo licznik pracuje tylko na parze
   projekt–zadanie. Otwiera je wyłącznie przycisk „+ Dodaj” w rozwiniętym widoku.
+  Lista sprintów to niezakończone sprinty **całej organizacji**, nie projektu zadania: sprinty tygodniowe GARD są
+  założone w jednym projekcie, a zbierają zadania ze wszystkich. Podpowiadany jest sprint aktywny, a gdy żaden
+  nie jest aktywny – ten, w którego dniach jest dzisiaj (`tasks/current-sprint.ts`).
 - **Pamięć podręczna**: zadania i projekty 30 s, użytkownik z ustawieniami organizacji 5 min.
 - **Budowa**: tylko `.scripts\gard\build-timer-gard.ps1` (opis w `.scripts/gard/RELEASE.md`). **Nie** uruchamiaj
   `yarn build:desktop-timer:windows` — zmienia pamięć npm całego konta. `node_modules` można podpiąć skryptem

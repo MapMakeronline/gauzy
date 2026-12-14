@@ -1,22 +1,19 @@
 import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
-	ID,
 	IEmployee,
 	IOrganizationSprint,
 	ITaskCreateInput,
 	ITaskPriority,
 	ITaskStatus,
 	IUserOrganization,
-	OrganizationSprintStatusEnum,
 	TaskPriorityEnum,
 	TaskStatusEnum
 } from '@gauzy/contracts';
 import { NbDialogRef, NbCardModule, NbInputModule, NbDatepickerModule, NbButtonModule, NbIconModule } from '@nebular/theme';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { UntilDestroy } from '@ngneat/until-destroy';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import * as moment from 'moment';
-import { distinctUntilChanged, startWith, switchMap } from 'rxjs';
 import { Store } from '../services';
 import { ProjectSelectorService } from '../shared/features/project-selector/+state/project-selector.service';
 import { TimeTrackerService } from '../time-tracker/time-tracker.service';
@@ -25,6 +22,7 @@ import { NgSelectComponent, NgOptionTemplateDirective, NgLabelTemplateDirective 
 import { TaskBadgeViewComponent } from '../time-tracker/task-render/task-badge-view/task-badge-view.component';
 import { RichTextEditorModule } from '@gauzy/ui-core/shared';
 import { SpinnerButtonDirective } from '../directives/spinner-button.directive';
+import { currentSprint } from './current-sprint';
 
 /**
  * The "Add task" dialog of the timer: title, project and its sprint, status, priority, due date, estimate and
@@ -99,21 +97,21 @@ export class TasksComponent implements OnInit {
 	}
 
 	/**
-	 * The sprints of the chosen project, the active one chosen. A project without sprints, or sprints the employee
-	 * may not read, leaves the task in the backlog.
+	 * GARD: the sprints of the organization that are not completed, the current one chosen (see `currentSprint`).
+	 * The sprints do not follow the project: the weekly sprints hold the tasks of every project. No sprints, or
+	 * sprints the employee may not read, leave the task in the backlog.
 	 */
-	private async _sprints(projectId: ID): Promise<void> {
+	private async _sprints(): Promise<void> {
 		this.isLoadingSprints = true;
 		try {
-			this.sprints = await this.timeTrackerService.getProjectSprints(projectId);
+			this.sprints = await this.timeTrackerService.getProjectSprints();
 		} catch (error) {
 			console.error('[error]', 'while get sprints::' + error.message);
 			this.sprints = [];
 		} finally {
 			this.isLoadingSprints = false;
 		}
-		const active = this.sprints.filter(({ status }) => status === OrganizationSprintStatusEnum.ACTIVE);
-		this.form.patchValue({ organizationSprintId: active.length === 1 ? active[0].id : null });
+		this.form.patchValue({ organizationSprintId: currentSprint(this.sprints)?.id ?? null });
 	}
 
 	ngOnInit() {
@@ -132,18 +130,7 @@ export class TasksComponent implements OnInit {
 			description: new FormControl(null)
 		});
 
-		void Promise.allSettled([this._employees(), this._priorities()]);
-
-		// The sprint list follows the project; the project list itself is the timer's, not reloaded from here.
-		this.form
-			.get('projectId')
-			.valueChanges.pipe(
-				startWith(this.form.get('projectId').value),
-				distinctUntilChanged(),
-				switchMap((projectId: ID) => this._sprints(projectId)),
-				untilDestroyed(this)
-			)
-			.subscribe();
+		void Promise.allSettled([this._employees(), this._priorities(), this._sprints()]);
 	}
 
 	public close(res?: any): void {
@@ -173,7 +160,7 @@ export class TasksComponent implements OnInit {
 			dueDate,
 			estimate: estimate || null,
 			projectId: projectId || null,
-			organizationSprintId: projectId ? organizationSprintId || null : null,
+			organizationSprintId: organizationSprintId || null,
 			status: (taskStatus?.name as TaskStatusEnum) ?? TaskStatusEnum.OPEN,
 			taskStatusId: taskStatus?.id ?? null,
 			priority: (taskPriority?.name as TaskPriorityEnum) ?? null,

@@ -949,13 +949,15 @@ export class TimeTrackerService {
 	}
 
 	/**
-	 * The sprints of a project a new task can go to: every sprint of the project but the completed ones,
-	 * the newest start first.
+	 * The sprints a new task can go to: every sprint but the completed ones, the newest start first.
+	 *
+	 * GARD: with no project given, the sprints of the whole organization. The weekly sprints of GARD are kept in
+	 * one project and hold the tasks of every project, so "the sprints of the task's project" was an empty list
+	 * for nearly every task.
 	 */
-	public async getProjectSprints(projectId: ID): Promise<IOrganizationSprint[]> {
-		if (!projectId) return [];
+	public async getProjectSprints(projectId?: ID): Promise<IOrganizationSprint[]> {
 		const { organizationId, tenantId } = this._store;
-		const data = JSON.stringify({ findInput: { organizationId, tenantId, projectId } });
+		const data = JSON.stringify({ findInput: { organizationId, tenantId, ...(projectId && { projectId }) } });
 		const { items = [] } = await firstValueFrom(
 			this.http.get<IPagination<IOrganizationSprint>>(`${API_PREFIX}/organization-sprint`, { params: { data } })
 		);
