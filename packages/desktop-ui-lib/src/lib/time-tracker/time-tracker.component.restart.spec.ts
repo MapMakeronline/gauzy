@@ -214,3 +214,51 @@ describe('GARD: TimeTrackerComponent.onRestartFailed (the change dialog stays us
 
 	// (the old log stopped and the new one not started: see time-tracker.component.time-loss.spec.ts)
 });
+
+describe('GARD: silentRestart at a moment in the past (the switch to the break)', () => {
+	const api = () => ({
+		stop: jest.fn(async (_payload: any) => ({ id: 'log-1' })),
+		start: jest.fn(async (_payload: any) => ({ id: 'log-2' }))
+	});
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		jest.setSystemTime(new Date('2026-12-11T09:15:00Z'));
+	});
+	afterEach(() => jest.useRealTimers());
+
+	it('the old time log ends, and the new one starts, at that moment: no time is lost and none counts twice', async () => {
+		const calls = api();
+		const { instance } = component({ CURRENT_TIMER: TIMER, LAST_SYNCED_INTERVAL: INTERVAL }, calls, {
+			projectId: 'pB',
+			taskId: 'task-b'
+		});
+		const at = new Date('2026-12-11T09:00:00Z');
+
+		await instance['silentRestart']({ at });
+
+		expect(calls.stop.mock.calls[0][0].stoppedAt).toEqual(at);
+		expect(calls.start.mock.calls[0][0].startedAt).toEqual(at);
+	});
+
+	it('never before the start of the log being ended, and never in the future', async () => {
+		const early = api();
+		const a = component({ CURRENT_TIMER: TIMER, LAST_SYNCED_INTERVAL: INTERVAL }, early, { projectId: 'pB' });
+		await a.instance['silentRestart']({ at: new Date('2026-12-11T07:50:00Z') }); // the log started at 08:00
+		expect(early.stop.mock.calls[0][0].stoppedAt).toEqual(new Date('2026-12-11T08:00:01Z'));
+		expect(early.start.mock.calls[0][0].startedAt).toEqual(new Date('2026-12-11T08:00:01Z'));
+
+		const late = api();
+		const b = component({ CURRENT_TIMER: TIMER, LAST_SYNCED_INTERVAL: INTERVAL }, late, { projectId: 'pB' });
+		await b.instance['silentRestart']({ at: new Date('2026-12-11T12:00:00Z') });
+		expect(late.stop.mock.calls[0][0].stoppedAt).toEqual(new Date('2026-12-11T09:15:00Z'));
+	});
+
+	it('without a moment given (Apply in the change dialog): now, as before', async () => {
+		const calls = api();
+		const { instance } = component({ CURRENT_TIMER: TIMER, LAST_SYNCED_INTERVAL: INTERVAL }, calls, { projectId: 'pB' });
+		await instance['silentRestart']();
+		expect(calls.stop.mock.calls[0][0].stoppedAt).toEqual(new Date('2026-12-11T09:15:00Z'));
+		expect(calls.start.mock.calls[0][0].startedAt).toEqual(new Date('2026-12-11T09:15:00Z'));
+	});
+});

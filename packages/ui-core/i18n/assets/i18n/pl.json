@@ -6845,6 +6845,8 @@
 			"CHANGE_FAILED": "Zmiana nie została zapisana: licznik biegnie dalej z poprzednim projektem i zadaniem. Spróbuj ponownie.",
 			"CHANGE_FAILED_STOPPED": "Nie udało się dokończyć zmiany i licznik na serwerze został zatrzymany. Uruchom licznik ponownie.",
 			"CHANGE_RESTARTED": "Zmiana nie przeszła za pierwszym razem, więc licznik został uruchomiony od nowa z nowym projektem i zadaniem. Czas liczy się dalej.",
+			"BREAK_COUNTED": "Od {{ time }} liczysz Przerwę – wybierz zadanie, żeby wrócić do pracy.",
+			"BREAK_TASK_MISSING": "Nie masz zadania „Przerwa”, więc czas bez pracy przy komputerze liczy się na bieżącym zadaniu. Załóż sobie zadanie „Przerwa”.",
 			"STOPPED_BY_SLEEP": "Komputer był uśpiony i licznik został zatrzymany. Uruchom licznik, gdy wracasz do pracy.",
 			"RUN_CLOSED_AFTER_BREAK": "Licznik nie został zatrzymany przed zamknięciem programu. Czas zapisano do godziny {{ time }}. Uruchom licznik ponownie.",
 			"ORGANIZATION_SWITCH_BACK_FAILED": "Nie jesteś aktywnym pracownikiem {{ name }}, a powrót do poprzedniej organizacji nie powiódł się. Zaloguj się ponownie.",

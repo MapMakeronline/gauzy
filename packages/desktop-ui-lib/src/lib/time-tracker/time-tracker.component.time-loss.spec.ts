@@ -3,7 +3,7 @@
  *
  * - "Apply" in the change dialog when the old time log was stopped and the new one could not be started: the
  *   counter went on although the server ran nothing.
- * - A sleep of the computer stopped the timer for good.
+ * - (A sleep of the computer and a locked screen do not stop the timer at all any more: desktop-power-manager.spec.ts.)
  * - A timer restarted while it counted (update, crash, Windows shutdown) came back as a timer "of another
  *   device": no pencil, no time slots; or its time log ran on the server for hours.
  * - A start nobody clicked (midnight, back from inactivity) was refused because of a project/task mismatch.
@@ -36,8 +36,6 @@ function tracker(overrides: Record<string, unknown> = {}) {
 		timerSubscription: null,
 		isProcessingEnabled: false,
 		loading: false,
-		_stoppedForSleepAt: null,
-		_sleepStop: null,
 		_adoptOwnRun: false,
 		_closingOwnRun: false,
 		...overrides
@@ -98,62 +96,6 @@ describe('GARD: "Apply" failed (onRestartFailed)', () => {
 
 		expect(instance.start).toBe(false);
 		expect(instance._toastrNotifier.error).toHaveBeenCalledWith('TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED');
-	});
-});
-
-describe('GARD: the computer woke up (onDeviceResume)', () => {
-	beforeEach(() => jest.useFakeTimers());
-	afterEach(() => jest.useRealTimers());
-
-	const wake = async (instance: any) => {
-		const done = instance['onDeviceResume']();
-		await jest.runAllTimersAsync();
-		await done;
-	};
-
-	it('starts the timer again after a short sleep', async () => {
-		const { instance, state, toggleStart } = tracker({ _stoppedForSleepAt: Date.now() - 20 * MINUTE });
-		state.running = false;
-
-		await wake(instance);
-
-		expect(toggleStart).toHaveBeenCalledWith(true, true, false, true);
-		expect(instance._toastrNotifier.warn).not.toHaveBeenCalled();
-	});
-
-	it('after a long sleep the timer stays stopped and the employee is told, also by a system notification', async () => {
-		const { instance, state, toggleStart } = tracker({ _stoppedForSleepAt: Date.now() - 9 * 60 * MINUTE });
-		state.running = false;
-
-		await wake(instance);
-
-		expect(toggleStart).not.toHaveBeenCalled();
-		expect(instance._toastrNotifier.warn).toHaveBeenCalledWith('TIMER_TRACKER.TOASTR.STOPPED_BY_SLEEP');
-		expect(instance.electronService.ipcRenderer.send).toHaveBeenCalledWith(
-			'notify',
-			expect.objectContaining({ message: 'TIMER_TRACKER.TOASTR.STOPPED_BY_SLEEP' })
-		);
-	});
-
-	it('does nothing when the sleep did not stop a timer, or the timer runs again already', async () => {
-		const idle = tracker();
-		idle.state.running = false;
-		await wake(idle.instance);
-		expect(idle.toggleStart).not.toHaveBeenCalled();
-
-		const running = tracker({ _stoppedForSleepAt: Date.now() - MINUTE });
-		await wake(running.instance);
-		expect(running.toggleStart).not.toHaveBeenCalled();
-	});
-
-	it('tells the employee when the start after the wake-up did not work', async () => {
-		const { instance, state } = tracker({ _stoppedForSleepAt: Date.now() - MINUTE });
-		state.running = false;
-		instance.toggleStart = jest.fn(async () => undefined); // refused (e.g. a required field is empty)
-
-		await wake(instance);
-
-		expect(instance._toastrNotifier.warn).toHaveBeenCalledWith('TIMER_TRACKER.TOASTR.STOPPED_BY_SLEEP');
 	});
 });
 

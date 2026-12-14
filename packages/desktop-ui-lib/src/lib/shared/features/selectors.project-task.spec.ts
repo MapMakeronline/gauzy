@@ -872,3 +872,77 @@ describe('GARD: client -> project -> team -> task selection', () => {
 		});
 	});
 });
+
+describe('GARD: "Add task" while the timer runs (the employee adds their task "Przerwa")', () => {
+	/** The server that creates the task and lists it from then on. */
+	function withTaskCreation(h: ReturnType<typeof build>, tasks: FakeTask[]) {
+		const saveNewTask = jest.fn(async (_data: any, payload: any) => {
+			const task = { id: 'new-1', title: payload.title, projectId: payload.projectId ?? null, status: 'open' };
+			tasks.push(task as FakeTask);
+			return task;
+		});
+		(h.timeTracker as any).saveNewTask = saveNewTask;
+		(h.store as any).user = { employee: { id: 'emp-1' } };
+		return saveNewTask;
+	}
+
+	it('in the change dialog, under the running project: the task is created in that project and can be applied', async () => {
+		const tasks = tasksOf('pA', 'a', 3);
+		const h = build(tasks, [PROJECT_A, PROJECT_B]);
+		const saveNewTask = withTaskCreation(h, tasks);
+		await running(h);
+		const d = h.openDialog();
+		await settle();
+
+		await d.task.addNewTask('Przerwa');
+		await settle();
+		expect(saveNewTask.mock.calls[0][1]).toMatchObject({ title: 'Przerwa', projectId: 'pA' });
+		expect(h.taskQuery.data.map((task: any) => task.id)).toContain('new-1');
+
+		d.task.change('new-1');
+		await settle();
+		d.dialog.applyChanges();
+		expect(h.timeTrackerStore.getValue().ignition).toMatchObject({
+			state: IgnitionState.RESTARTING,
+			data: { projectId: 'pA', taskId: 'new-1' }
+		});
+	});
+
+	it('in the change dialog, after another project was chosen there: the task is created in THAT project, not in the running one', async () => {
+		const tasks = [...tasksOf('pA', 'a', 3), ...tasksOf('pB', 'b', 3)];
+		const h = build(tasks, [PROJECT_A, PROJECT_B]);
+		const saveNewTask = withTaskCreation(h, tasks);
+		await running(h);
+		const d = h.openDialog();
+		await settle();
+		d.project.change('pB');
+		await settle();
+
+		await d.task.addNewTask('Przerwa');
+		await settle();
+		expect(saveNewTask.mock.calls[0][1]).toMatchObject({ title: 'Przerwa', projectId: 'pB' });
+
+		d.task.change('new-1');
+		await settle();
+		d.dialog.applyChanges();
+		// project and task of one project: the pair is sent as chosen, the task is not taken out again
+		expect(h.timeTrackerStore.getValue().ignition).toMatchObject({
+			state: IgnitionState.RESTARTING,
+			data: { projectId: 'pB', taskId: 'new-1' }
+		});
+	});
+
+	it('in the main window (timer stopped): the task is created in the project selected there, as before', async () => {
+		const tasks = tasksOf('pA', 'a', 3);
+		const h = build(tasks, [PROJECT_A, PROJECT_B]);
+		const saveNewTask = withTaskCreation(h, tasks);
+		const project = h.projectSelector();
+		const task = h.taskSelector();
+		await h.projectService.load();
+		project.change('pA');
+		await settle();
+
+		await task.addNewTask('Przerwa');
+		expect(saveNewTask.mock.calls[0][1]).toMatchObject({ title: 'Przerwa', projectId: 'pA' });
+	});
+});

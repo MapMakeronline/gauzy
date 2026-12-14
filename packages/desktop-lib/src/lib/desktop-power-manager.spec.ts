@@ -1,7 +1,8 @@
 /**
- * GARD: locking the screen must not stop the timer (it used to, silently and for good: the employee unlocked the
- * computer and went on working without a timer). Only a sleep of the computer stops it, and the window is told
- * when the computer is awake and unlocked again, so it can start the timer again.
+ * GARD: neither locking the screen nor a sleep of the computer stops the timer or takes time away (decision of the
+ * owners, 2026-12-14). The timer used to stop silently and for good: the employee unlocked the computer and went on
+ * working without a timer. Time away from the keyboard switches the timer to the task "Przerwa" instead
+ * (idle-break-watcher.spec.ts).
  *
  * Electron cannot run here: electron, the logger, the store and the sleep strategies are mocked.
  */
@@ -17,6 +18,7 @@ jest.mock('./desktop-store', () => ({
 }));
 
 import { DesktopPowerManager } from './desktop-power-manager';
+import { RemoteTrackingSleep } from './strategies/concretes/remote-tracking-sleep';
 
 describe('DesktopPowerManager (GARD: lock screen and sleep)', () => {
 	let send: jest.Mock;
@@ -42,24 +44,39 @@ describe('DesktopPowerManager (GARD: lock screen and sleep)', () => {
 		expect(send).not.toHaveBeenCalled();
 	});
 
-	it('a sleep pauses the timer, and the wake-up tells the window', () => {
+	it('a sleep and the wake-up leave a running timer alone: it counts on', () => {
 		mockPowerMonitor.emit('suspend');
-		expect(mockStrategy.pause).toHaveBeenCalledTimes(1);
+		expect(mockStrategy.pause).not.toHaveBeenCalled();
+		expect(manager.suspendDetected).toBe(false);
 
 		mockPowerMonitor.emit('resume');
-		expect(mockStrategy.resume).toHaveBeenCalledTimes(1);
-		expect(send).toHaveBeenCalledWith('device_resume');
+		expect(mockStrategy.resume).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
 	});
 
-	it('a wake-up behind the lock screen tells the window only when the computer is unlocked', () => {
+	it('a sleep behind the lock screen, and the unlock, leave a running timer alone', () => {
 		mockPowerMonitor.emit('lock-screen');
 		mockPowerMonitor.emit('suspend');
 		mockPowerMonitor.emit('resume');
-		expect(send).not.toHaveBeenCalled();
-
 		mockPowerMonitor.emit('unlock-screen');
-		expect(send).toHaveBeenCalledWith('device_resume');
-		expect(send).toHaveBeenCalledTimes(1);
+		expect(mockStrategy.pause).not.toHaveBeenCalled();
+		expect(mockStrategy.resume).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	it('a timer mirrored from another device stops being mirrored for the sleep, and is mirrored again after it', () => {
+		manager.trackingSleep = { strategy: new RemoteTrackingSleep({ webContents: { send, removeAllListeners: jest.fn() } } as any) };
+		mockPowerMonitor.emit('suspend');
+		expect(send).toHaveBeenCalledWith('sleep_remote_lock', true);
+
+		mockPowerMonitor.emit('resume');
+		expect(send).toHaveBeenLastCalledWith('sleep_remote_lock', false);
+		expect(send).toHaveBeenCalledTimes(2);
+	});
+
+	it('what the employee answers in the inactivity window can still stop the timer (pauseTracking)', () => {
+		manager.pauseTracking();
+		expect(mockStrategy.pause).toHaveBeenCalledTimes(1);
 	});
 
 	it('a sleep with the timer stopped changes nothing and announces nothing', () => {
@@ -67,13 +84,6 @@ describe('DesktopPowerManager (GARD: lock screen and sleep)', () => {
 		mockPowerMonitor.emit('suspend');
 		mockPowerMonitor.emit('resume');
 		expect(mockStrategy.pause).not.toHaveBeenCalled();
-		expect(send).not.toHaveBeenCalled();
-	});
-
-	it('a destroyed window is not written to', () => {
-		manager.window = { isDestroyed: () => true, webContents: { send } } as any;
-		mockPowerMonitor.emit('suspend');
-		expect(() => mockPowerMonitor.emit('resume')).not.toThrow();
 		expect(send).not.toHaveBeenCalled();
 	});
 });

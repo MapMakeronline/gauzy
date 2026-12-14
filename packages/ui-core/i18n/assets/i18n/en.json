@@ -7466,6 +7466,8 @@
 			"CHANGE_FAILED": "The change was not saved: the timer runs on with the previous project and task. Try again.",
 			"CHANGE_FAILED_STOPPED": "The change could not be completed and the timer on the server was stopped. Start the timer again.",
 			"CHANGE_RESTARTED": "The change did not go through at first, so the timer was started again with the new project and task. Time keeps counting.",
+			"BREAK_COUNTED": "Since {{ time }} the timer counts your break (the task \"Przerwa\"). Choose a task to go back to work.",
+			"BREAK_TASK_MISSING": "You have no task called \"Przerwa\", so the time away from the computer counts on the current task. Add a task \"Przerwa\" for yourself.",
 			"STOPPED_BY_SLEEP": "The computer was asleep and the timer was stopped. Start the timer when you are back at work.",
 			"RUN_CLOSED_AFTER_BREAK": "The timer was not stopped before the program closed. Time was saved up to {{ time }}. Start the timer again.",
 			"ORGANIZATION_SWITCH_BACK_FAILED": "You are not an active employee of {{ name }}, and switching back to your previous organization failed. Please sign in again.",

@@ -23,6 +23,7 @@ import {
 import { DesktopDialog } from './desktop-dialog';
 import NotificationDesktop from './desktop-notifier';
 import { DesktopOsInactivityHandler } from './desktop-os-inactivity-handler';
+import { IdleBreakWatcher } from './idle-break-watcher';
 import { DesktopPowerManager } from './desktop-power-manager';
 import { notifyScreenshot, takeshot } from './desktop-screenshot';
 import { DesktopServerFactory } from './desktop-server-factory';
@@ -743,8 +744,13 @@ export function ipcTimer(
 	let powerManagerPreventSleep: PowerManagerPreventDisplaySleep | null = null;
 	let powerManagerDetectInactivity: PowerManagerDetectInactivity | null = null;
 	let osInactivityHandler: DesktopOsInactivityHandler | null = null;
+	let idleBreakWatcher: IdleBreakWatcher | null = null;
 
 	function cleanupPowerManagers() {
+		if (idleBreakWatcher) {
+			idleBreakWatcher.stop();
+			idleBreakWatcher = null;
+		}
 		if (osInactivityHandler) {
 			osInactivityHandler.dispose();
 			osInactivityHandler = null;
@@ -889,8 +895,13 @@ export function ipcTimer(
 				log.info(`SleepInactivityTracking: ${moment().format()}`);
 				powerManager.trackingSleep = new TrackingSleepInactivity(new RemoteTrackingSleep(timeTrackerWindow));
 			} else {
-				log.info(`StartInactivityDetection: ${moment().format()}`);
-				powerManagerDetectInactivity.startInactivityDetection();
+				// GARD: the inactivity window of Gauzy ("Are you still working?") is not started: when nobody
+				// answered it stopped the timer, and with "remove idle time" it deleted time. Time away from the
+				// keyboard is handled by the switch to the task "Przerwa" instead (IdleBreakWatcher), whatever
+				// the inactivity settings of the organization say.
+				log.info(`Idle break watcher started: ${moment().format()}`);
+				idleBreakWatcher = new IdleBreakWatcher(timeTrackerWindow);
+				idleBreakWatcher.start();
 			}
 			timeTrackerWindow.webContents.send('TIMER_SESSION_UPDATED');
 			return timerResponse;

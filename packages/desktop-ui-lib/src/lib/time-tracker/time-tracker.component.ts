@@ -111,7 +111,7 @@ import { SelectorValidator } from '../shared/utils/validation/selector.validator
 import { TimeTrackerQuery } from './+state/time-tracker.query';
 import { IgnitionState, TimeTrackerStore } from './+state/time-tracker.store';
 import { SoundFilePlayer, TimerSoundService } from './sounds';
-import { timerRequiredFields } from './timer-required-fields';
+import { isTeamRequired, timerRequiredFields } from './timer-required-fields';
 import { OrganizationSelectorComponent } from './organization-selector/organization-selector.component';
 import { OrganizationSwitchService } from './organization-selector/organization-switch.service';
 import { HumanizePipe } from './pipes/humanize.pipe';
@@ -124,15 +124,11 @@ import { ICapturedImage, withoutEmptyImages } from './capture-images';
 import { ConnectivityNotifierService } from './connectivity';
 import { SelectionPrefillService } from './selection-prefill';
 import { WebPortalService } from './web-portal';
+import { BREAK_TASK_TITLE, IBreakTask, pickBreakTask, recallBreakTask, rememberBreakTask } from './break-task';
+import { withoutClosedTasks } from './open-tasks';
 
 /** GARD: how long an update waits after it stopped the timer, so the last time slot and screenshot are sent. */
 const INSTALL_AFTER_STOP_DELAY = 2500;
-
-/**
- * GARD: the timer a sleep of the computer stopped starts again by itself when the computer wakes within this
- * time (a lunch break with the lid closed). After a longer sleep (the night) the employee is told and starts it.
- */
-const SLEEP_RESUME_LIMIT = 2 * 60 * 60 * 1000;
 
 /**
  * GARD: a time log this computer started and that still runs on the server when the timer starts up (the timer was
@@ -208,10 +204,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	private _startMode = TimerStartMode.STOP;
 	private _isSpecialLogout = false;
 	private _isRestartAndUpdate = false;
-	/** GARD: when a sleep of the computer stopped the timer, `null` otherwise (see `onDeviceResume`). */
-	private _stoppedForSleepAt: number | null = null;
-	/** GARD: the stop a sleep of the computer began; the wake-up waits for it. */
-	private _sleepStop: Promise<unknown> | null = null;
+	/** GARD: since when the timer counts the break it switched to by itself, `null` otherwise (see `onIdleBreak`). */
+	private _breakSince: Date | null = null;
+	/** GARD: the employee was away for long and has no task "Przerwa": said when they are back. */
+	private _breakTaskMissing = false;
+	/** GARD: a switch to the break is under way. */
+	private _switchingToBreak = false;
 	/** GARD: the next start mirrored from the server carries on a run of this computer (see `takeOverOwnRun`). */
 	private _adoptOwnRun = false;
 	/** GARD: an abandoned run of this computer is being closed on the server. */
@@ -985,44 +983,10 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 					}
 				}),
 				filter(Boolean),
-				tap(async ({ session, sessionLog }) => {
-					if (sessionLog.previous) {
-						const { current, previous, params } = sessionLog;
-						const sessionStartedAt = moment(current.startedAt);
-						const { stoppedAt, startedAt } = previous;
-
-						// Calculate idle time since last stop
-						const idle = sessionStartedAt.diff(moment(stoppedAt), 'seconds', true);
-						console.log('[RESTART IDLE]', idle);
-
-						if (session) {
-							// Update the session start time by adding idle time
-							this._session = session.add(idle, 'seconds');
-						} else {
-							// Initialize the session start time based on idle time
-							this._session = moment(startedAt).add(idle, 'seconds');
-						}
-
-						this.isProcessingEnabled = false;
-
-						asapScheduler.schedule(async () => {
-							const lastTimer = {
-								...current,
-								startedAt: this._session.toISOString()
-							};
-							// Send updated session data via Electron IPC
-							this.electronService.ipcRenderer.send('update_session', lastTimer);
-
-							try {
-								await this.electronService.ipcRenderer.invoke('UPDATE_SYNCED_TIMER', {
-									lastTimer,
-									...(params as any)
-								});
-							} catch (error) {
-								this._errorHandlerService.handleError(error);
-							}
-						});
-					}
+				tap(({ session, sessionLog }) => {
+					// The employee chose what the timer runs with: a break the timer switched to is over.
+					this._breakSince = null;
+					this.carryOnSession(session, sessionLog);
 					// Update store state directly after restarting
 					this.timeTrackerStore.ignition({ state: IgnitionState.RESTARTED });
 				}),
@@ -1339,21 +1303,17 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			})
 		);
 
+		// GARD: not sent for a sleep of the computer or a locked screen any more (the timer counts on, see
+		// DesktopPowerManager): only when the employee answers "No" in the inactivity window of the organization.
+		// Nothing starts the timer again by itself afterwards: the employee stopped it.
 		this.electronService.ipcRenderer.on('device_sleep', () =>
 			this._ngZone.run(async () => {
 				if (this.start) {
 					this._auditLogService.timerAuditLogInfo(`Stop timer with conditions device sleep`);
-					// GARD: remembered, so the timer starts again when the computer wakes (a timer mirrored from
-					// another device is mirrored again by the status check).
-					this._stoppedForSleepAt = this.isRemoteTimer ? null : Date.now();
-					this._sleepStop = this.toggleStart(false);
-					await this._sleepStop;
+					await this.toggleStart(false);
 				}
 			})
 		);
-
-		// GARD: the computer woke up (and is unlocked): see onDeviceResume.
-		this.electronService.ipcRenderer.on('device_resume', () => this._ngZone.run(() => this.onDeviceResume()));
 
 		this.electronService.ipcRenderer.on('activity-proof-request', () => {
 			this._ngZone.run(() => {
@@ -1696,6 +1656,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			});
 		});
 
+		// GARD: the employee has been away from the keyboard and mouse for 15 minutes / is back (IdleBreakWatcher).
+		this.electronService.ipcRenderer.on('gard_idle_break', (event, arg) =>
+			this._ngZone.run(() => this.onIdleBreak(arg?.since))
+		);
+		this.electronService.ipcRenderer.on('gard_idle_return', () => this._ngZone.run(() => this.onIdleReturn()));
+
 		this.electronService.ipcRenderer.on('emergency_stop', (event, arg) => {
 			this._ngZone.run(async () => {
 				console.log('Emergency stop');
@@ -2015,7 +1981,6 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			// timer running on the server is only mirrored.
 			const adopted = !onClick && this._adoptOwnRun;
 			this._adoptOwnRun = false;
-			this._stoppedForSleepAt = null;
 			if (onClick || adopted) {
 				await this.getTodayTime();
 				this._startMode = TimerStartMode.MANUAL;
@@ -2085,6 +2050,11 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 			console.log('Updating Organization Team Employee');
 			await this.updateOrganizationTeamEmployee();
+
+			// GARD: the break task is looked up now, so a switch to it also works when the connection is gone later.
+			if (this._startMode === TimerStartMode.MANUAL) {
+				void this.findBreakTask().catch(() => null);
+			}
 
 			this.electronService.ipcRenderer.send('request_permission');
 
@@ -3085,6 +3055,11 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	private async silentRestart<S, T, U>(session?: {
 		callback?: (options?: T) => Promise<U>;
 		params?: S;
+		/**
+		 * GARD: the moment the change counts from, in the past (the switch to the break: the last moment the
+		 * employee was at the computer). The old time log ends there and the new one starts there. Without it: now.
+		 */
+		at?: Date;
 	}): Promise<{ result: U | void; params: S; current: ITimeLog; previous: ITimeLog }> {
 		// GARD: never a project and a task of two different projects; nothing is sent, the timer runs on as it was.
 		await this.timeTrackerFormService.whenSelectionKnown();
@@ -3110,6 +3085,14 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			stoppedAt: new Date(),
 			...(session?.params && { ...session.params })
 		};
+		// Never before the start of the time log being ended (a log started while the employee was already away,
+		// as the one of the new day at midnight): that log then ends a second after it started.
+		let at: Date | null = null;
+		if (session?.at) {
+			const earliest = moment(timer.startedAt).add(1, 'second');
+			at = moment.min(moment(), moment.max(moment(session.at), earliest)).toDate();
+			params.stoppedAt = at;
+		}
 
 		let previous = null;
 		let result: U | void;
@@ -3132,7 +3115,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			projectId: this.projectSelectorService.selectedId,
 			organizationTeamId: this.teamSelectorService.selectedId,
 			organizationContactId: this.clientSelectorService.selectedId,
-			startedAt: new Date(),
+			startedAt: at ?? new Date(),
 			timerId: timer.id
 		};
 
@@ -3145,7 +3128,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			} catch (error) {
 				// One more try: the old log is stopped already, a hiccup must not leave the employee without a timer.
 				console.warn('[RESTART] the start failed, trying once more', error);
-				current = (await this.preventDuplicateApiRequest({ ...newParams, startedAt: new Date() }, (payload) =>
+				current = (await this.preventDuplicateApiRequest({ ...newParams, startedAt: at ?? new Date() }, (payload) =>
 					this.timeTrackerService.toggleApiStart(payload)
 				)) as ITimeLog;
 			}
@@ -3171,6 +3154,204 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		}
 		// Return the result of the callback (or void if no callback was provided)
 		return { current, previous, result, params };
+	}
+
+	/**
+	 * After a change of the running timer (`silentRestart`): the counter in the window goes on from where it was,
+	 * and the main process is told the time log that runs now.
+	 */
+	private carryOnSession(
+		session: moment.Moment | undefined,
+		sessionLog: { current: ITimeLog; previous: ITimeLog; params: unknown }
+	): void {
+		if (!sessionLog.previous) {
+			return;
+		}
+		const { current, previous, params } = sessionLog;
+		const sessionStartedAt = moment(current.startedAt);
+		const { stoppedAt, startedAt } = previous;
+
+		// Calculate idle time since last stop
+		const idle = sessionStartedAt.diff(moment(stoppedAt), 'seconds', true);
+		console.log('[RESTART IDLE]', idle);
+
+		if (session) {
+			// Update the session start time by adding idle time
+			this._session = session.add(idle, 'seconds');
+		} else {
+			// Initialize the session start time based on idle time
+			this._session = moment(startedAt).add(idle, 'seconds');
+		}
+
+		this.isProcessingEnabled = false;
+
+		asapScheduler.schedule(async () => {
+			const lastTimer = {
+				...current,
+				startedAt: this._session.toISOString()
+			};
+			// Send updated session data via Electron IPC
+			this.electronService.ipcRenderer.send('update_session', lastTimer);
+
+			try {
+				await this.electronService.ipcRenderer.invoke('UPDATE_SYNCED_TIMER', {
+					lastTimer,
+					...(params as any)
+				});
+			} catch (error) {
+				this._errorHandlerService.handleError(error);
+			}
+		});
+	}
+
+	/**
+	 * GARD: the break task of the employee: an open task of theirs called "Przerwa" (see `break-task.ts`). Asked
+	 * from the server when there is a connection, and noted; without a connection the one noted last.
+	 */
+	private async findBreakTask(): Promise<IBreakTask | null> {
+		const { organizationId, tenantId, user, statuses } = this._store;
+		const employeeId = user?.employee?.id;
+		if (!employeeId) {
+			return null;
+		}
+		if (!this._isOffline) {
+			try {
+				const { items } = await this.timeTrackerService.getPaginatedTasks({
+					organizationId,
+					tenantId,
+					employeeId,
+					searchTerm: BREAK_TASK_TITLE,
+					take: 50,
+					skip: 1
+				});
+				const task = pickBreakTask(withoutClosedTasks(items, statuses), this.projectSelectorService.selectedId);
+				rememberBreakTask(employeeId, task);
+				return task;
+			} catch (error) {
+				this._loggerService.error('The break task could not be read from the server', error);
+			}
+		}
+		return recallBreakTask(employeeId);
+	}
+
+	/**
+	 * GARD (decision of the owners, 2026-12-14): the employee has been away from the keyboard and mouse for 15
+	 * minutes (a dark or locked screen and a sleep of the computer count). The running timer is switched to the
+	 * employee's task "Przerwa", project and task together, without stopping: the time log of the work ends at
+	 * `since`, the last moment the employee was at the computer, and the one of the break starts there.
+	 *
+	 * - No task "Przerwa": nothing changes, the timer counts on with what it runs with, and the employee is told
+	 *   to add one when they are back.
+	 * - No connection, or the change did not go through: the timer is stopped and started again the regular way
+	 *   with the break (as after a failed "Apply"); without a connection it runs offline and its time is uploaded
+	 *   later. The break then counts from this moment, not from `since`.
+	 * - A timer mirrored from another device, a stopped timer and a timer already on the break are left alone.
+	 *
+	 * Nothing switches back: the employee picks the task in the change dialog (see `onIdleReturn`).
+	 */
+	private async onIdleBreak(since?: string): Promise<void> {
+		if (!this.start || this.isRemoteTimer || this._switchingToBreak) {
+			return;
+		}
+		this._switchingToBreak = true;
+		try {
+			const task = await this.findBreakTask();
+			if (!this.start || this.isRemoteTimer) {
+				return;
+			}
+			// (a break task without a project cannot be started where the organization requires a project)
+			if (!task || (!task.projectId && this.userOrganization?.requireProject)) {
+				this._breakTaskMissing = true;
+				this._auditLogService.timerAuditLogInfo('Away for long, but the employee has no task "Przerwa": nothing changed');
+				return;
+			}
+			this._breakTaskMissing = false;
+			if (this.taskSelectorService.selectedId === task.id) {
+				return; // on the break already
+			}
+			const at = since && moment(since).isValid() ? moment(since).toDate() : new Date();
+			const before = this.timeTrackerFormService.getState();
+			const sameProject = (task.projectId ?? '') === (before.projectId ?? '');
+			// The client, the team and the note stay where the organization requires them (a start without them
+			// would be refused, and the timer must not stop here); else they go with the project left.
+			const organization = this.userOrganization;
+			const data: ITimeTrackerFormState = {
+				clientId: sameProject || organization?.requireClient ? before.clientId : '',
+				teamId: sameProject || isTeamRequired(organization) ? before.teamId : '',
+				projectId: task.projectId ?? '',
+				taskId: task.id,
+				note: organization?.requireDescription ? before.note : ''
+			};
+			this._auditLogService.timerAuditLogInfo(
+				`Away since ${moment(at).format()}: switching the timer to the task "Przerwa" (${task.id})`
+			);
+			const countedFrom = await this.switchRunningTimerTo(data, at);
+			if (countedFrom) {
+				this._breakSince = countedFrom;
+			} else if (!this.start) {
+				this.tellTimerStopped(this._translateService.instant('TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED'));
+			}
+		} catch (error) {
+			this._loggerService.error('The switch to the break failed', error);
+		} finally {
+			this._switchingToBreak = false;
+		}
+	}
+
+	/**
+	 * GARD: switches the running timer to another selection with nobody clicking.
+	 *
+	 * @returns the moment the new selection counts from, `null` when the timer does not run with it.
+	 */
+	private async switchRunningTimerTo(data: ITimeTrackerFormState, at: Date): Promise<Date | null> {
+		let serverStopped = false;
+		if (!this._isOffline) {
+			this.isProcessingEnabled = true;
+			const before = this.timeTrackerFormService.getState();
+			try {
+				this.timeTrackerFormService.setState(data);
+				const session: moment.Moment = this._session?.clone();
+				const sessionLog = await this.silentRestart({ at });
+				this.carryOnSession(session, sessionLog);
+				this.isProcessingEnabled = false;
+				// An open change dialog closes on RESTARTED (what it showed is not what runs any more).
+				this.timeTrackerStore.ignition({ state: IgnitionState.RESTARTED });
+				this.timeTrackerStore.ignition({ state: IgnitionState.STARTED });
+				return moment(sessionLog.current?.startedAt ?? at).toDate();
+			} catch (error) {
+				serverStopped = (error as { timerStoppedOnServer?: boolean })?.timerStoppedOnServer === true;
+				this._loggerService.error('The change to the break did not go through, starting the timer again', error);
+				if (!serverStopped) {
+					this.timeTrackerFormService.setState(before); // the stop below is the stop of what ran
+				}
+			}
+		}
+		// The regular way: stop (nothing is sent when the server has stopped the log already) and start.
+		this._resetProcessingLock();
+		await this.toggleStart(false, !serverStopped);
+		this.timeTrackerFormService.setState(data);
+		await this.startAutomatically();
+		return this.start ? new Date() : null;
+	}
+
+	/**
+	 * GARD: the employee is back at the computer after a long time away. Nothing is switched: the employee is told
+	 * what the timer counts, in the window and by a system notification, and picks the task to go back to work.
+	 */
+	private onIdleReturn(): void {
+		if (this._breakTaskMissing) {
+			this._breakTaskMissing = false;
+			if (this.start && !this.isRemoteTimer) {
+				this.tell(this._translateService.instant('TIMER_TRACKER.TOASTR.BREAK_TASK_MISSING'));
+			}
+		}
+		const since = this._breakSince;
+		this._breakSince = null;
+		if (since && this.start && !this.isRemoteTimer) {
+			this.tell(
+				this._translateService.instant('TIMER_TRACKER.TOASTR.BREAK_COUNTED', { time: moment(since).format('HH:mm') })
+			);
+		}
 	}
 
 	/**
@@ -3226,45 +3407,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		await this.toggleStart(true, true, false, true);
 	}
 
-	/**
-	 * GARD: the computer woke up and is unlocked. The timer a sleep stopped starts again by itself, so the employee
-	 * does not work on without a timer (the stop used to be silent and final). After a long sleep, or when the start
-	 * is not possible, a message and a system notification say that the timer is stopped.
-	 *
-	 * Locking the screen does not stop the timer at all (see DesktopPowerManager): only a sleep does.
-	 */
-	private async onDeviceResume(): Promise<void> {
-		const stoppedAt = this._stoppedForSleepAt;
-		if (!stoppedAt) {
-			return;
-		}
-		this._stoppedForSleepAt = null;
-		try {
-			await this._sleepStop;
-		} catch (error) {
-			this._loggerService.error('The stop for the sleep of the computer failed', error);
-		}
-		this._sleepStop = null;
-		if (this.start) {
-			return; // started meanwhile
-		}
-		if (Date.now() - stoppedAt <= SLEEP_RESUME_LIMIT) {
-			this._auditLogService.timerAuditLogInfo('Start timer again: the computer woke up');
-			try {
-				await this.startAutomatically();
-			} catch (error) {
-				this._loggerService.error('The timer could not be started after the computer woke up', error);
-			}
-		} else {
-			this._auditLogService.timerAuditLogInfo('The computer woke up after a long sleep: the timer stays stopped');
-		}
-		if (!this.start) {
-			this.tellTimerStopped(this._translateService.instant('TIMER_TRACKER.TOASTR.STOPPED_BY_SLEEP'));
-		}
-	}
-
 	/** GARD: says that the timer is stopped, in the window and as a system notification (the window may be hidden). */
 	private tellTimerStopped(message: string): void {
+		this.tell(message);
+	}
+
+	/** GARD: a message in the window and as a system notification (the window may be hidden). */
+	private tell(message: string): void {
 		this._toastrNotifier.warn(message);
 		try {
 			this.electronService.ipcRenderer.send('notify', { message, text: this._environment?.DESCRIPTION });

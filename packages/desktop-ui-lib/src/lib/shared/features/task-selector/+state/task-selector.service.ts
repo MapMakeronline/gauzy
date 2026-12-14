@@ -45,10 +45,15 @@ export class TaskSelectorService extends SelectorService<ITask> {
 		this.taskSelectorStore.setLoading(true);
 		const { tenantId, organizationId, user, statuses } = this.store;
 		const taskStatus = statuses.find((status) => status.isInProgress);
+		// GARD: the project the list shows the tasks of: in the change dialog the one chosen there (`scope`), not the
+		// one the timer runs with. A task added in the dialog under another project used to be created in the
+		// running project, and Apply then took it out again (a project and a task of two projects).
+		const scoped = this.scope && 'projectId' in this.scope;
+		const projectId = scoped ? ((this.scope.projectId as string) ?? null) : this.projectSelectorQuery.selectedId;
 		const data = {
 			tenantId,
 			organizationId,
-			projectId: this.projectSelectorQuery.selectedId
+			projectId
 		};
 		try {
 			const member = { ...user.employee };
@@ -61,9 +66,7 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				dueDate: moment().add(1, 'day').utc().toDate(),
 				estimate: 3600,
 				...(member.id && { members: [member] }),
-				...(this.projectSelectorQuery.selectedId && {
-					projectId: this.projectSelectorQuery.selectedId
-				})
+				...(projectId && { projectId })
 			});
 			this.taskSelectorStore.appendData(task);
 			this.toastrNotifier.success(this.translateService.instant('TIMER_TRACKER.TOASTR.TASK_ADDED'));

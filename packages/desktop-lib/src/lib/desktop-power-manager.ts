@@ -3,6 +3,7 @@ import { BrowserWindow, powerMonitor } from 'electron';
 import { TrackingSleep } from './contexts';
 import { LocalStore } from './desktop-store';
 import { IPowerManager, ITrackingSleep } from './interfaces';
+import { RemoteTrackingSleep } from './strategies/concretes/remote-tracking-sleep';
 
 export class DesktopPowerManager implements IPowerManager {
 	private _suspendDetected: boolean;
@@ -22,8 +23,15 @@ export class DesktopPowerManager implements IPowerManager {
 
 		// Store handlers for later removal
 		this._suspendHandler = () => {
+			// GARD (decision of the owners, 2026-12-14): a sleep of the computer does not stop the timer and takes no
+			// time away. The time log goes on running on the server, and the counter and the time slots here follow
+			// the clock, so after the wake-up the timer counts on. The time asleep is time away from the keyboard:
+			// with 15 minutes of it the timer switches to the task "Przerwa" (IdleBreakWatcher).
+			// Only a timer mirrored from another device stops being mirrored while this computer sleeps.
 			logger.info('System going to sleep.');
-			this.pauseTracking();
+			if (this.mirrorsRemoteTimer) {
+				this.pauseTracking();
+			}
 		};
 		this._resumeHandler = () => {
 			logger.info('System resumed from sleep state.');
@@ -33,9 +41,9 @@ export class DesktopPowerManager implements IPowerManager {
 		};
 		this._lockScreenHandler = () => {
 			// GARD: locking the screen does not stop the timer. Employees lock the computer many times a day
-			// (Win+L, the automatic lock) and went on working with a timer that had stopped without a word and
-			// never started again. A locked computer is handled like any other time away from the keyboard: by
-			// the inactivity settings of the organization. Only a real sleep of the computer stops the timer.
+			// (Win+L, the automatic lock, the screen going dark) and went on working with a timer that had stopped
+			// without a word and never started again. The timer counts on; a locked computer is time away from the
+			// keyboard like any other (IdleBreakWatcher).
 			logger.info('System locked');
 			this._isLockedScreen = true;
 		};
@@ -72,6 +80,11 @@ export class DesktopPowerManager implements IPowerManager {
 		this._window = value;
 	}
 
+	/** The window only shows a timer that runs on another device (see `START_TIMER`, `isRemoteTimer`). */
+	private get mirrorsRemoteTimer(): boolean {
+		return this._trackingSleep?.strategy instanceof RemoteTrackingSleep;
+	}
+
 	public get suspendDetected(): boolean {
 		return this._suspendDetected;
 	}
@@ -88,14 +101,6 @@ export class DesktopPowerManager implements IPowerManager {
 		if (this._suspendDetected) {
 			this._suspendDetected = false;
 			this._trackingSleep.strategy.resume();
-			// GARD: the window starts the timer again that the sleep stopped (see `onDeviceResume` there).
-			try {
-				if (this._window && !this._window.isDestroyed()) {
-					this._window.webContents.send('device_resume');
-				}
-			} catch (error) {
-				logger.error('The window could not be told that the system resumed', error);
-			}
 			logger.info('Tracker resumed.');
 		}
 	}
