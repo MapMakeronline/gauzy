@@ -1569,6 +1569,8 @@ export function ipcTimer(
 			// Destructure args for cleaner access
 			const { taskId, timerId, projectId, description, organizationTeamId, organizationContactId, startedAt } =
 				args;
+			// GARD: where the time slot sent at the change ended (the renderer's `sendTimeSlotOfEndingLog`)
+			const timeSlotStartedAt = args.timeSlotStartedAt ?? startedAt;
 
 			const config = {
 				taskId,
@@ -1582,7 +1584,7 @@ export function ipcTimer(
 			LocalStore.updateConfigProject(config);
 
 			// Update last timeslot moment
-			getTimerHandler().timeSlotStart = moment(startedAt);
+			getTimerHandler().timeSlotStart = moment(timeSlotStartedAt);
 
 			// Update timer with new config
 			await getTimerService().update(new Timer({ id: timerId, description, startedAt, ...config }));

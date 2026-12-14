@@ -3098,8 +3098,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 		let previous = null;
 		let result: U | void;
+		// GARD: until when the activity of this computer is on the server (see `sendTimeSlotOfEndingLog`)
+		let slotSentUntil: Date | null = null;
 
 		if (this.start) {
+			// Before the stop: the server files a time slot under the newest time log, which is still the ending one.
+			slotSentUntil = await this.sendTimeSlotOfEndingLog();
 			previous = await this.preventDuplicateApiRequest(params, (payload) =>
 				this.timeTrackerService.toggleApiStop(payload)
 			);
@@ -3148,7 +3152,12 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		try {
 			await this.getTodayTime(true);
 
-			await this.electronService.ipcRenderer.invoke('UPDATE_SELECTOR', newParams);
+			await this.electronService.ipcRenderer.invoke('UPDATE_SELECTOR', {
+				...newParams,
+				// The next time slot counts from where the one just sent ended, also when the new log starts in the
+				// past (the break): the minutes in between are not sent twice.
+				...(slotSentUntil && { timeSlotStartedAt: slotSentUntil })
+			});
 
 			await this.updateOrganizationTeamEmployee();
 		} catch (error) {
@@ -3156,6 +3165,43 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		}
 		// Return the result of the callback (or void if no callback was provided)
 		return { current, previous, result, params };
+	}
+
+	/**
+	 * GARD: sends the time slot (the activity counted since the last one) of the time log a change is about to end.
+	 *
+	 * The server shows a time log in its lists and reports only when at least one time slot is filed under it, and it
+	 * files a slot under the newest time log of the employee. A change of the running timer used to send no slot:
+	 * the log that ended had one only if the start, a ten-minute tick or the stop happened to fall inside it. Two
+	 * changes within ten minutes left the log in between on the server with no slot, and so in no list and no
+	 * report (14.12.2026: "Test Timer B" 11:20:15–11:22:13 and "Przerwa" 11:22:13–11:22:59). The activity counted
+	 * up to the change was dropped as well, because the next slot counts from the change.
+	 *
+	 * No screenshot is taken here (the stop and the ten-minute tick take theirs). Never throws: a slot that cannot
+	 * be sent goes to the queue of failed slots, as on a tick, and the change goes on.
+	 *
+	 * @returns the moment the slot ends, or `null` when none was collected.
+	 */
+	private async sendTimeSlotOfEndingLog(): Promise<Date | null> {
+		try {
+			if (this.isRemoteTimer) {
+				return null;
+			}
+			const activities = await this.electronService.ipcRenderer.invoke('COLLECT_ACTIVITIES', { quitApp: false });
+			if (!activities) {
+				return null;
+			}
+			// `null`: the server filed the slot under no time log (said in the log by `createTimeSlot`)
+			const sent = await this.createTimeSlot(activities);
+			if (sent?.error) {
+				this.handleCreateTimeSlotError(sent.error, activities, []);
+			}
+			const until = moment(activities.startedAt ?? undefined);
+			return until.isValid() ? until.toDate() : new Date();
+		} catch (error) {
+			console.error('[RESTART] the time slot of the ending time log was not sent', error);
+			return null;
+		}
 	}
 
 	/**
