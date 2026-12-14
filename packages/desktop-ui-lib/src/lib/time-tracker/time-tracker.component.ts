@@ -18,13 +18,11 @@ import {
 	IOrganization,
 	IOrganizationTeam,
 	ITask,
-	ITaskUpdateInput,
 	ITimeLog,
 	ITimeSlot,
 	ITimeSlotTimeLogs,
 	ORGANIZATION_CONTACT_CREATE_PERMISSIONS,
 	PermissionsEnum,
-	TaskStatusEnum,
 	TimerActionTypeEnum,
 	TimerSyncStateEnum,
 } from '@gauzy/contracts';
@@ -2083,8 +2081,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 				}, 1000);
 			}
 
-			console.log('Updating Task Status');
-			await this.updateTaskStatus();
+			// GARD: starting the timer leaves the status of the task alone (see the note where `updateTaskStatus` was).
 
 			console.log('Updating Organization Team Employee');
 			await this.updateOrganizationTeamEmployee();
@@ -3064,28 +3061,10 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		}
 	}
 
-	private async updateTaskStatus() {
-		try {
-			const { tenantId, organizationId } = this._store;
-			if (!this.selectedTask || this.selectedTask.status === TaskStatusEnum.IN_PROGRESS) {
-				return;
-			}
-			const id = this.taskSelectorService.selectedId;
-			const title = this.selectedTask.title;
-			const status = TaskStatusEnum.IN_PROGRESS;
-			const taskStatus = this._store.statuses.find((taskStatus) => taskStatus.name === status);
-			const taskUpdateInput: ITaskUpdateInput = {
-				organizationId,
-				tenantId,
-				status,
-				title,
-				taskStatus
-			};
-			await this.timeTrackerService.updateTask(id, taskUpdateInput);
-		} catch (error) {
-			this._loggerService.error(error);
-		}
-	}
+	// GARD: `updateTaskStatus()` was here. Every start of the timer, and every "Apply" of the change dialog, set
+	// the task to "in-progress". That reopened tasks a manager had closed (they came back to the list of open
+	// tasks), and overwrote a team's own statuses ("Do sprawdzenia"). The status of a task belongs to whoever
+	// manages the tasks, in the browser: the timer only counts time and never changes it.
 
 	public get processingStatus() {
 		if (this._isSpecialLogout) {
@@ -3185,8 +3164,6 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			await this.getTodayTime(true);
 
 			await this.electronService.ipcRenderer.invoke('UPDATE_SELECTOR', newParams);
-
-			await this.updateTaskStatus();
 
 			await this.updateOrganizationTeamEmployee();
 		} catch (error) {

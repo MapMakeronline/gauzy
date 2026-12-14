@@ -6,6 +6,13 @@ import { ISelector } from '../../../interfaces/selector.interface';
 
 export type ITaskSelectorState = ISelector<ITask>;
 
+/**
+ * GARD: how many tasks one page of the task list holds. The other lists take 10; the task list drops done and
+ * cancelled tasks after reading them (see `TaskSelectorService.load`), so with small pages a project with many
+ * closed tasks took dozens of requests on every reload.
+ */
+export const TASK_PAGE_SIZE = 50;
+
 export function createInitialState(): ITaskSelectorState {
 	return {
 		hasPermission: false,
@@ -13,7 +20,7 @@ export function createInitialState(): ITaskSelectorState {
 		data: [],
 		total: 0,
 		page: 1,
-		limit: 10
+		limit: TASK_PAGE_SIZE
 	};
 }
 

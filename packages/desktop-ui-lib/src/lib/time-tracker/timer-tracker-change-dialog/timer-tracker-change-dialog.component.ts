@@ -54,6 +54,8 @@ import { isWholeEntry } from '../../shared/+state/selector.store';
 })
 export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 	private lastSelectorState: ITimeTrackerFormState;
+	/** What the timer runs with when the dialog opens. */
+	private runningState: ITimeTrackerFormState;
 	public form: FormGroup = new FormGroup({
 		clientId: new FormControl(null, this.requiredValidator(this.organization?.requireClient)),
 		projectId: new FormControl(null, this.requiredValidator(this.organization?.requireProject)),
@@ -169,16 +171,21 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 			return;
 		}
 		const task = this.taskSelectorService.find(taskId);
-		// A task the lists do not know (or know only by its id) cannot be checked: it goes as well when a project
-		// is chosen.
-		const keeps = isWholeEntry(task) ? isTaskOfProject(task, projectId) : !projectId;
+		// A task the lists do not know (or know only by its id: it is still being read from the server, or the
+		// reading failed) cannot be checked. The pair the timer runs with stays as it is: the server runs it, and
+		// dropping the task here took it off the time log when only the note was changed. Any other such task goes
+		// when a project is chosen.
+		const isRunningPair =
+			taskId === this.runningState?.taskId && (projectId || null) === (this.runningState?.projectId || null);
+		const keeps = isWholeEntry(task) ? isTaskOfProject(task, projectId) : isRunningPair || !projectId;
 		if (!keeps) {
 			this.form.get('taskId').setValue(null);
 		}
 	}
 
 	private setCurrentState() {
-		this.form.patchValue(this.timeTrackerFormService.getState());
+		this.runningState = this.timeTrackerFormService.getState();
+		this.form.patchValue(this.runningState);
 	}
 
 	public applyChanges() {

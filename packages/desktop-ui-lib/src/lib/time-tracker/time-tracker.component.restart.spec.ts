@@ -19,7 +19,7 @@ function component(ipc: Record<string, unknown>, api: { stop: jest.Mock; start: 
 	const instance = Object.create(TimeTrackerComponent.prototype);
 	Object.assign(instance, {
 		electronService: { ipcRenderer: { invoke, send: jest.fn() } },
-		timeTrackerService: { toggleApiStop: api.stop, toggleApiStart: api.start },
+		timeTrackerService: { toggleApiStop: api.stop, toggleApiStart: api.start, updateTask: jest.fn() },
 		noteService: { note: selection.note ?? null },
 		taskSelectorService: { selectedId: selection.taskId ?? null },
 		projectSelectorService: { selectedId: selection.projectId ?? null },
@@ -34,7 +34,6 @@ function component(ipc: Record<string, unknown>, api: { stop: jest.Mock; start: 
 		clientSelectorService: { selectedId: null },
 		_store: { organizationId: 'org-of-the-timer', tenantId: 'tenant-of-the-timer' },
 		getTodayTime: jest.fn(async () => undefined),
-		updateTaskStatus: jest.fn(async () => undefined),
 		updateOrganizationTeamEmployee: jest.fn(async () => undefined)
 	});
 	Object.defineProperty(instance, 'start', { get: () => true });
@@ -65,6 +64,19 @@ describe('GARD: TimeTrackerComponent.silentRestart (Apply in the change dialog)'
 			taskId: 'task-old'
 		});
 		expect(api.start.mock.calls[0][0]).toMatchObject({ organizationId: 'org-of-the-timer', projectId: 'pB' });
+	});
+
+	it('never changes the status of the task (it used to set "in-progress" and reopen closed tasks)', async () => {
+		const api = { stop: jest.fn(async (_payload: any) => ({ id: 'log-1' })), start: jest.fn(async (_payload: any) => ({ id: 'log-2' })) };
+		const { instance } = component({ CURRENT_TIMER: TIMER, LAST_SYNCED_INTERVAL: INTERVAL }, api, {
+			projectId: 'pB',
+			taskId: 'task-b'
+		});
+
+		await instance['silentRestart']();
+
+		expect(instance.timeTrackerService.updateTask).not.toHaveBeenCalled();
+		expect((TimeTrackerComponent.prototype as any).updateTaskStatus).toBeUndefined();
 	});
 
 	it('the stop of the old log names what the timer ran with, not what an older time slot had', async () => {
@@ -200,13 +212,5 @@ describe('GARD: TimeTrackerComponent.onRestartFailed (the change dialog stays us
 		expect(toast).toHaveBeenCalledWith('TIMER_TRACKER.TOASTR.CHANGE_FAILED');
 	});
 
-	it('the old log was stopped and no new one runs: the new selection stays and the user is told to start again', () => {
-		const error = Object.assign(new Error('timeout'), { timerStoppedOnServer: true });
-		const { setState, ignition, toast } = failed(error);
-
-		expect(setState).not.toHaveBeenCalled();
-		// out of "restarting": the regular check of the server's timer then stops the counter here
-		expect(ignition).toHaveBeenCalledWith({ state: IgnitionState.STARTED });
-		expect(toast).toHaveBeenCalledWith('TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED');
-	});
+	// (the old log stopped and the new one not started: see time-tracker.component.time-loss.spec.ts)
 });

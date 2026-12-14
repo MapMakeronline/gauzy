@@ -26,7 +26,7 @@ import { ProjectSelectorStore } from './project-selector/+state/project-selector
 import { ProjectSelectorComponent } from './project-selector/project-selector.component';
 import { TaskSelectorQuery } from './task-selector/+state/task-selector.query';
 import { TaskSelectorService } from './task-selector/+state/task-selector.service';
-import { TaskSelectorStore } from './task-selector/+state/task-selector.store';
+import { TASK_PAGE_SIZE, TaskSelectorStore } from './task-selector/+state/task-selector.store';
 import { TaskSelectorComponent } from './task-selector/task-selector.component';
 import { TeamSelectorQuery } from './team-selector/+state/team-selector.query';
 import { TeamSelectorService } from './team-selector/+state/team-selector.service';
@@ -56,7 +56,12 @@ function tasksOf(projectId: string, prefix: string, count: number, doneIndexes: 
 	}));
 }
 
-function build(tasks: FakeTask[], projects: { id: string; name: string }[], teams: { id: string }[] = []) {
+function build(
+	tasks: FakeTask[],
+	projects: { id: string; name: string }[],
+	teams: { id: string }[] = [],
+	pageSize = 10
+) {
 	const paged = <T>(all: T[], page: number, take: number) => ({
 		items: all.slice((page - 1) * take, page * take),
 		total: all.length
@@ -104,6 +109,9 @@ function build(tasks: FakeTask[], projects: { id: string; name: string }[], team
 	const teamStore = new TeamSelectorStore();
 	const teamQuery = new TeamSelectorQuery(teamStore);
 	const taskStore = new TaskSelectorStore();
+	// The paging tests below are written for pages of 10 tasks; the timer takes 50 (`TASK_PAGE_SIZE`, see the
+	// tests of the real page size at the end).
+	taskStore.update({ limit: pageSize });
 	const taskQuery = new TaskSelectorQuery(taskStore);
 
 	const clientService = new ClientSelectorService(clientStore, clientQuery, tt, null, null, store, toastr, translate);
@@ -760,6 +768,107 @@ describe('GARD: client -> project -> team -> task selection', () => {
 			} finally {
 				jest.useRealTimers();
 			}
+		});
+	});
+
+	// Audit 14.12 (was: 11 requests for pages on every reload of the list; an empty list with open tasks left).
+	describe('the real page of the task list: 50 tasks (TASK_PAGE_SIZE)', () => {
+		const real = (tasks: FakeTask[]) => build(tasks, [PROJECT_A], [], TASK_PAGE_SIZE);
+
+		it('a project with 108 tasks, 4 of them open: 3 requests for pages, all 4 listed', async () => {
+			const closed = Array.from({ length: 104 }, (_, i) => i + 1); // the open ones last: the worst case
+			const h = real(tasksOf('pA', 'a', 108, closed));
+			h.projectStore.update({ selected: PROJECT_A as any });
+
+			await h.taskService.load();
+			await settle();
+
+			expect(h.taskQuery.data).toHaveLength(4);
+			expect(h.timeTracker.getPaginatedTasks).toHaveBeenCalledTimes(3);
+			expect(h.timeTracker.getTasksStatistics).toHaveBeenCalledTimes(1);
+		});
+
+		it('520 closed tasks before the only open one: it is found, the list is not empty', async () => {
+			const closed = Array.from({ length: 520 }, (_, i) => i + 1);
+			const h = real(tasksOf('pA', 'a', 521, closed));
+			h.projectStore.update({ selected: PROJECT_A as any });
+
+			await h.taskService.load();
+			await settle();
+
+			expect(h.taskQuery.data.map((task) => task.id)).toEqual(['a521']);
+			expect(h.timeTracker.getPaginatedTasks).toHaveBeenCalledTimes(11);
+		});
+
+		it('without a project, 1000 tasks with the 5 open ones last: all found in one load', async () => {
+			const closed = Array.from({ length: 995 }, (_, i) => i + 1);
+			const h = real(tasksOf('pA', 'a', 1000, closed));
+
+			await h.taskService.load();
+			await settle();
+
+			expect(h.taskQuery.data).toHaveLength(5);
+			expect(h.timeTracker.getPaginatedTasks).toHaveBeenCalledTimes(20);
+		});
+
+		it('a list of open tasks takes one request for a page of 50', async () => {
+			const h = real(tasksOf('pA', 'a', 60));
+			h.projectStore.update({ selected: PROJECT_A as any });
+
+			await h.taskService.load();
+			await settle();
+
+			expect(h.taskQuery.data).toHaveLength(50);
+			expect(h.timeTracker.getPaginatedTasks).toHaveBeenCalledTimes(1);
+		});
+
+		it('the list comes also when the time worked on the tasks cannot be read', async () => {
+			const h = real(tasksOf('pA', 'a', 5));
+			h.timeTracker.getTasksStatistics.mockRejectedValueOnce(new Error('timeout'));
+			jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+			await h.taskService.load();
+			await settle();
+
+			expect(h.taskQuery.data).toHaveLength(5);
+			jest.restoreAllMocks();
+		});
+	});
+
+	// Audit 14.12: "Apply" with only the note changed took the task off the time log.
+	describe('change dialog: a running task known only by its id', () => {
+		const idOnly = async (h: ReturnType<typeof build>) => {
+			h.store.selectedOrganization = { requireTask: false } as any;
+			h.projectStore.update({ selected: PROJECT_A as any });
+			// (the lookup is pending or failed, e.g. after a network error)
+			h.taskStore.update({ selected: { id: 'x9' } as any, data: [] });
+			h.timeTrackerStore.update({ isEditing: true, ignition: { state: IgnitionState.STARTED } });
+			const d = h.openDialog();
+			await settle();
+			return d;
+		};
+
+		it('stays when only the note is changed', async () => {
+			const h = build(tasksOf('pA', 'a', 4), [PROJECT_A]);
+			const { dialog } = await idOnly(h);
+			expect(dialog.form.get('taskId').value).toBe('x9');
+
+			dialog.form.get('note').setValue('nowa notatka');
+			dialog.applyChanges();
+
+			expect(h.timeTrackerQuery.ignition.state).toBe(IgnitionState.RESTARTING);
+			expect(h.timeTrackerQuery.ignition.data.taskId).toBe('x9');
+			expect(h.timeTrackerQuery.ignition.data.projectId).toBe('pA');
+		});
+
+		it('goes when another project is chosen', async () => {
+			const h = build([...tasksOf('pA', 'a', 4), ...tasksOf('pB', 'b', 4)], [PROJECT_A, PROJECT_B]);
+			const d = await idOnly(h);
+
+			d.project.change('pB');
+			await settle();
+
+			expect(d.dialog.form.get('taskId').value).toBeNull();
 		});
 	});
 });

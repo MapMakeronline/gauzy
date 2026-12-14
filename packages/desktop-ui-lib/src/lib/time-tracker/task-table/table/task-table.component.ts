@@ -297,7 +297,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		// Register operator to handle task responses
 		// GARD: done and cancelled tasks stay out of the table.
 		source.registerOperatorFunction(
-			concatMap((res: ITask[]) => this.mergeTaskWithStatistics(withoutClosedTasks(res)))
+			concatMap((res: ITask[]) => this.mergeTaskWithStatistics(withoutClosedTasks(res, this.store?.statuses)))
 		);
 
 		// Assign source to the component property

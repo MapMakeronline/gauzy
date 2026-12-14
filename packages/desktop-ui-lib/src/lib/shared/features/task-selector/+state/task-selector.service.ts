@@ -11,8 +11,11 @@ import { TeamSelectorQuery } from '../../team-selector/+state/team-selector.quer
 import { TaskSelectorQuery } from './task-selector.query';
 import { TaskSelectorStore } from './task-selector.store';
 
-/** How many further pages one load pulls in after pages the closed-task filter thinned out (10 tasks a page). */
-const MAX_PAGES_PULLED = 50;
+/**
+ * How many further pages one load pulls in after pages the closed-task filter thinned out. With the page of the
+ * task list (`TASK_PAGE_SIZE`, 50 tasks) one load looks through up to 1050 tasks.
+ */
+const MAX_PAGES_PULLED = 20;
 
 @Injectable({
 	providedIn: 'root'
@@ -114,6 +117,9 @@ export class TaskSelectorService extends SelectorService<ITask> {
 	 * server has no more: the list never looks empty while open tasks remain (a project may have 4 open tasks out
 	 * of 108). The filter stays in the timer: the server can only keep the statuses it is told to, and such an
 	 * allow list would hide a team's own statuses.
+	 *
+	 * The pages are 50 tasks long (`TASK_PAGE_SIZE`): with 10 a page that project took 11 requests for pages on
+	 * every reload of the list, now 3.
 	 */
 	public async load(options?: { searchTerm?: string; projectId?: string }): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
@@ -144,16 +150,22 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				if (!isCurrent()) {
 					return; // for a list emptied since, or another organization
 				}
-				const tasks = withoutClosedTasks(items);
+				const tasks = withoutClosedTasks(items, this.store.statuses);
 				if (tasks.length) {
-					const statistics = await this.timeTrackerService.getTasksStatistics({
-						...request,
-						taskIds: tasks.map((task) => task.id)
-					});
+					// The time worked on the tasks is an extra: a list without it is better than no list.
+					let statistics: ITasksStatistics[] = [];
+					try {
+						statistics = await this.timeTrackerService.getTasksStatistics({
+							...request,
+							taskIds: tasks.map((task) => task.id)
+						});
+					} catch (error) {
+						console.warn('The statistics of the tasks could not be read', error);
+					}
 					if (!isCurrent()) {
 						return;
 					}
-					const data = this.merge(tasks, statistics);
+					const data = this.merge(tasks, statistics ?? []);
 					this.taskSelectorStore.updateInfiniteList({ data, total });
 				} else if (items?.length) {
 					this.taskSelectorStore.updateInfiniteList({ data: [], total });
