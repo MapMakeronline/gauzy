@@ -33,12 +33,14 @@ import {
 	Store,
 	TenantInterceptor,
 	TimeoutInterceptor,
-	TokenInterceptor
+	TokenInterceptor,
+	DayMonthYearDateService
 } from '@gauzy/desktop-ui-lib';
 import { environment as gauzyEnvironment } from '@gauzy/ui-config';
 import { provideI18n } from '@gauzy/ui-core/i18n';
 import { TablerIconsModule } from '@gauzy/ui-core/icons';
 import {
+	NbDateService,
 	NbDatepickerModule,
 	NbDialogModule,
 	NbDialogService,
@@ -90,6 +92,8 @@ bootstrapApplication(AppComponent, {
 			NbDatepickerModule.forRoot()
 		),
 		provideI18n({ extend: true }),
+		// GARD: date fields write 15.12.2026, not "Dec 15, 2026" (after NbDatepickerModule.forRoot(), which it replaces).
+		{ provide: NbDateService, useClass: DayMonthYearDateService },
 		AppService,
 		NbDialogService,
 		AuthStrategy,

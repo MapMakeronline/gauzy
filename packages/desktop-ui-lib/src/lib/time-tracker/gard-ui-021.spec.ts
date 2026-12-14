@@ -122,13 +122,12 @@ describe('GARD 0.2.2: after the decisions of 14.12', () => {
 		expect(text(`${dialog}.ts`)).toContain('note: new FormControl(null)');
 	});
 
-	it('the due date of "Add task" is written in numbers, in a format the date service can read back', () => {
-		const dialog = text('tasks/tasks.component.html');
-		const format = /<nb-datepicker #taskDueDatePicker format="([^"]+)">/.exec(dialog)?.[1];
-		expect(format).toBe('yyyy-MM-dd');
-		// what the field shows for 15.12.2026 must survive Date.parse (the native date service of Nebular)
-		expect(new Date(Date.parse('2026-12-15')).getDate()).toBe(15);
-		expect(Number.isNaN(Date.parse('15.12.2026'))).toBe(true);
+	it('the due date of "Add task" is written as 15.12.2026 by the date service of the timer app', () => {
+		// a `format` on the picker makes Nebular throw with its native date service, and the field stays empty
+		expect(text('tasks/tasks.component.html')).toContain('<nb-datepicker #taskDueDatePicker></nb-datepicker>');
+		const app = readFileSync(join(lib, '../../../../apps/desktop-timer/src/main.ts'), 'utf8');
+		expect(app).toContain('{ provide: NbDateService, useClass: DayMonthYearDateService }');
+		expect(app.indexOf('useClass: DayMonthYearDateService')).toBeGreaterThan(app.indexOf('NbDatepickerModule.forRoot()'));
 	});
 
 	it('the title of a question on a coloured header takes the colour of the header text', () => {
