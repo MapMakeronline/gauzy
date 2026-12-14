@@ -515,7 +515,7 @@ export default class TimerHandler {
 		const durationNow = now.diff(moment(lastTimeSlot), 'seconds');
 		console.log('Duration Now:', durationNow);
 
-		// Not measured (MEASURE_INPUT_ACTIVITY off): the slot reports 0 % keyboard, mouse and overall activity.
+		// With MEASURE_INPUT_ACTIVITY off the slot would report 0 % keyboard, mouse and overall activity.
 		const activityWatch = MEASURE_INPUT_ACTIVITY
 			? await this._activityWatchService.activityPercentage(lastTimerId)
 			: null;

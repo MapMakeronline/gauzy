@@ -15,10 +15,11 @@ export function isInactivityDetected(allowTrackInactivity: boolean | null | unde
 }
 
 /**
- * The timer reports no keyboard, mouse or overall activity for its time slots (0 %), from its own counter or from
- * ActivityWatch: the activity level, read from mouse and keyboard input, is not measured.
+ * GARD: the timer measures the activity level of its time slots (keyboard, mouse and overall, from its own counter
+ * or from ActivityWatch), as it did up to 0.2.1. Switched off, every slot reports 0 % (UNMEASURED_ACTIVITY). The
+ * automatic break does not depend on it: it reads the idle time of the system.
  */
-export const MEASURE_INPUT_ACTIVITY = false;
+export const MEASURE_INPUT_ACTIVITY = true;
 
 /** The activity a time slot reports when it is not measured (MEASURE_INPUT_ACTIVITY off). */
 export const UNMEASURED_ACTIVITY = Object.freeze({ keyboard: 0, mouse: 0, system: 0 });

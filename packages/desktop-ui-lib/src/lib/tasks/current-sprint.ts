@@ -5,6 +5,19 @@ type SprintDates = Pick<IOrganizationSprint, 'id' | 'status' | 'startDate' | 'en
 const DAY = 24 * 3600 * 1000;
 
 /**
+ * GARD: whether a sprint is over: completed, or its last day has passed (the whole last day still counts, whatever
+ * the hour it was saved with). A sprint without an end date is over only when completed. At GARD the weekly sprints
+ * are mostly never set to "completed", so last week's sprint stayed in the list of "Add task".
+ */
+export function isSprintOver(sprint: Pick<SprintDates, 'status' | 'endDate'>, now: Date = new Date()): boolean {
+	if (sprint?.status === OrganizationSprintStatusEnum.COMPLETED) {
+		return true;
+	}
+	const end = sprint?.endDate ? new Date(sprint.endDate).getTime() : NaN;
+	return end + DAY <= now.getTime();
+}
+
+/**
  * GARD: the sprint a task added now goes to, `null` for none (the backlog).
  *
  * The one active sprint when there is exactly one. Otherwise the sprint that is not completed and whose days hold

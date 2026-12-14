@@ -25,9 +25,23 @@ robiły to samo inaczej, obowiązuje poniższe — **ma pierwszeństwo przed res
   odfiltrowaniu (`FilteredServerDataSource`, z `gard/timer`).
 - **Okno „Dodaj zadanie”**: stąd (ze sprintem); projekt jest w nim wymagany, bo licznik pracuje tylko na parze
   projekt–zadanie. Otwiera je wyłącznie przycisk „+ Dodaj” w rozwiniętym widoku.
-  Lista sprintów to niezakończone sprinty **całej organizacji**, nie projektu zadania: sprinty tygodniowe GARD są
+  Lista sprintów to sprinty **całej organizacji**, nie projektu zadania: sprinty tygodniowe GARD są
   założone w jednym projekcie, a zbierają zadania ze wszystkich. Podpowiadany jest sprint aktywny, a gdy żaden
-  nie jest aktywny – ten, w którego dniach jest dzisiaj (`tasks/current-sprint.ts`).
+  nie jest aktywny – ten, w którego dniach jest dzisiaj (`tasks/current-sprint.ts`). Na liście nie ma sprintów
+  zakończonych ani takich, których ostatni dzień minął (`isSprintOver`): zostaje bieżący i przyszłe.
+  Termin jest pisany po polsku (15.12.2026) i wybierany z kalendarza.
+- **Nowe zadanie widać od razu.** Po zapisie w „Dodaj zadanie” tabela czyta wiersze ponownie, a przy zatrzymanym
+  liczniku nowe zadanie (z projektem) staje się zadaniem licznika. Chodzący licznik zostaje przy swoim zadaniu.
+  Wcześniej tabela czytała wiersze tylko przy zmianie projektu, zespołu albo wyszukiwania, więc nowe zadanie
+  pojawiało się dopiero po ponownym uruchomieniu programu (`task-table.component.ts`, `onTaskAdded`).
+- **Poziom aktywności klawiatury i myszy jest mierzony** (`MEASURE_INPUT_ACTIVITY = true`), jak do 0.2.1.
+- **Okno „Zmień zadanie” nie ma pola „Opis”**; notatka chodzącego licznika zostaje bez zmian.
+- **Start programu a sprawdzanie aktualizacji.** Główne nasłuchy procesu głównego są rejestrowane po sprawdzeniu
+  aktualizacji (zapytanie do GitHuba). Gdy okno zgłosiło gotowość wcześniej, ginęły dwie rzeczy: nasłuch
+  `update_timer_auth_config` (ustawienia organizacji, w tym zgoda na zrzuty – nowy profil nie robił zrzutów) i
+  komunikat `time_tracker_ready` (okno stało na „00h 00m” do kliknięcia „Odśwież”). Teraz nasłuch jest na liście
+  nasłuchów licznika, a okno jest pytane o gotowość drugi raz (`desktop-ipc.ts`, `apps/desktop-timer/src/index.ts`,
+  test `desktop-ipc.listeners.spec.ts`).
 - **Pamięć podręczna**: zadania i projekty 30 s, użytkownik z ustawieniami organizacji 5 min.
 - **Budowa**: tylko `.scripts\gard\build-timer-gard.ps1` (opis w `.scripts/gard/RELEASE.md`). **Nie** uruchamiaj
   `yarn build:desktop-timer:windows` — zmienia pamięć npm całego konta. `node_modules` można podpiąć skryptem
@@ -61,7 +75,7 @@ są wspólne z `apps/desktop` (Gauzy Desktop), więc zmiany działają też tam.
 | Restart przy zmianie zadania          | Błąd restartu nie zawiesza już timera (stan „restartuje się” na zawsze, zablokowane przyciski); brak zsynchronizowanego interwału zaraz po starcie nie rzuca wyjątku.                                                              | `time-tracker.component.ts` (obsługa `IgnitionState.RESTARTING`, `silentRestart()`)                                          |
 | Zadanie zawsze wymagane               | Bez zadania timer nie wystartuje, niezależnie od ustawienia organizacji; komunikat „Wybierz zadanie, aby rozpocząć pracę”.                                                                                                          | `time-tracker/timer-required-fields.ts` (`ALWAYS_REQUIRE_TASK`)                                                             |
 | Bez wykrywania bezczynności           | Nie ma pytania „czy nadal pracujesz?” po minutach bez myszy/klawiatury.                                                                                                                                                            | `desktop-lib/src/lib/config/inactivity-policy.ts` (`DETECT_INACTIVITY`)                                                     |
-| Bez poziomu aktywności                | Odcinki czasu wysyłają 0 % aktywności klawiatury, myszy i ogólnej (także z ActivityWatch). Licznik dalej działa, bo odmierza czas wysyłki odcinków.                                                                                 | `inactivity-policy.ts` (`MEASURE_INPUT_ACTIVITY`), `desktop-lib/src/lib/desktop-timer.ts`                                    |
+| Bez poziomu aktywności                | **Od 0.2.2 wyłączone – aktywność jest mierzona.** Wcześniej: odcinki czasu wysyłały 0 % aktywności klawiatury, myszy i ogólnej (także z ActivityWatch). Stała została jako przełącznik.                                                                                 | `inactivity-policy.ts` (`MEASURE_INPUT_ACTIVITY`), `desktop-lib/src/lib/desktop-timer.ts`                                    |
 | Świeższe dane                         | Pamięć podręczna: zadania 1 dzień → 30 s, projekty 1 h → 30 s, użytkownik z ustawieniami organizacji 24 h → 5 min.                                                                                                                 | `desktop-ui-lib/src/lib/services/*-cache.service.ts`                                                                         |
 | Tłumaczenia                           | `TASKS_PAGE.DUE_DATE` (pl) „Termin płatności” → „Termin wykonania” (sekcja faktur bez zmian); nowe klucze `TIMER_TRACKER.TASK_REQUIRED`, `TIMER_TRACKER.TASK_FORM.*` i `TIMER_TRACKER.TASK_TABLE.*` (pl, en).                                                  | `packages/ui-core/i18n/assets/i18n/{pl,en}.json` (build timera kopiuje je do aplikacji)                                     |
 
@@ -73,7 +87,7 @@ Trzy zachowania nie zależą od ustawień organizacji. Każde to jedna stała z 
 | ------------------------ | -------------------------------------------------------- | ------- | ----------------------------------------------------- |
 | `ALWAYS_REQUIRE_TASK`    | `packages/desktop-ui-lib/src/lib/time-tracker/timer-required-fields.ts` | `true`  | `false` → decyduje „Wymagaj zadania” organizacji       |
 | `DETECT_INACTIVITY`      | `packages/desktop-lib/src/lib/config/inactivity-policy.ts` | `false` | `true` → decyduje „Śledź nieaktywność” organizacji     |
-| `MEASURE_INPUT_ACTIVITY` | `packages/desktop-lib/src/lib/config/inactivity-policy.ts` | `false` | `true` → aktywność liczona jak w Ever Gauzy             |
+| `MEASURE_INPUT_ACTIVITY` | `packages/desktop-lib/src/lib/config/inactivity-policy.ts` | `true` (od 0.2.2, decyzja z 14.12) | `false` → odcinki wysyłają 0 % aktywności |
 
 Po zmianie popraw testy obok (`timer-required-fields.spec.ts`, `inactivity-policy.spec.ts`) — pilnują tych wartości.
 
@@ -185,7 +199,8 @@ Lista do sprawdzenia w działającej aplikacji:
 - [ ] Zmiana projektu → tabela pokazuje zadania tego projektu.
 - [ ] Klik w zadanie: stop → „Rozpocząć?”; praca → „Przełączyć?” → nowy wpis czasu, aplikacja się nie zawiesza.
 - [ ] Start bez zadania → „Wybierz zadanie, aby rozpocząć pracę”.
-- [ ] Brak pytania o bezczynność; odcinki z 0 % aktywności.
+- [ ] Brak pytania o bezczynność; odcinki z mierzonym poziomem aktywności (od 0.2.2).
+- [ ] Zadanie zapisane w „Dodaj zadanie” jest od razu w tabeli i w polu „Zadanie”.
 - [ ] Zadanie dodane w przeglądarce widoczne w timerze najpóźniej po 30 s.
 
 ## Znane problemy i otwarte sprawy

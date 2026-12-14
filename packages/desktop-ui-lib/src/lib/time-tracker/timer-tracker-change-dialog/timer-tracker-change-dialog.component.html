@@ -25,9 +25,8 @@
 			<gauzy-task-selector formControlName="taskId" class="selector"></gauzy-task-selector>
 			<ngx-error-message class="full-width" [field]="form.get('taskId')"></ngx-error-message>
 
-			<!-- Note -->
-			<gauzy-note formControlName="note" class="selector"></gauzy-note>
-			<ngx-error-message class="full-width" [field]="form.get('note')"></ngx-error-message>
+			<!-- GARD: no note ("Opis") field. The main window has none either; the note the timer runs with stays in
+			     the form and goes on with the restart unchanged. -->
 		</nb-card-body>
 		<nb-card-footer class="footer">
 			<button status="basic" type="button" size="small" outline (click)="dismiss()" nbButton>

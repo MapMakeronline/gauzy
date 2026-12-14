@@ -3,7 +3,6 @@ import { Injectable } from '@angular/core';
 import {
 	ID,
 	IOrganizationSprint,
-	OrganizationSprintStatusEnum,
 	IGetTasksStatistics,
 	IOrganizationContact,
 	IOrganizationContactCreateInput,
@@ -48,6 +47,7 @@ import {
 	TimeTrackerDateManager
 } from '../services';
 import { UserOrganizationService } from './organization-selector/user-organization.service';
+import { isSprintOver } from '../tasks/current-sprint';
 
 export interface IScreenshotUploadContext {
 	timeSlotId: string;
@@ -949,7 +949,8 @@ export class TimeTrackerService {
 	}
 
 	/**
-	 * The sprints a new task can go to: every sprint but the completed ones, the newest start first.
+	 * The sprints a new task can go to: every sprint that is not over (completed, or past its last day: see
+	 * `isSprintOver`), the newest start first.
 	 *
 	 * GARD: with no project given, the sprints of the whole organization. The weekly sprints of GARD are kept in
 	 * one project and hold the tasks of every project, so "the sprints of the task's project" was an empty list
@@ -962,7 +963,7 @@ export class TimeTrackerService {
 			this.http.get<IPagination<IOrganizationSprint>>(`${API_PREFIX}/organization-sprint`, { params: { data } })
 		);
 		return items
-			.filter(({ status }) => status !== OrganizationSprintStatusEnum.COMPLETED)
+			.filter((sprint) => !isSprintOver(sprint))
 			.sort((a, b) => new Date(b.startDate ?? 0).getTime() - new Date(a.startDate ?? 0).getTime());
 	}
 

@@ -113,3 +113,24 @@ describe('GARD 0.2.1: the texts', () => {
 		expect(text('time-tracker/time-tracker.component.ts')).not.toMatch(/'Validation failed'|'Please wait/);
 	});
 });
+
+describe('GARD 0.2.2: after the decisions of 14.12', () => {
+	it('the "Change task" dialog has no note ("Opis") field, and never requires a note', () => {
+		const dialog = 'time-tracker/timer-tracker-change-dialog/timer-tracker-change-dialog.component';
+		expect(text(`${dialog}.html`)).not.toContain('gauzy-note');
+		expect(text(`${dialog}.html`)).not.toContain('formControlName="note"');
+		expect(text(`${dialog}.ts`)).toContain('note: new FormControl(null)');
+	});
+
+	it('the due date of "Add task" is written as in Poland and picked in the calendar', () => {
+		const dialog = text('tasks/tasks.component.html');
+		expect(dialog).toContain('<nb-datepicker #taskDueDatePicker format="dd.MM.yyyy">');
+		expect(dialog).toMatch(/id="dueDate"\s+nbInput\s+readonly/);
+	});
+
+	it('the title of a question on a coloured header takes the colour of the header text', () => {
+		expect(text('dialogs/alert/alert.component.scss')).toMatch(
+			/nb-card\[class\*='status-'\]:not\(\.status-basic\) nb-card-header \{\s*\.title,\s*\.cancel i \{\s*color: inherit;/
+		);
+	});
+});

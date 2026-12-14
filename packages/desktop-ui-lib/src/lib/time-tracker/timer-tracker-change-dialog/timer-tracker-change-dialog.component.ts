@@ -22,7 +22,6 @@ import { ErrorMessageComponent } from '../../shared/components/ui/error-message/
 import { ProjectSelectorComponent } from '../../shared/features/project-selector/project-selector.component';
 import { TeamSelectorComponent } from '../../shared/features/team-selector/team-selector.component';
 import { TaskSelectorComponent } from '../../shared/features/task-selector/task-selector.component';
-import { NoteComponent } from '../../shared/features/note/note.component';
 import { SpinnerButtonDirective } from '../../directives/spinner-button.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { isTaskRequired, isTeamRequired } from '../timer-required-fields';
@@ -45,7 +44,6 @@ import { isWholeEntry } from '../../shared/+state/selector.store';
 		ProjectSelectorComponent,
 		TeamSelectorComponent,
 		TaskSelectorComponent,
-		NoteComponent,
 		NbButtonModule,
 		SpinnerButtonDirective,
 		NbIconModule,
@@ -62,7 +60,9 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 		projectId: new FormControl(null, this.requiredValidator(this.organization?.requireProject)),
 		teamId: new FormControl(null, this.requiredValidator(isTeamRequired(this.organization))),
 		taskId: new FormControl(null, this.requiredValidator(isTaskRequired(this.organization))),
-		note: new FormControl(null, this.requiredValidator(this.organization?.requireDescription))
+		// GARD: the dialog has no note field, so a note is never required here (an organization with "description
+		// required" could not apply the change at all); the note of the running timer is kept as it is.
+		note: new FormControl(null)
 	});
 	/**
 	 * GARD: the client and the team are offered only when there is something to offer. An organization without

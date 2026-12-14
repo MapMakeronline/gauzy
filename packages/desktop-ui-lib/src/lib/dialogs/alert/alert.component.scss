@@ -10,6 +10,16 @@ nb-card-header {
   padding: 1rem;
 }
 
+// GARD: on a coloured header (a dialog with a status, e.g. "primary") the title and the cross take the header's
+// own text colour. The title is drawn in the primary colour: on the primary header of "Start working?" and
+// "Switch task?" it could not be seen.
+nb-card[class*='status-']:not(.status-basic) nb-card-header {
+  .title,
+  .cancel i {
+    color: inherit;
+  }
+}
+
 nb-card-footer {
   display: flex;
   justify-content: flex-end;
