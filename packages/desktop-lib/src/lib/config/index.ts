@@ -7,3 +7,4 @@ export * from './desktop-listen-host';
 export * from './desktop-seed-credentials';
 export * from './ui-runtime-config';
 export * from './first-run-preset';
+export * from './inactivity-policy';

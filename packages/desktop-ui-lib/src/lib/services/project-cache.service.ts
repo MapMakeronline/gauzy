@@ -16,8 +16,8 @@ export class ProjectCacheService extends AbstractCacheService<
 	) {
 		super(_storageService, _store);
 		this.prefix = ProjectCacheService.name.toString();
-		// GARD: one minute, not one hour, so a project added in the web app shows up. Offline the cache is read
-		// whatever its age.
-		this.duration = 60 * 1000;
+		// GARD: 30 seconds, not one hour: a project created or joined elsewhere must show in the timer at once.
+		// Offline the cache is read whatever its age.
+		this.duration = 30 * 1000;
 	}
 }

@@ -1,15 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 
-import { NoteSelectorQuery } from './+state/note-selector.query';
-import { NoteSelectorStore } from './+state/note-selector.store';
-import { NoteService } from './+state/note.service';
 import { NoteComponent } from './note.component';
 
 @NgModule({
     exports: [NoteComponent],
-    imports: [CommonModule, NoteComponent],
-    providers: [NoteSelectorStore, NoteSelectorQuery, NoteService, TimeTrackerQuery]
+    imports: [CommonModule, NoteComponent]
+	// No providers: the stores, queries and services are `providedIn: 'root'`. Listing them here gave a lazily
+	// loaded module (the task table) copies of its own, so it never saw the timer's project or task choice.
 })
 export class NoteModule {}

@@ -14,6 +14,8 @@ export class UserOrganizationCacheService extends AbstractCacheService<IUserOrga
 	) {
 		super(_storageService, _store);
 		this.prefix = UserOrganizationCacheService.name.toString();
-		this.duration = 24 * 3600 * 1000; // 24 Hours
+		// Short: the organization's settings (required task, screenshots, limits...) come with the user; a day-long
+		// cache (kept on disk, so through restarts) made a change on the web reach the timer up to a day late.
+		this.duration = 5 * 60 * 1000; // 5 minutes
 	}
 }

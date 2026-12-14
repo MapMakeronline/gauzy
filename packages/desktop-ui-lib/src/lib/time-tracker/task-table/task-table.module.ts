@@ -12,7 +12,6 @@ import {
 } from '@nebular/theme';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Angular2SmartTableModule } from 'angular2-smart-table';
-import { TaskCacheService } from '../../services';
 import { ProjectSelectorModule } from '../../shared/features/project-selector/project-selector.module';
 import { TaskSelectorModule } from '../../shared/features/task-selector/task-selector.module';
 import { TeamSelectorModule } from '../../shared/features/team-selector/team-selector.module';
@@ -51,8 +50,8 @@ import { SearchTermStore } from './search/+state/search-term.store';
 		TaskTableStore,
 		ActionButtonQuery,
 		SearchTermQuery,
-		TaskTableQuery,
-		TaskCacheService
+		TaskTableQuery
+		// Not TaskCacheService: the table shares the timer's task cache (`providedIn: 'root'`), which a new task clears.
 	]
 })
 export class TaskTableModule {}

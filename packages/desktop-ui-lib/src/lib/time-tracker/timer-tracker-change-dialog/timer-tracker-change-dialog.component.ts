@@ -25,7 +25,7 @@ import { TaskSelectorComponent } from '../../shared/features/task-selector/task-
 import { NoteComponent } from '../../shared/features/note/note.component';
 import { SpinnerButtonDirective } from '../../directives/spinner-button.directive';
 import { TranslatePipe } from '@ngx-translate/core';
-import { isTeamRequired } from '../timer-required-fields';
+import { isTaskRequired, isTeamRequired } from '../timer-required-fields';
 import { offeredField } from './offered-field';
 import { isTaskOfProject } from '../../shared/features/task-selector/task-of-project';
 import { isWholeEntry } from '../../shared/+state/selector.store';
@@ -61,7 +61,7 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 		clientId: new FormControl(null, this.requiredValidator(this.organization?.requireClient)),
 		projectId: new FormControl(null, this.requiredValidator(this.organization?.requireProject)),
 		teamId: new FormControl(null, this.requiredValidator(isTeamRequired(this.organization))),
-		taskId: new FormControl(null, this.requiredValidator(this.organization?.requireTask)),
+		taskId: new FormControl(null, this.requiredValidator(isTaskRequired(this.organization))),
 		note: new FormControl(null, this.requiredValidator(this.organization?.requireDescription))
 	});
 	/**

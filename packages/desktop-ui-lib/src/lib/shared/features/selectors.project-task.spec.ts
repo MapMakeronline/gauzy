@@ -445,7 +445,8 @@ describe('GARD: client -> project -> team -> task selection', () => {
 	});
 
 	describe('change dialog: the task follows the project', () => {
-		it('changing the project empties the task field; Apply restarts without a task of the old project', async () => {
+		// (0.2.2: a task is always required, `ALWAYS_REQUIRE_TASK`, so Apply waits for a task of the new project)
+		it('changing the project empties the task field; Apply never restarts with a task of the old project', async () => {
 			const h = build([...tasksOf('pA', 'a', 25), ...tasksOf('pB', 'b', 15, [3])], [PROJECT_A, PROJECT_B]);
 			const main = await running(h);
 			main.task.onScrollToEnd();
@@ -464,11 +465,16 @@ describe('GARD: client -> project -> team -> task selection', () => {
 			expect((await firstValueFrom(d.task.items$)).map((task: any) => task.projectId)).not.toContain('pA');
 
 			d.dialog.applyChanges();
+			expect(h.timeTrackerQuery.ignition.state).toBe(IgnitionState.STARTED); // nothing is sent without a task
+
+			d.task.change('b2');
+			await settle();
+			d.dialog.applyChanges();
 			const { state, data } = h.timeTrackerQuery.ignition;
 			expect(state).toBe(IgnitionState.RESTARTING);
 			// what TimeTrackerComponent does on RESTARTING before silentRestart() reads the selectors
 			h.formService.setState(data);
-			expect(h.formService.getState()).toMatchObject({ projectId: 'pB', taskId: '' });
+			expect(h.formService.getState()).toMatchObject({ projectId: 'pB', taskId: 'b2' });
 		});
 
 		it('with "task required" Apply waits until a task of the new project is chosen', async () => {
@@ -521,7 +527,9 @@ describe('GARD: client -> project -> team -> task selection', () => {
 
 			d.dialog.applyChanges();
 
-			expect(h.timeTrackerQuery.ignition.data).toMatchObject({ projectId: 'pB', taskId: null });
+			// the task of the other project is taken out of the form, and without a task nothing is sent
+			expect(d.dialog.form.value).toMatchObject({ projectId: 'pB', taskId: null });
+			expect(h.timeTrackerQuery.ignition.state).toBe(IgnitionState.STARTED);
 		});
 	});
 

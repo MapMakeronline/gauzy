@@ -91,6 +91,7 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 	public async load(options?: {
 		searchTerm?: string;
 		organizationContactId?: string;
+		/** Ignored: the team does not narrow the projects (see below). */
 		organizationTeamId?: string;
 	}): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
@@ -103,8 +104,11 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 				return;
 			}
 
+			// A typed search stays the list's until it ends (`null`): the next pages of a search are of that search.
 			this.remember(options);
-			const { searchTerm: _named, ...filters } = options || {};
+			// (the team named by a caller or by a window's scope is left out, see below)
+			const { searchTerm: _named, organizationTeamId: _team, ...filters } = options || {};
+			const { organizationTeamId: _scopedTeam, ...scope } = (this.scope || {}) as Record<string, unknown>;
 			const {
 				organizationId,
 				tenantId,
@@ -112,16 +116,17 @@ export class ProjectSelectorService extends SelectorService<IOrganizationProject
 					employee: { id: employeeId }
 				}
 			} = this.store;
+			// The team does not narrow the projects: a team is picked for a project (the team list follows the
+			// project), and a team kept from an earlier session used to leave the project list empty.
 			const request = {
 				organizationId,
 				tenantId,
 				employeeId,
 				organizationContactId: this.clientSelectorQuery.selectedId,
-				organizationTeamId: this.teamSelectorQuery.selectedId,
-				...this.scope,
+				...scope,
 				...filters,
 				// the search under way, for every page of its results
-				name: this.term ?? undefined,
+				name: this.term,
 				skip: this.projectSelectorQuery.page,
 				take: this.projectSelectorQuery.limit
 			};

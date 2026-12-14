@@ -355,6 +355,9 @@ export const env: Env = cleanEnv(
 		DESKTOP_TIMER_APP_ID: str({
 			default: 'com.biurogard.timer'
 		}),
+		// Fork: the timer looks for updates in (and publishes to) the GitHub Releases of OWNER/NAME. The defaults are
+		// the fork's, so that no build ever updates to Ever Co.'s timer (`ever-co/gauzy-desktop-timer`), which would
+		// replace the fork's changes. Set the fork's releases repository here once it exists (apps/desktop-timer/FORK.md).
 		DESKTOP_TIMER_APP_REPO_NAME: str({
 			default: 'gauzy'
 		}),

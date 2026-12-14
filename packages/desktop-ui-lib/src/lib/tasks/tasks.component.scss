@@ -2,7 +2,8 @@
 
 :host {
   nb-card {
-    width: 1030px;
+    width: 640px;
+    max-width: 95vw;
     margin: auto;
 
     nb-card-body {
@@ -11,7 +12,7 @@
       @include nb-ltr(padding, 0.5rem 0.5rem 0.5rem 1rem);
 
       .body {
-        min-height: 59vh;
+        max-height: 75vh;
         overflow: auto;
         overflow-x: hidden;
         @include nb-rtl(padding, 0 0 0 0.5rem);
@@ -21,8 +22,7 @@
         gap: 0.3125rem;
 
         .selector-container {
-          width: 60%;
-          min-height: 59vh;
+          width: 100%;
           overflow: overlay;
           overflow-x: hidden;
           @include nb-rtl(padding, 0 0 0 0.6875rem);
@@ -69,8 +69,10 @@ h5 {
   display: flex;
   justify-content: space-between;
 
+  gap: 0.5rem;
+
   input {
-    width: 30%;
+    width: 50%;
   }
 }
 
@@ -115,27 +117,6 @@ img {
   object-fit: cover;
 }
 
-// tags selector
-
-.tag-color {
-  position: unset;
-  display: inline-flex;
-  align-items: center;
-  width: 1rem;
-  height: 1rem;
-}
-
-.tag-label {
-  display: unset;
-  margin-right: 0;
-  border-radius: 2rem;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 13px;
-  letter-spacing: 0em;
-  padding: 3px 8px;
-}
-
 input {
   box-shadow: unset;
   text-overflow: ellipsis;
@@ -175,10 +156,9 @@ input {
     gap: 4px;
   }
 
-  // Same concrete floor the legacy editor chrome was pinned to (309px), since
-  // the `height: 100%` chain has no sized ancestor to resolve against here.
+  // A few lines are enough for a timer task; the editor grows with its text.
   ga-rich-text-editor.description .ProseMirror {
-    min-height: 309px;
+    min-height: 120px;
   }
 }
 
