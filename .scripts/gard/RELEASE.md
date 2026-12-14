@@ -46,3 +46,13 @@ application to a `timer-gard-v*` release.
 - The repository and its releases are public: anyone can download the installer, and anyone who can
   publish a release there can ship a program to every timer. Keep two-factor sign-in on the accounts
   that can.
+
+## Versions
+
+- **0.2.3** (14.12.2026): another account signing in on the same computer no longer works as the previous one
+  (the user, employee, organization, caches and timer state are cleared on sign-out; a stored user that is not
+  the account of the token is corrected at start, or the session ends). "Apply" without a change in "Change
+  task" does nothing; the task details close after a switch from the table; a check with no release published
+  says "you have the newest version". A profile damaged by 0.2.2 repairs itself at the first start of 0.2.3.
+- **0.2.2** (14.12.2026): merge with `feat/desktop-timer` ("Add task" with the sprint, click on a task of the
+  table, the task always required). Do not use on a computer shared by two accounts.
