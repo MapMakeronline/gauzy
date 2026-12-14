@@ -1,7 +1,7 @@
 {
 	"name": "gauzy-desktop-timer",
 	"productName": "Gauzy Desktop Timer",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Gauzy Desktop Timer",
 	"license": "AGPL-3.0",
 	"homepage": "https://gauzy.co",
@@ -129,7 +129,7 @@
 		},
 		"nsis": {
 			"oneClick": false,
-			"perMachine": true,
+			"perMachine": false,
 			"createDesktopShortcut": true,
 			"createStartMenuShortcut": true,
 			"allowToChangeInstallationDirectory": true,
@@ -140,7 +140,8 @@
 			],
 			"language": "1045",
 			"artifactName": "${name}-${arch}-${version}.${ext}",
-			"deleteAppDataOnUninstall": true,
+			"deleteAppDataOnUninstall": false,
+			"include": "installer/installer.nsh",
 			"menuCategory": true
 		},
 		"extraResources": [

@@ -29,6 +29,7 @@ export class DesktopTimerEnvironmentContent implements IContentGenerator {
 			PROTOCOL: '${variable.DESKTOP_TIMER_APP_PROTOCOL || variable.PROTOCOL || 'gauzy-timer'}',
 			DEFAULT_LANGUAGE: '${variable.DESKTOP_TIMER_APP_DEFAULT_LANGUAGE || ''}',
 			PRESET_SERVER_URL: '${variable.DESKTOP_TIMER_APP_PRESET_SERVER_URL || ''}',
+			RELEASE_TAG_PREFIX: '${variable.DESKTOP_TIMER_APP_RELEASE_TAG_PREFIX || ''}',
 			IS_DESKTOP_TIMER: ${true},
 			IS_DESKTOP: ${false},
 			IS_SERVER: ${false},

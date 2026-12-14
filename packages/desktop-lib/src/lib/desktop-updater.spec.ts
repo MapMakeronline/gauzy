@@ -534,4 +534,106 @@ describe('GitHub update feed', () => {
 			expect(checks()).toBe(1);
 		});
 	});
+
+	// GARD: MapMakeronline/gauzy can hold the releases of several applications, and each one's update file is
+	// named latest-x64.yml. The timer takes only the releases tagged for it.
+	describe('releases of one application (tag prefix)', () => {
+		const TIMER = { ...CONFIG, tagPrefix: 'timer-gard-v' };
+
+		it('skips a newer release of another application in the same repository', async () => {
+			releases = [release('v9.9.9'), release('server-v3.0.0'), release('timer-gard-v0.2.0'), release('timer-gard-v0.1.0')];
+			const cdn = new GithubCdn(new CdnUpdate(TIMER));
+
+			await cdn.initialize();
+
+			expect(cdn.url).toBe(FEED + 'timer-gard-v0.2.0');
+		});
+
+		it('never falls back to a release of another application, even when none of its own exists yet', async () => {
+			releases = [release('v9.9.9')];
+
+			expect(await new CdnUpdate(TIMER).tagName()).toBe('timer-gard-v111.44.45');
+		});
+
+		it('prefers its own newest release that already carries the update file', async () => {
+			releases = [release('timer-gard-v0.3.0', false, []), release('timer-gard-v0.2.0')];
+
+			expect(await new CdnUpdate(TIMER).tagName()).toBe('timer-gard-v0.2.0');
+		});
+
+		it('builds the fallback tag with the prefix when GitHub cannot be reached', async () => {
+			api.down();
+
+			expect(await new CdnUpdate(TIMER).tagName()).toBe('timer-gard-v111.44.45');
+		});
+
+		it('without a prefix takes every release, as before', async () => {
+			releases = [release('v111.44.48'), release('timer-gard-v0.2.0')];
+
+			expect(await new CdnUpdate(CONFIG).tagName()).toBe('v111.44.48');
+		});
+	});
+
+	// "Install" in the install prompt used to reach only the settings window, which is closed most of the time.
+	describe('install prompt', () => {
+		const window = () => ({ isDestroyed: () => false, webContents: { send: jest.fn() } });
+		const downloaded = async () => {
+			showInstallDialog.mockResolvedValue({ response: 0 });
+			autoUpdater.emit('update-downloaded', { version: '111.44.46' });
+			await flush();
+		};
+
+		it('asks the main window to install when the settings window is closed', async () => {
+			const updater = new DesktopUpdater(CONFIG);
+			const main: any = window();
+			updater.gauzyWindow = main;
+			updater.settingWindow = null;
+			await flush();
+
+			await downloaded();
+
+			expect(main.webContents.send).toHaveBeenCalledWith('install_update');
+		});
+
+		it('asks the main window when the settings window was destroyed', async () => {
+			const updater = new DesktopUpdater(CONFIG);
+			const main: any = window();
+			const settings: any = { ...window(), isDestroyed: () => true };
+			updater.gauzyWindow = main;
+			updater.settingWindow = settings;
+			await flush();
+
+			await downloaded();
+
+			expect(main.webContents.send).toHaveBeenCalledWith('install_update');
+			expect(settings.webContents.send).not.toHaveBeenCalledWith('setting_page_ipc', { type: '_logout_quit_install_' });
+		});
+
+		it('leaves the install to the settings window while it is open', async () => {
+			const updater = new DesktopUpdater(CONFIG);
+			const main: any = window();
+			const settings: any = window();
+			updater.gauzyWindow = main;
+			updater.settingWindow = settings;
+			await flush();
+
+			await downloaded();
+
+			expect(settings.webContents.send).toHaveBeenCalledWith('setting_page_ipc', { type: '_logout_quit_install_' });
+			expect(main.webContents.send).not.toHaveBeenCalledWith('install_update');
+		});
+
+		it('does nothing when "Later" is chosen', async () => {
+			const updater = new DesktopUpdater(CONFIG);
+			const main: any = window();
+			updater.gauzyWindow = main;
+			await flush();
+
+			showInstallDialog.mockResolvedValue({ response: 1 });
+			autoUpdater.emit('update-downloaded', { version: '111.44.46' });
+			await flush();
+
+			expect(main.webContents.send).not.toHaveBeenCalledWith('install_update');
+		});
+	});
 });

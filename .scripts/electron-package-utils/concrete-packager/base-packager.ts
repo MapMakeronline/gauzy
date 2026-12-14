@@ -39,10 +39,12 @@ export abstract class BasePackager implements IPackager {
 			`x-scheme-handler/${protocol}`
 		];
 
-		// Windows (NSIS): register protocol handler
+		// Windows (NSIS): register protocol handler. The installer is per machine unless the application's
+		// package.json says otherwise (`"perMachine": false`: a per-user install, which registers the
+		// protocol for that user and installs and updates without an administrator).
 		pkg.build.nsis = {
 			...pkg.build.nsis,
-			perMachine: true
+			perMachine: pkg.build.nsis?.perMachine ?? true
 		};
 
 		return pkg;

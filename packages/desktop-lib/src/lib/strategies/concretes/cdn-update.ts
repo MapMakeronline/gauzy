@@ -60,7 +60,14 @@ export class CdnUpdate extends UpdateStrategy implements IDesktopCdnUpdate {
 			}
 			// The prerelease channel adds prerelease builds to the stable releases instead of replacing
 			// them, so a stable release published after the last prerelease still reaches those users.
-			const matching = releases.filter((release) => prerelease || release.prerelease === false);
+			// With a tag prefix only this application's releases count: the repository may publish other
+			// applications, and their update files carry the same name (latest-<arch>.yml).
+			const tagPrefix = this.tagPrefix;
+			const matching = releases.filter(
+				(release) =>
+					(prerelease || release.prerelease === false) &&
+					(!tagPrefix || (typeof release.tag_name === 'string' && release.tag_name.startsWith(tagPrefix)))
+			);
 			// A release is published before its per-platform update files are uploaded (up to an hour
 			// later), so prefer the newest one that already carries this platform's file.
 			const updateInfoFile = this._updateInfoFile;
@@ -74,12 +81,19 @@ export class CdnUpdate extends UpdateStrategy implements IDesktopCdnUpdate {
 			return release.tag_name;
 		} catch (e) {
 			console.log('Error', e);
-			return this._lastTag && this._lastTag.prerelease === prerelease ? this._lastTag.name : `v${app.getVersion()}`;
+			return this._lastTag && this._lastTag.prerelease === prerelease
+				? this._lastTag.name
+				: `${this.tagPrefix || 'v'}${app.getVersion()}`;
 		}
     }
 
     public get config(): IUpdaterConfig {
         return this._config;
+    }
+
+    /** The start of this application's release tags, see IUpdaterConfig.tagPrefix. Empty: every release. */
+    public get tagPrefix(): string {
+        return (this._config?.tagPrefix ?? '').trim();
     }
 
     public get isPrerelease(): boolean {

@@ -202,9 +202,7 @@ export class DesktopUpdater {
 				this._openDialog = null;
 			}
 			if (button?.response === 0) {
-				this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-					type: '_logout_quit_install_'
-				});
+				this._requestInstall();
 			}
 			this._updateServer.stop();
 		});
@@ -245,6 +243,22 @@ export class DesktopUpdater {
 			console.log('error');
 			this._updateServer.stop();
 		});
+	}
+
+	/**
+	 * "Install" was clicked in the install prompt. The settings window, when it is open, runs the install
+	 * (it stops the timer first). It is closed most of the time, and then the click used to do nothing: the
+	 * main window gets the request instead and stops the timer before `restart_and_update`.
+	 */
+	private _requestInstall(): void {
+		const alive = (window: BrowserWindow) => !!window && !window.isDestroyed?.();
+		if (alive(this._settingWindow)) {
+			this._settingWindow.webContents?.send?.('setting_page_ipc', { type: '_logout_quit_install_' });
+		} else if (alive(this._gauzyWindow)) {
+			this._gauzyWindow.webContents?.send?.('install_update');
+		} else {
+			console.log('Install requested, but no window is open to stop the timer: installing on quit.');
+		}
 	}
 
 	public set settingWindow(value: BrowserWindow) {

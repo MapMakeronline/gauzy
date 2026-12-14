@@ -146,6 +146,7 @@ export type Env = Readonly<{
 	DESKTOP_TIMER_APP_PROTOCOL: string;
 	DESKTOP_TIMER_APP_DEFAULT_LANGUAGE: string;
 	DESKTOP_TIMER_APP_PRESET_SERVER_URL: string;
+	DESKTOP_TIMER_APP_RELEASE_TAG_PREFIX: string;
 
 	DESKTOP_APP_NAME: string;
 	DESKTOP_APP_DESCRIPTION: string;
@@ -365,6 +366,9 @@ export const env: Env = cleanEnv(
 		// setup wizard (an empty value keeps the wizard / English). Both can be changed later in Settings.
 		DESKTOP_TIMER_APP_DEFAULT_LANGUAGE: str({ default: 'pl' }),
 		DESKTOP_TIMER_APP_PRESET_SERVER_URL: str({ default: 'https://czas-api.biurogard.com' }),
+		// GARD: the timer updates only from releases tagged timer-gard-v<version>. The repository of the
+		// releases can hold other applications; their update files have the same name (latest-x64.yml).
+		DESKTOP_TIMER_APP_RELEASE_TAG_PREFIX: str({ default: 'timer-gard-v' }),
 
 		DESKTOP_APP_NAME: str({
 			default: 'gauzy-desktop'

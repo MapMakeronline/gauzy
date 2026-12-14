@@ -440,7 +440,8 @@ async function launchWidget(settings: any) {
 
 async function setupUpdater() {
 	updater.settingWindow = appWindowManager.settingWindow;
-	updater.gauzyWindow = gauzyWindow;
+	// gauzyWindow is set only once the server answers; the timer window exists already and is the same window.
+	updater.gauzyWindow = gauzyWindow ?? timeTrackerWindow;
 	appWindowManager.updater = updater;
 	try {
 		await updater.checkUpdate();
@@ -518,7 +519,9 @@ app.on('ready', async () => {
 	updater = new DesktopUpdater({
 		repository: process.env.REPO_NAME,
 		owner: process.env.REPO_OWNER,
-		typeRelease: 'releases'
+		typeRelease: 'releases',
+		// Only this application's releases (tags timer-gard-v<version>): the repository holds others too.
+		tagPrefix: process.env.RELEASE_TAG_PREFIX
 	});
 	report = new ErrorReport(new ErrorReportRepository(process.env.REPO_OWNER, process.env.REPO_NAME));
 
@@ -556,7 +559,9 @@ app.on('ready', async () => {
 	// 0: User clicked "Remove Database"
 	// 1: User clicked "Keep It"
 	// undefined: No popup was shown (e.g. fresh install or no version change)
-	const buttonResponse = await handleDesktopStartup();
+	// GARD: the timer keeps its local database across versions and never asks to remove it: it holds the
+	// time that was not uploaded yet, and the question came back after every update.
+	const buttonResponse = await handleDesktopStartup({ keepDatabase: true });
 	if (buttonResponse === 0) {
 		await restartApp();
 		return;

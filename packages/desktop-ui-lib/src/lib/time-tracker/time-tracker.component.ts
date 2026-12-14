@@ -127,6 +127,9 @@ import { ConnectivityNotifierService } from './connectivity';
 import { SelectionPrefillService } from './selection-prefill';
 import { WebPortalService } from './web-portal';
 
+/** GARD: how long an update waits after it stopped the timer, so the last time slot and screenshot are sent. */
+const INSTALL_AFTER_STOP_DELAY = 2500;
+
 enum TimerStartMode {
 	MANUAL = 'manual',
 	REMOTE = 'remote',
@@ -1357,8 +1360,16 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			})
 		);
 
+		// GARD: "Install" in the update prompt, asked of this window because the settings window is closed.
+		this.electronService.ipcRenderer.on('install_update', () => this._ngZone.run(() => this.installUpdate()));
+
 		this.electronService.ipcRenderer.on('logout', (event, arg) =>
 			this._ngZone.run(async () => {
+				// GARD: an update is not a sign-out (the settings window asks for it this way): see installUpdate.
+				if (arg === true) {
+					await this.installUpdate();
+					return;
+				}
 				this._isRestartAndUpdate = arg;
 				if (this.isExpand) this.expand();
 				if (this.start && !this.isRemoteTimer) {
@@ -2895,6 +2906,27 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 		localStorage.clear();
 		this.cdr.markForCheck();
+	}
+
+	/**
+	 * GARD: installs the downloaded update. A running timer is stopped first, the regular way (its time log is
+	 * closed on the server, or kept in the local database when the server cannot be reached), then the application
+	 * restarts into the installer. The employee stays signed in and nothing local is removed: after the restart only
+	 * Start is needed. This used to work only with the settings window open, and it signed the employee out.
+	 */
+	private async installUpdate(): Promise<void> {
+		try {
+			if (this.start) {
+				this._auditLogService.timerAuditLogInfo('Stopping the timer before the update is installed');
+				// A timer mirrored from another device is only stopped here, not on the server.
+				await this.stopTimer(!this.isRemoteTimer);
+				// The last time slot and its screenshot are sent a moment after the stop.
+				await new Promise((resolve) => setTimeout(resolve, INSTALL_AFTER_STOP_DELAY));
+			}
+		} catch (error) {
+			this._loggerService.error('The timer could not be stopped before the update', error);
+		}
+		this.electronService.ipcRenderer.send('restart_and_update');
 	}
 
 	public async restart(callback?: Function): Promise<any> {

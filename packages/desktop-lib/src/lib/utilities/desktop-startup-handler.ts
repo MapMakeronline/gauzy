@@ -6,9 +6,18 @@ import { TranslateService } from '../translation';
 
 const DB_FILENAME = 'gauzy.sqlite3';
 
-export async function handleDesktopStartup(): Promise<number> {
+export interface IDesktopStartupOptions {
+	/**
+	 * Never ask to remove the local database after a version change. The database holds the time that was not
+	 * uploaded yet (work without a connection), and removing it also signs the person out: an application
+	 * that updates itself must not offer that after every update.
+	 */
+	keepDatabase?: boolean;
+}
+
+export async function handleDesktopStartup(options: IDesktopStartupOptions = {}): Promise<number> {
 	const configs = LocalStore.getStore('configs');
-	if (!configs) {
+	if (!configs || options.keepDatabase) {
 		return 1;
 	}
 
