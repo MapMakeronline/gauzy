@@ -667,7 +667,7 @@
 			"GAUZY_API_KEY": "Klucz Gauzy AI",
 			"GAUZY_API_SECRET": "Tajemnica Gauzy AI",
 			"SELECT_COMPANY": "Firma",
-			"TYPE_SEARCH_REQUEST": "Wpisz tutaj swoje żądanie wyszukiwania..",
+			"TYPE_SEARCH_REQUEST": "Wpisz, aby wyszukać",
 			"SELECT_ICON": "Ikona",
 			"SELECT": "Wybierz",
 			"SPRINT_LENGTH": "Długość sprintu",
@@ -6956,6 +6956,7 @@
 			"HARDWARE_ACCELERATION": "Akceleracja sprzętowa"
 		},
 		"CHANGE_TASK": "Zmień zadanie",
+		"TOTAL": "Razem",
 		"NO_RESULTS": "Brak wyników",
 		"ALL_SYNCED": "Wszystko wysłane na serwer",
 		"STOP_TIMER_CHANGE_ORGANIZATION": "Zatrzymaj licznik, aby zmienić organizację",

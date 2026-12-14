@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { ITask, ITaskStatus, ITaskUpdateInput, TaskStatusEnum } from '@gauzy/contracts';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Angular2SmartTableComponent, Cell, Angular2SmartTableModule } from 'angular2-smart-table';
-import { combineLatest, concatMap, Observable, tap } from 'rxjs';
+import { combineLatest, concatMap, Observable, Subscription, tap } from 'rxjs';
 import { TaskTableStore } from '../+state/task-table.store';
 import { API_PREFIX } from '../../../constants';
 import { ElectronService } from '../../../electron/services';
@@ -43,6 +43,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 	public smartTableSource: CachedServerDataSource;
 	public smartTableSettings: any;
 	public loading$!: Observable<boolean>;
+	private sourceChanged?: Subscription;
 
 	@ViewChild('smartTable')
 	public set smartTable(content: Angular2SmartTableComponent) {
@@ -69,7 +70,8 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		private readonly searchTermQuery: SearchTermQuery,
 		private readonly searchTermStore: SearchTermStore,
 		private readonly taskCacheService: TaskCacheService,
-		private readonly store: Store
+		private readonly store: Store,
+		private readonly changeDetector: ChangeDetectorRef
 	) { }
 	ngOnInit(): void {
 		combineLatest([
@@ -304,6 +306,14 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 
 		// Assign source to the component property
 		this.smartTableSource = source;
+		// GARD: this component is checked on push, and neither a source set from a subscription nor the rows that
+		// arrive for it later marked it: after another project or a search the table went on showing the rows of
+		// the selection before, until the next click or key in it. The table is told now, and again when the rows
+		// of this source arrive.
+		this.loading$ = source.loading$;
+		this.sourceChanged?.unsubscribe();
+		this.sourceChanged = source.onChanged().subscribe(() => this.changeDetector.markForCheck());
+		this.changeDetector.markForCheck();
 	}
 
 	private async mergeTaskWithStatistics(tasks: ITask[]): Promise<ITask[]> {

@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { DurationFormatPipe } from '../../pipes/duration-format.pipe';
 import { TaskRenderComponent } from '../task-render.component';
 
@@ -7,7 +8,7 @@ import { TaskRenderComponent } from '../task-render.component';
 	templateUrl: './task-duration.component.html',
 	styleUrls: ['./task-duration.component.scss'],
 	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [DurationFormatPipe]
+	imports: [DurationFormatPipe, TranslatePipe]
 })
 export class TaskDurationComponent extends TaskRenderComponent {
 	public get total(): number {

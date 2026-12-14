@@ -7559,6 +7559,7 @@
 			"HARDWARE_ACCELERATION": "Hardware Acceleration"
 		},
 		"CHANGE_TASK": "Change task",
+		"TOTAL": "Total",
 		"NO_RESULTS": "No results",
 		"ALL_SYNCED": "Everything is sent to the server",
 		"STOP_TIMER_CHANGE_ORGANIZATION": "Please stop the timer before changing the organization",
