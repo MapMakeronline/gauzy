@@ -1,7 +1,7 @@
 @if (organizations) {
   <div>
     <ng-select #select [disabled]="disabled || switching || (isStartingTimer$ | async)" [searchable]="false" [clearable]="false" [items]="organizations"
-      bindLabel="name" nbTooltip="Please stop the timer before changing the organization" nbTooltipStatus="warning"
+      bindLabel="name" [nbTooltip]="'TIMER_TRACKER.STOP_TIMER_CHANGE_ORGANIZATION' | translate" nbTooltipPlacement="bottom" nbTooltipStatus="warning"
       [nbTooltipDisabled]="!disabled"
       (change)="selectOrganization($event); select.blur();" (clear)="select.blur();"
       [(ngModel)]="selectedOrganization" [placeholder]="'FORM.PLACEHOLDERS.ORGANIZATION' | translate" appendTo="body">

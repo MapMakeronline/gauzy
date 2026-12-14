@@ -7,11 +7,11 @@
 	flex-direction: column;
 	position: relative;
 
-	.edit {
-		position: absolute;
-		cursor: pointer;
-		right: 0;
-		top: 0;
+	// GARD: the button "Change task", on the right under the task field (as the buttons of the task table).
+	.change-task {
+		display: flex;
+		justify-content: flex-end;
+		width: 100%;
 	}
 
 	.selector {

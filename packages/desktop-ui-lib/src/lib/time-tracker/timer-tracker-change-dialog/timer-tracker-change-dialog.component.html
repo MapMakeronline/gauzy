@@ -2,20 +2,24 @@
 	<nb-card [class.large]="expanded$ | async">
 		<nb-card-header class="d-flex flex-column">
 			<span class="cancel"><i class="fas fa-times" (click)="dismiss()"></i></span>
-			<h5 class="title">{{ 'Update' | translate }}</h5>
+			<h5 class="title">{{ 'TIMER_TRACKER.CHANGE_TASK' | translate }}</h5>
 		</nb-card-header>
 		<nb-card-body class="selector-container">
-			<!-- Client selector -->
-			<gauzy-client-selector formControlName="clientId" class="selector"></gauzy-client-selector>
-			<ngx-error-message class="full-width" [field]="form.get('clientId')"></ngx-error-message>
+			<!-- Client selector. GARD: only when the organization has clients (see showClient$) -->
+			@if (showClient$ | async) {
+				<gauzy-client-selector formControlName="clientId" class="selector"></gauzy-client-selector>
+				<ngx-error-message class="full-width" [field]="form.get('clientId')"></ngx-error-message>
+			}
 
 			<!-- Project selector -->
 			<gauzy-project-selector formControlName="projectId" class="selector"></gauzy-project-selector>
 			<ngx-error-message class="full-width" [field]="form.get('projectId')"></ngx-error-message>
 
-			<!-- Team selector -->
-			<gauzy-team-selector formControlName="teamId" class="selector"></gauzy-team-selector>
-			<ngx-error-message class="full-width" [field]="form.get('teamId')"></ngx-error-message>
+			<!-- Team selector. GARD: only when the organization has teams (see showTeam$) -->
+			@if (showTeam$ | async) {
+				<gauzy-team-selector formControlName="teamId" class="selector"></gauzy-team-selector>
+				<ngx-error-message class="full-width" [field]="form.get('teamId')"></ngx-error-message>
+			}
 
 			<!-- Task selector -->
 			<gauzy-task-selector formControlName="taskId" class="selector"></gauzy-task-selector>

@@ -26,6 +26,7 @@ import { NoteComponent } from '../../shared/features/note/note.component';
 import { SpinnerButtonDirective } from '../../directives/spinner-button.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { isTeamRequired } from '../timer-required-fields';
+import { offeredField } from './offered-field';
 import { isTaskOfProject } from '../../shared/features/task-selector/task-of-project';
 import { isWholeEntry } from '../../shared/+state/selector.store';
 
@@ -63,6 +64,13 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 		taskId: new FormControl(null, this.requiredValidator(this.organization?.requireTask)),
 		note: new FormControl(null, this.requiredValidator(this.organization?.requireDescription))
 	});
+	/**
+	 * GARD: the client and the team are offered only when there is something to offer. An organization without
+	 * clients (or teams) had two fields in the dialog that could only stay empty.
+	 */
+	public showClient$: Observable<boolean>;
+	public showTeam$: Observable<boolean>;
+
 	constructor(
 		private dialogRef: NbDialogRef<TimerTrackerChangeDialogComponent>,
 		private readonly timeTrackerStore: TimeTrackerStore,
@@ -93,6 +101,16 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 			)
 			.subscribe();
 		this.setCurrentState();
+		this.showClient$ = offeredField(
+			this.clientSelectorService.getAll$(),
+			this.runningState?.clientId,
+			this.organization?.requireClient
+		);
+		this.showTeam$ = offeredField(
+			this.teamSelectorService.getAll$(),
+			this.runningState?.teamId,
+			isTeamRequired(this.organization)
+		);
 		// GARD: the lists of this dialog show what ITS form has chosen. The list services are shared with the main
 		// window and read the project from the stores, which keep what the timer runs with: without the filters
 		// below a search, the next page and the automatic pages of the task list were asked for the OLD project, and

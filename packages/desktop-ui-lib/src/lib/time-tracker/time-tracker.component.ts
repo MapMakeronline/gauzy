@@ -74,7 +74,6 @@ import { ElectronService, LoggerService } from '../electron/services';
 import { ScreenCaptureWebRTCService } from '../electron/services/electron/screen-capture.service';
 import { ImageViewerService } from '../image-viewer/image-viewer.service';
 import { ActivityWatchViewService } from '../integrations';
-import { ActivityWatchComponent } from '../integrations/activity-watch/view/activity-watch.component';
 import { LanguageElectronService } from '../language/language-electron.service';
 import {
 	InterruptedSequenceQueue,
@@ -185,7 +184,6 @@ type IScreenshotResult = ICapturedImage;
 		NbTooltipModule,
 		TimeTrackerStatusComponent,
 		TimeTrackerFormComponent,
-		ActivityWatchComponent,
 		NbToggleModule,
 		NbRouteTabsetModule,
 		NbBadgeModule,
@@ -249,9 +247,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	isExpand$: BehaviorSubject<boolean> = new BehaviorSubject(false);
 	isCollapse$: BehaviorSubject<boolean> = new BehaviorSubject(true);
 	dialogType = {
+		// GARD: the bin of the last screenshot deletes its time slot too (up to 10 minutes of work). The dialog
+		// says so, and its buttons say what they do (`yes`, `no`: the other dialogs keep Yes and No).
 		deleteLog: {
 			name: 'deleteLog',
-			message: 'TIMER_TRACKER.DIALOG.REMOVE_SCREENSHOT'
+			message: 'TIMER_TRACKER.DIALOG.REMOVE_SCREENSHOT',
+			yes: 'TIMER_TRACKER.DIALOG.REMOVE_SCREENSHOT_CONFIRM',
+			no: 'BUTTONS.CANCEL'
 		},
 		changeClient: {
 			name: 'changeClient',
@@ -1026,7 +1028,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 				exhaustMap(({ dialog, option }) => {
 					this.selectedTimeSlot = this.lastTimeSlot;
 					this._dialog = this.dialogService.open(dialog, {
-						context: this.dialogType[option.type].message,
+						context: { ...this.dialogType[option.type] },
 						backdropClass: 'backdrop-blur'
 					});
 					return this._dialog.onClose.pipe(
@@ -1884,9 +1886,9 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		}
 
 		if (this.isProcessingEnabled) {
-			const message = val
-				? 'Please wait some time for timer to stop and make final screenshot'
-				: 'Please wait for timer to start and make initial screenshot';
+			const message = this._translateService.instant(
+				val ? 'TIMER_TRACKER.TOASTR.WAIT_STOPPING' : 'TIMER_TRACKER.TOASTR.WAIT_STARTING'
+			);
 			this._toastrNotifier.warn(message);
 			this._loggerService.debug(message);
 			return;
@@ -1943,7 +1945,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			} else {
 				this.loading = false;
 				this.isProcessingEnabled = false;
-				this._toastrNotifier.error('Validation failed');
+				this._toastrNotifier.error(this._translateService.instant('TIMER_TRACKER.TOASTR.VALIDATION_FAILED'));
 				this._loggerService.error('Error', 'validation failed');
 				this.timeTrackerStore.ignition({ state: IgnitionState.STOPPED });
 			}

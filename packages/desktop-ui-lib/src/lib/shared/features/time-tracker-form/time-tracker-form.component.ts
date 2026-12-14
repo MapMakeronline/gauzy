@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { combineLatest, map, Observable, startWith } from 'rxjs';
+import { combineLatest, map, Observable, of, startWith } from 'rxjs';
 import { Store } from '../../../services';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 import { TimeTrackerStore } from '../../../time-tracker/+state/time-tracker.store';
 import { TeamSelectorService } from './../team-selector/+state/team-selector.service';
-import { NbIconModule } from '@nebular/theme';
+import { NbButtonModule, NbIconModule } from '@nebular/theme';
+import { TranslatePipe } from '@ngx-translate/core';
 import { ClientSelectorComponent } from '../client-selector/client-selector.component';
 import { ProjectSelectorComponent } from '../project-selector/project-selector.component';
 import { TeamSelectorComponent } from '../team-selector/team-selector.component';
@@ -17,7 +18,7 @@ import { AsyncPipe } from '@angular/common';
     templateUrl: './time-tracker-form.component.html',
     styleUrls: ['./time-tracker-form.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [NbIconModule, ClientSelectorComponent, ProjectSelectorComponent, TeamSelectorComponent, TaskSelectorComponent, NoteComponent, AsyncPipe]
+    imports: [NbButtonModule, NbIconModule, TranslatePipe, ClientSelectorComponent, ProjectSelectorComponent, TeamSelectorComponent, TaskSelectorComponent, NoteComponent, AsyncPipe]
 })
 export class TimeTrackerFormComponent {
 	constructor(
@@ -26,7 +27,7 @@ export class TimeTrackerFormComponent {
 		private readonly timeTrackerStore: TimeTrackerStore,
 		private readonly store: Store
 	) {}
-	/** The pencil: opens the change dialog of a running timer. */
+	/** The button "Change task": opens the change dialog of a running timer. */
 	public onChange(event: Event) {
 		this.openChangeDialog();
 		event.preventDefault();
@@ -62,10 +63,31 @@ export class TimeTrackerFormComponent {
 		return this.timeTrackerQuery.canChangeRunning$;
 	}
 
+	/**
+	 * GARD: the task field is always there. It used to go away in the expanded window (the task table next to it
+	 * selects the task), and the left part then did not say which task the timer runs with: not for a timer shown
+	 * from another computer, and not for a task on another page of the table.
+	 */
 	public get isShowTaskSelector$(): Observable<boolean> {
-		return combineLatest([this.timeTrackerQuery.isExpanded$, this.timeTrackerQuery.isEditing$]).pipe(
-			map(([expanded, editing]) => !expanded || editing)
-		);
+		return of(true);
+	}
+
+	/**
+	 * GARD: the client field is shown only when the organization requires a client on every time entry (the timer
+	 * could not start otherwise). The same client can still be set in the change dialog when the organization has
+	 * clients.
+	 */
+	public get isShowClientSelector$(): Observable<boolean> {
+		return this.organization$.pipe(map((organization) => organization?.requireClient === true));
+	}
+
+	/** GARD: the description field is shown only when the organization requires a description. */
+	public get isShowNote$(): Observable<boolean> {
+		return this.organization$.pipe(map((organization) => organization?.requireDescription === true));
+	}
+
+	private get organization$(): Observable<{ requireClient?: boolean; requireDescription?: boolean } | null> {
+		return this.store?.selectedOrganization$ ?? of(null);
 	}
 
 	public get isShowTeamSelector$(): Observable<boolean> {
@@ -75,11 +97,13 @@ export class TimeTrackerFormComponent {
 		);
 	}
 
+	/**
+	 * Whether the button "Change task" is there: the timer runs and was started on this computer. It stays while
+	 * the change dialog is open, so the window behind the dialog does not jump.
+	 */
 	public get isShowEdit$(): Observable<boolean> {
-		return combineLatest([
-			this.timeTrackerQuery.disabled$,
-			this.timeTrackerQuery.isStarted$,
-			this.timeTrackerQuery.isRemote$
-		]).pipe(map(([started, disabled, remote]) => started && disabled && !remote));
+		return combineLatest([this.timeTrackerQuery.isStarted$, this.timeTrackerQuery.isRemote$]).pipe(
+			map(([started, remote]) => started && !remote)
+		);
 	}
 }

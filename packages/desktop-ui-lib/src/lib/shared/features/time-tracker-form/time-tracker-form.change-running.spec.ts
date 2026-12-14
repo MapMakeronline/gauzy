@@ -3,7 +3,7 @@
  * click on any of them opens the change dialog (as the pencil does) instead of only showing "stop the timer before
  * changing the task". `TimeTrackerComponent` opens the dialog once `isEditing` is set.
  */
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 import { IgnitionState, TimerStartMode, TimeTrackerStore } from '../../../time-tracker/+state/time-tracker.store';
 import { TimeTrackerFormComponent } from './time-tracker-form.component';
@@ -85,5 +85,66 @@ describe('GARD: a click on a field of the running timer opens the change dialog'
 		component.onFieldClick(click);
 
 		expect(await firstValueFrom(timeTrackerQuery.disabled$)).toBe(false); // the dialog's selectors are enabled
+	});
+});
+
+describe('GARD 0.2.1: the main window shows what the office uses', () => {
+	function formOf(state: IgnitionState, mode: TimerStartMode, organization: Record<string, unknown> | null = null) {
+		const timeTrackerStore = new TimeTrackerStore();
+		const timeTrackerQuery = new TimeTrackerQuery(timeTrackerStore);
+		timeTrackerStore.ignition({ state, mode });
+		const store = { isOffline: false, selectedOrganization$: of(organization) } as any;
+		return { component: new TimeTrackerFormComponent(timeTrackerQuery, null, timeTrackerStore, store), timeTrackerStore };
+	}
+
+	it('the button "Change task" is there while the timer started here runs', async () => {
+		const { component } = formOf(IgnitionState.STARTED, TimerStartMode.MANUAL);
+		expect(await firstValueFrom(component.isShowEdit$)).toBe(true);
+	});
+
+	it('the button stays while the change dialog is open (the window behind it does not jump)', async () => {
+		const { component, timeTrackerStore } = formOf(IgnitionState.STARTED, TimerStartMode.MANUAL);
+		timeTrackerStore.update({ isEditing: true });
+		expect(await firstValueFrom(component.isShowEdit$)).toBe(true);
+	});
+
+	it('no button with the timer stopped, starting, or shown from another computer', async () => {
+		for (const [state, mode] of [
+			[IgnitionState.STOPPED, TimerStartMode.STOP],
+			[IgnitionState.STARTING, TimerStartMode.MANUAL],
+			[IgnitionState.STARTED, TimerStartMode.REMOTE]
+		] as [IgnitionState, TimerStartMode][]) {
+			const { component } = formOf(state, mode);
+			expect(await firstValueFrom(component.isShowEdit$)).toBe(false);
+		}
+	});
+
+	it('the button opens the change dialog', () => {
+		const { component, timeTrackerStore } = formOf(IgnitionState.STARTED, TimerStartMode.MANUAL);
+		component.onChange({ preventDefault: jest.fn() } as unknown as Event);
+		expect(timeTrackerStore.getValue().isEditing).toBe(true);
+	});
+
+	it('the task field is always there, also for a timer shown from another computer', async () => {
+		const { component, timeTrackerStore } = formOf(IgnitionState.STARTED, TimerStartMode.REMOTE);
+		timeTrackerStore.update({ isExpanded: true });
+		expect(await firstValueFrom(component.isShowTaskSelector$)).toBe(true);
+	});
+
+	it('no client and no description field for an organization that does not require them', async () => {
+		for (const organization of [null, {}, { requireClient: false, requireDescription: false }]) {
+			const { component } = formOf(IgnitionState.STOPPED, TimerStartMode.STOP, organization);
+			expect(await firstValueFrom(component.isShowClientSelector$)).toBe(false);
+			expect(await firstValueFrom(component.isShowNote$)).toBe(false);
+		}
+	});
+
+	it('an organization that requires a client or a description keeps the field (the timer could not start)', async () => {
+		const { component } = formOf(IgnitionState.STOPPED, TimerStartMode.STOP, {
+			requireClient: true,
+			requireDescription: true
+		});
+		expect(await firstValueFrom(component.isShowClientSelector$)).toBe(true);
+		expect(await firstValueFrom(component.isShowNote$)).toBe(true);
 	});
 });

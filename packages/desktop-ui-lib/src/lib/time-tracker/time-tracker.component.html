@@ -115,11 +115,9 @@
 						</div>
 						<gauzy-time-tracker-form></gauzy-time-tracker-form>
 						<div class="row">
-							@if ((appSetting$ | async) && (appSetting$ | async)?.visibleAwOption) {
-							<div class="col-12">
-								<gauzy-activity-watch></gauzy-activity-watch>
-							</div>
-							} @if ((appSetting$ | async) && (appSetting$ | async)?.visibleWakatimeOption) {
+							<!-- GARD: no ActivityWatch switch here: it does nothing without the separate ActivityWatch
+							     program, which the office does not use -->
+							@if ((appSetting$ | async) && (appSetting$ | async)?.visibleWakatimeOption) {
 							<div class="col-12">
 								<div class="row">
 									<div class="col-8">
@@ -246,7 +244,7 @@
 			{{ ((isOffline$ | async) ? 'TIMER_TRACKER.OFFLINE' : 'TIMER_TRACKER.ONLINE') | translate }}
 		</div>
 		@if ((inQueue$ | async)?.size === 0) {
-		<div [nbTooltip]="'TIMER_TRACKER.SWITCHED_ONLINE' | translate" class="sync-container">
+		<div [nbTooltip]="'TIMER_TRACKER.ALL_SYNCED' | translate" class="sync-container">
 			<nb-icon class="sync-check" icon="check-circle" pack="font-awesome" size="tiny" status="success"></nb-icon>
 		</div>
 		} @if ((inQueue$ | async)?.size) {
@@ -278,17 +276,18 @@
 <ng-template #dialog class="dialog-container" let-data let-ref="dialogRef">
 	<nb-card accent="danger" class="dialog">
 		<nb-card-header>{{ 'TIMER_TRACKER.DIALOG.WARNING' | translate }}</nb-card-header>
-		<nb-card-body>{{ data | translate }}</nb-card-body>
+		<nb-card-body>{{ data?.message | translate }}</nb-card-body>
+		<!-- GARD: the buttons say what they do when the dialog names them (the bin of the last screenshot) -->
 		<nb-card-footer>
 			<div class="row">
-				<div class="col-3">
-					<button (click)="ref?.close(false)" nbButton status="primary">
-						{{ 'BUTTONS.NO' | translate }}
+				<div class="col-auto">
+					<button (click)="ref?.close(false)" class="dialog-no" nbButton status="primary">
+						{{ data?.no || 'BUTTONS.NO' | translate }}
 					</button>
 				</div>
-				<div class="col-3">
-					<button (click)="ref?.close(true)" nbButton status="danger">
-						{{ 'BUTTONS.YES' | translate }}
+				<div class="col-auto">
+					<button (click)="ref?.close(true)" class="dialog-yes" nbButton status="danger">
+						{{ data?.yes || 'BUTTONS.YES' | translate }}
 					</button>
 				</div>
 			</div>

@@ -7382,7 +7382,7 @@
 		"WAIT_SYNCED": "Waiting for synced",
 		"DIALOG": {
 			"WARNING": "Warning",
-			"REMOVE_SCREENSHOT": "Do you really want to remove this screenshot and activities log?",
+			"REMOVE_SCREENSHOT": "Delete the last screenshot? Up to 10 minutes of recorded working time are deleted with it.",
 			"CHANGE_CLIENT": "Are you sure you want to change Client?",
 			"RESUME_TIMER": "Your timer was running when PC was locked. Resume timer?",
 			"EXIT": "Are you sure you want to exit?",
@@ -7430,7 +7430,8 @@
 			"SEED_PASSWORD": "Password",
 			"PUBLISHED_PASSWORDS_TITLE": "Default password still in use",
 			"PUBLISHED_PASSWORDS_MESSAGE": "Change the default password of these accounts.",
-			"PUBLISHED_PASSWORDS_DETAIL": "{{ accounts }} still sign in with the default password published in the Gauzy documentation. Anyone who can reach this server can sign in with it. Sign in to Gauzy and change it on the profile page."
+			"PUBLISHED_PASSWORDS_DETAIL": "{{ accounts }} still sign in with the default password published in the Gauzy documentation. Anyone who can reach this server can sign in with it. Sign in to Gauzy and change it on the profile page.",
+			"REMOVE_SCREENSHOT_CONFIRM": "Delete the screenshot and its time"
 		},
 		"NO_LIMIT": "∞ No Limit",
 		"TASK": "Task",
@@ -7474,7 +7475,10 @@
 			"ORGANIZATION_SWITCH_INCOMPLETE": "Switching to {{ name }} could not be completed on this device. Please sign in again.",
 			"CONNECTION_LOST": "You are offline. Your time is saved on this device and will be synced when the connection is back.",
 			"CONNECTION_RESTORED": "You are back online.",
-			"CONNECTION_RESTORED_SYNCING": "You are back online. Syncing {{ count }} pending item(s)."
+			"CONNECTION_RESTORED_SYNCING": "You are back online. Syncing {{ count }} pending item(s).",
+			"WAIT_STOPPING": "Please wait some time for timer to stop and make final screenshot",
+			"WAIT_STARTING": "Please wait for timer to start and make initial screenshot",
+			"VALIDATION_FAILED": "Select a project and a task before starting the timer"
 		},
 		"NATIVE_NOTIFICATION": {
 			"STOPPED_DU_INACTIVITY": "Tracker was stopped due to inactivity!",
@@ -7553,7 +7557,14 @@
 			"DISABLED": "Disabled",
 			"HARDWARE_ACCELERATION_DESC": "Hardware acceleration can improve performance but may cause issues on some systems. If you experience problems with screen capture, try toggling this setting.",
 			"HARDWARE_ACCELERATION": "Hardware Acceleration"
-		}
+		},
+		"CHANGE_TASK": "Change task",
+		"NO_RESULTS": "No results",
+		"ALL_SYNCED": "Everything is sent to the server",
+		"STOP_TIMER_CHANGE_ORGANIZATION": "Please stop the timer before changing the organization",
+		"STOP_TIMER_CHANGE_AW": "ActivityWatch integration can be turned on/off only when the timer is stopped",
+		"NO_SESSIONS": "No sessions match your filter",
+		"SCREEN_CAPTURE": "Screen Capture"
 	},
 	"SERVER": "Server",
 	"SERVER_LOG": "Server Log",
@@ -8438,7 +8449,9 @@
 				"EMAIL": "Email: ",
 				"PASSWORD": "Password: "
 			}
-		}
+		},
+		"ERROR_TITLE": "Oh snap!",
+		"SUCCESS_TITLE": "Hooray!"
 	},
 	"DELETE_ACCOUNT_PAGE": {
 		"LOGIN_LINK": "Delete my account",
@@ -8535,7 +8548,12 @@
 		}
 	},
 	"PAGINATION": {
-		"ITEMS": "Items"
+		"ITEMS": "Items",
+		"FIRST": "First",
+		"PREV": "Prev",
+		"NEXT": "Next",
+		"LAST": "Last",
+		"RANGE": "{{ start }} - {{ end }} of {{ count }} Items"
 	},
 	"USER_MENU": {
 		"STATUS": "Status",

@@ -14,6 +14,7 @@ import { ProjectSelectorService } from '../../../shared/features/project-selecto
 import { TaskSelectorService } from '../../../shared/features/task-selector/+state/task-selector.service';
 import { TeamSelectorService } from '../../../shared/features/team-selector/+state/team-selector.service';
 import { CachedServerDataSource } from '../../../utils/smart-table/cached-server.data-source';
+import { FilteredServerDataSource } from '../../../utils/smart-table/filtered-server.data-source';
 import { TaskDurationComponent, TaskProgressComponent } from '../../task-render';
 import { TaskRenderCellComponent } from '../../task-render/task-render-cell/task-render-cell.component';
 import { TaskStatusComponent } from '../../task-render/task-status/task-status.component';
@@ -263,7 +264,10 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 		};
 
 		// Initialize the smart table data source
-		const source = new CachedServerDataSource(
+		// GARD: done and cancelled tasks stay out of the table, and the pages are pages of what is left. The
+		// closed tasks used to be taken out of each page of the server: a project with 4 open tasks out of 108
+		// showed "no tasks" on pages "1-10 of 108".
+		const source = new FilteredServerDataSource(
 			this.httpClient,
 			{
 				endPoint: `${API_PREFIX}/tasks/pagination`,
@@ -291,14 +295,12 @@ export class TaskTableComponent implements OnInit, AfterViewInit {
 				order: { updatedAt: 'DESC' },
 				where: requestFilters
 			},
-			this.taskCacheService
+			this.taskCacheService,
+			(tasks: ITask[]) => withoutClosedTasks(tasks, this.store?.statuses)
 		);
 
 		// Register operator to handle task responses
-		// GARD: done and cancelled tasks stay out of the table.
-		source.registerOperatorFunction(
-			concatMap((res: ITask[]) => this.mergeTaskWithStatistics(withoutClosedTasks(res, this.store?.statuses)))
-		);
+		source.registerOperatorFunction(concatMap((res: ITask[]) => this.mergeTaskWithStatistics(res)));
 
 		// Assign source to the component property
 		this.smartTableSource = source;

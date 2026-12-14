@@ -2,7 +2,7 @@
   <div
     [nbTooltipDisabled]="!(isTimerRunning$ | async)"
     class="col-8"
-    nbTooltip="ActivityWatch integration can be turned on/off only when the timer is stopped"
+    [nbTooltip]="'TIMER_TRACKER.STOP_TIMER_CHANGE_AW' | translate"
     nbTooltipStatus="warning"
     >
     <nb-toggle

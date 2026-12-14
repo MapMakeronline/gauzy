@@ -12,7 +12,7 @@
 		</div>
 		@if (showMessages.error && errors?.length && !submitted) {
 		<nb-alert class="w-100" outline="danger" role="alert">
-			<p class="alert-title"><b>Oh snap!</b></p>
+			<p class="alert-title"><b>{{ 'LOGIN_PAGE.ERROR_TITLE' | translate }}</b></p>
 			<ul class="alert-message-list">
 				@for (error of errors; track error) {
 				<li class="alert-message">
@@ -23,7 +23,7 @@
 		</nb-alert>
 		} @if (showMessages.success && messages?.length && !submitted) {
 		<nb-alert class="w-100" outline="success" role="alert">
-			<p class="alert-title"><b>Hooray!</b></p>
+			<p class="alert-title"><b>{{ 'LOGIN_PAGE.SUCCESS_TITLE' | translate }}</b></p>
 			<ul class="alert-message-list">
 				@for (message of messages; track message) {
 				<li class="alert-message">

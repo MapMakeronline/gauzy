@@ -1,3 +1,5 @@
+<!-- GARD: nothing is created from the search box (no "Add ..." entry: a typo and Enter used to create it on the
+     server). New tasks are added with the "Add" button of the task table in the expanded window. -->
 <gauzy-select
 	class="w-100"
 	label="CONTEXT_MENU.PROJECT"
@@ -7,11 +9,8 @@
 	bindValue="id"
 	[tooltipText]="(canChangeRunning$ | async) ? 'TIMER_TRACKER.CLICK_TO_CHANGE' : 'TIMER_TRACKER.STOP_TIMER_CHANGE_PROJECT'"
 	placeholder="TIMER_TRACKER.SELECT_PROJECT"
-	[canAddTag]="hasPermission$ | async"
 	(clear)="clear()"
 	(modelChange)="change($event)"
-	[addTag]="addProject"
-	addTagText="FORM.PLACEHOLDERS.ADD_PROJECT"
 	[isLoading]="isLoading$ | async"
 	[disabled]="disabled$ | async"
 	[hasError]="error$ | async"

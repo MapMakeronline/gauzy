@@ -2,17 +2,17 @@
 <nav class="d-flex justify-between align-items-center w-100">
 	<ul class="pagination mb-0">
 		<li (click)="page === 1 ? false : paginate(1)">
-			<a href="#" aria-label="First"
+			<a href="#" [attr.aria-label]="'PAGINATION.FIRST' | translate"
 				><span class="icon" aria-hidden="true"
 					><nb-icon status="primary" icon="arrowhead-left-outline"></nb-icon></span
-				><span class="sr-only">First</span></a
+				><span class="sr-only">{{ 'PAGINATION.FIRST' | translate }}</span></a
 			>
 		</li>
 		<li (click)="page === 1 ? false : prev()" [class.disabled]="page === 1">
-			<a href="#" aria-label="Prev"
+			<a href="#" [attr.aria-label]="'PAGINATION.PREV' | translate"
 				><span class="icon" aria-hidden="true"
 					><nb-icon status="primary" icon="arrow-ios-back-outline"></nb-icon></span
-				><span class="sr-only">Prev</span></a
+				><span class="sr-only">{{ 'PAGINATION.PREV' | translate }}</span></a
 			>
 		</li>
 		@for (sheet of pages; track sheet) {
@@ -25,18 +25,18 @@
 		</li>
 		}
 		<li (click)="page === last ? false : next()" [class.disabled]="page === last">
-			<a href="#" aria-label="Next">
+			<a href="#" [attr.aria-label]="'PAGINATION.NEXT' | translate">
 				<span class="icon" aria-hidden="true"
 					><nb-icon status="primary" icon="arrow-ios-forward-outline"></nb-icon></span
-				><span class="sr-only">Next</span></a
+				><span class="sr-only">{{ 'PAGINATION.NEXT' | translate }}</span></a
 			>
 		</li>
 		<li (click)="page === last ? false : paginate(last)">
-			<a href="#" aria-label="Last">
+			<a href="#" [attr.aria-label]="'PAGINATION.LAST' | translate">
 				<span class="icon" aria-hidden="true"
 					><nb-icon status="primary" icon="arrowhead-right-outline"></nb-icon
 				></span>
-				<span class="sr-only">Last</span></a
+				<span class="sr-only">{{ 'PAGINATION.LAST' | translate }}</span></a
 			>
 		</li>
 	</ul>
@@ -47,7 +47,7 @@
 			<nb-option [value]="item">{{ item }}</nb-option>
 			}
 		</nb-select>
-		<span> {{ startCount }} - {{ endCount }} of {{ count }} {{ 'PAGINATION.ITEMS' | translate }} </span>
+		<span> {{ 'PAGINATION.RANGE' | translate : { start: startCount, end: endCount, count: count } }} </span>
 	</div>
 	}
 </nav>

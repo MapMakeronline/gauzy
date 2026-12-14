@@ -23,6 +23,8 @@
 		(search)="onSearch($event)"
 		(close)="onClose()"
 		[typeToSearchText]="typeToSearchText | translate"
+		[notFoundText]="'TIMER_TRACKER.NO_RESULTS' | translate"
+		[loadingText]="'SM_TABLE.NO_DATA.LOADING' | translate"
 		(scrollToEnd)="onScrollToEnd()"
 	>
 		<!-- Option Template -->

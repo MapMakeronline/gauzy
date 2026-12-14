@@ -114,7 +114,10 @@ export class CachedServerDataSource extends LocalDataSource {
 		return elements$;
 	}
 
-	protected createRequestParams(): HttpParams {
+	/**
+	 * @param pager The page asked for; the page the table is on unless given.
+	 */
+	protected createRequestParams(pager: Record<string, number> = this.addPagerRequestParams()): HttpParams {
 		const requestParams = {
 			...(this.conf.where ? { where: this.conf.where } : {}),
 			...(this.conf.join ? { join: this.conf.join } : {}),
@@ -123,7 +126,7 @@ export class CachedServerDataSource extends LocalDataSource {
 			...(isNotEmpty(this.conf.select) ? { select: this.conf.select } : {}),
 			...this.addSortRequestParams(),
 			...this.addFilterRequestParams(),
-			...this.addPagerRequestParams()
+			...pager
 		};
 		return toParams(requestParams);
 	}
