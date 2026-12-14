@@ -10,6 +10,7 @@ import { TimeTrackerQuery } from '../../+state/time-tracker.query';
 import { IgnitionState, TimeTrackerStore } from '../../+state/time-tracker.store';
 import { TimerStartRequestService } from '../../+state/timer-start-request.service';
 import { AlertComponent } from '../../../dialogs/alert/alert.component';
+import { closeTaskDetails } from '../../task-render/task-detail/open-task-details';
 import {
 	ITimeTrackerFormState,
 	TimeTrackerFormService
@@ -152,6 +153,10 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 				return;
 			}
 			const switchTo = await this.confirm('TIMER_TRACKER.TASK_TABLE.SWITCH', task);
+			if (switchTo) {
+				// GARD: the details opened by the same click (on the task's name) do not stay over the timer.
+				closeTaskDetails();
+			}
 			if (switchTo && this.isSwitchable(this.timeTrackerQuery.ignition.state)) {
 				this.makeSelectable(task);
 				this.timeTrackerStore.ignition({
@@ -168,6 +173,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		this.choose(task);
 		this.handleTimerTaskSelected(task);
 		if (await this.confirm('TIMER_TRACKER.TASK_TABLE.START', task)) {
+			closeTaskDetails();
 			this.timerStartRequest.request();
 		}
 	}

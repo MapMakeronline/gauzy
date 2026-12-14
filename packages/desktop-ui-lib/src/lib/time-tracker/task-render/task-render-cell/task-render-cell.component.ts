@@ -6,6 +6,7 @@ import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { ITaskPriority, ITaskSize } from '@gauzy/contracts';
 import {NbDialogService, NbPopoverDirective} from '@nebular/theme';
 import {TaskDetailComponent} from "../task-detail/task-detail.component";
+import { trackTaskDetail } from '../task-detail/open-task-details';
 import { TaskBadgeViewComponent } from '../task-badge-view/task-badge-view.component';
 
 @UntilDestroy({ checkProperties: true })
@@ -64,11 +65,14 @@ export class TaskRenderCellComponent extends TaskRenderComponent {
 	}
 
 	public showDetail(){
-		this._dialogService.open(TaskDetailComponent, {
-			context: {
-				task: this.task
-			},
-			backdropClass: 'backdrop-blur',
-		})
+		// GARD: tracked, so that a switch or start confirmed from the table closes it.
+		trackTaskDetail(
+			this._dialogService.open(TaskDetailComponent, {
+				context: {
+					task: this.task
+				},
+				backdropClass: 'backdrop-blur'
+			})
+		);
 	}
 }

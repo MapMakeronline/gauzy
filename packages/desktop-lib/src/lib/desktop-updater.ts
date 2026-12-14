@@ -14,6 +14,7 @@ import { IDesktopGithubUpdate } from './interfaces';
 import IUpdaterConfig from './interfaces/i-updater-config';
 import { CdnUpdate, LocalUpdate } from './strategies';
 import { TranslateService } from './translation';
+import { updateCheckFailureMessage } from './update-check-outcome';
 import { DesktopLocalUpdateServer } from './update-server/desktop-local-update-server';
 
 export class DesktopUpdater {
@@ -87,10 +88,7 @@ export class DesktopUpdater {
 			try {
 				await this._updateContext.checkUpdate();
 			} catch (e) {
-				this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-					type: 'error_update',
-					data: e
-				});
+				this._settingWindow?.webContents?.send?.('setting_page_ipc', updateCheckFailureMessage(e));
 				console.log('Error on checking update:', e);
 			}
 		});
@@ -106,10 +104,7 @@ export class DesktopUpdater {
 				try {
 					await this._updateContext.checkUpdate();
 				} catch (e) {
-					this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-						type: 'error_update',
-						data: e
-					});
+					this._settingWindow?.webContents?.send?.('setting_page_ipc', updateCheckFailureMessage(e));
 					console.log('Error on checking update:', e);
 				}
 			}
@@ -119,10 +114,7 @@ export class DesktopUpdater {
 			try {
 				await this._updateContext.checkUpdate();
 			} catch (e) {
-				this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-					type: 'error_update',
-					data: e
-				});
+				this._settingWindow?.webContents?.send?.('setting_page_ipc', updateCheckFailureMessage(e));
 				console.log('Error on checking update:', e);
 			}
 		});
@@ -236,10 +228,7 @@ export class DesktopUpdater {
 		});
 
 		autoUpdater.on('error', (e) => {
-			this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-				type: 'error_update',
-				data: e
-			});
+			this._settingWindow?.webContents?.send?.('setting_page_ipc', updateCheckFailureMessage(e));
 			console.log('error');
 			this._updateServer.stop();
 		});
@@ -285,10 +274,7 @@ export class DesktopUpdater {
 			try {
 				await this._updateContext.checkUpdate();
 			} catch (e) {
-				this._settingWindow?.webContents?.send?.('setting_page_ipc', {
-					type: 'error_update',
-					data: e
-				});
+				this._settingWindow?.webContents?.send?.('setting_page_ipc', updateCheckFailureMessage(e));
 				console.log('Error on checking update:', e);
 			}
 		}, 5000);

@@ -211,8 +211,23 @@ export class TimerTrackerChangeDialogComponent implements OnInit, OnDestroy {
 		// Never a pair of two projects, whatever led to it.
 		this.dropTaskOfAnotherProject(this.form.get('projectId').value);
 		if (this.form.invalid) return;
+		// GARD: "Apply" with nothing changed is not a change. It used to end the running time log and start a new
+		// one on the same task: two short entries where the employee did nothing.
+		if (this.isUnchanged()) {
+			this.dismiss();
+			return;
+		}
 		this.lastSelectorState = this.form.value;
 		this.timeTrackerStore.ignition({ state: IgnitionState.RESTARTING, data: this.form.value });
+	}
+
+	/** The form holds exactly what the timer runs with. */
+	private isUnchanged(): boolean {
+		if (!this.runningState) {
+			return false;
+		}
+		const fields: (keyof ITimeTrackerFormState)[] = ['clientId', 'projectId', 'teamId', 'taskId', 'note'];
+		return fields.every((field) => (this.form.get(field)?.value || null) === (this.runningState[field] || null));
 	}
 
 	public get isRestarting$(): Observable<boolean> {

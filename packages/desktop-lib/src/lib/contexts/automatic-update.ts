@@ -2,6 +2,7 @@ import { BrowserWindow } from 'electron';
 import { UpdateContext } from './update-context';
 import * as moment from 'moment';
 import { LocalStore } from './../desktop-store';
+import { updateCheckFailureMessage } from '../update-check-outcome';
 
 export class AutomaticUpdate {
 	private _context: UpdateContext;
@@ -38,10 +39,7 @@ export class AutomaticUpdate {
 			try {
 				await this._context.checkUpdate();
 			} catch (e) {
-				this._window?.webContents?.send('setting_page_ipc', {
-					type: 'error_update',
-					data: e
-				});
+				this._window?.webContents?.send('setting_page_ipc', updateCheckFailureMessage(e));
 				console.log('Error on checking update:', e);
 			}
 		}, this.delay);

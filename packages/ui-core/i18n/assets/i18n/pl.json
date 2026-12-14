@@ -6694,8 +6694,8 @@
 			"CAPTURE_ACTIVE_MONITOR": "Przechwyć aktywny monitor",
 			"MESSAGES": {
 				"APP_UPDATE": "Aktualizacja aplikacji",
-				"UPDATE_NOT_AVAILABLE": "Aktualizacja niedostępna",
-				"UPDATE_ERROR": "Błąd aktualizacji",
+				"UPDATE_NOT_AVAILABLE": "Masz najnowszą wersję",
+				"UPDATE_ERROR": "Nie udało się sprawdzić aktualizacji",
 				"UPDATE_AVAILABLE": "Aktualizacja dostępna",
 				"UPDATE_DOWNLOAD_COMPLETED": "Aktualizacja pobierania zakończona",
 				"UPDATE_DOWNLOADING": "Aktualizacja pobierania",

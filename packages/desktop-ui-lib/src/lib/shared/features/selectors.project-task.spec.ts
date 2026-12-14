@@ -477,6 +477,28 @@ describe('GARD: client -> project -> team -> task selection', () => {
 			expect(h.formService.getState()).toMatchObject({ projectId: 'pB', taskId: 'b2' });
 		});
 
+		it('GARD: Apply with nothing changed does nothing to the running time log and closes the dialog', async () => {
+			const h = build(tasksOf('pA', 'a', 4), [PROJECT_A]);
+			await running(h);
+			const d = h.openDialog();
+			await settle();
+			const before = h.timeTrackerQuery.ignition;
+
+			d.dialog.applyChanges();
+
+			// (it used to go to RESTARTING: the time log ended and a new one began on the same task)
+			expect(h.timeTrackerQuery.ignition.state).toBe(IgnitionState.STARTED);
+			expect(h.timeTrackerQuery.ignition).toEqual(before);
+			expect(h.dialogRef.close).toHaveBeenCalledTimes(1);
+
+			// a real change still restarts
+			d.task.change('a2');
+			await settle();
+			d.dialog.applyChanges();
+			expect(h.timeTrackerQuery.ignition.state).toBe(IgnitionState.RESTARTING);
+			expect(h.timeTrackerQuery.ignition.data.taskId).toBe('a2');
+		});
+
 		it('with "task required" Apply waits until a task of the new project is chosen', async () => {
 			const h = build([...tasksOf('pA', 'a', 4), ...tasksOf('pB', 'b', 4)], [PROJECT_A, PROJECT_B]);
 			(h.store as any).selectedOrganization = { requireProject: true, requireTask: true };
