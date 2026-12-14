@@ -74,6 +74,7 @@ import {
 	TrayIconFactory,
 	UIError,
 	handleDesktopStartup,
+	stopTimerOnSessionEnd,
 	DesktopOfflineModeHandler
 } from '@gauzy/desktop-lib';
 import {
@@ -342,6 +343,7 @@ async function startServer(setupConfig: DesktopSetupConfig, restart = false) {
 					pathWindow.preloadPath,
 					false
 				);
+				stopTimerOnSessionEnd(timeTrackerWindow);
 			}
 			await setLaunchPathAndLoad(timeTrackerWindow, pathWindow.timeTrackerUi, '/time-tracker');
 			notificationWindow = new ScreenCaptureNotification(pathWindow.timeTrackerUi);
@@ -578,6 +580,8 @@ app.on('ready', async () => {
 			pathWindow.preloadPath,
 			false
 		);
+		// GARD: a Windows shutdown stops the running timer instead of leaving its time log running.
+		stopTimerOnSessionEnd(timeTrackerWindow);
 
 		await launchWidget(settings);
 		if (configs && configs.isSetup) {

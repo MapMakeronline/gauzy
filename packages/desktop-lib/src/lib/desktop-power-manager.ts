@@ -32,9 +32,12 @@ export class DesktopPowerManager implements IPowerManager {
 			}
 		};
 		this._lockScreenHandler = () => {
+			// GARD: locking the screen does not stop the timer. Employees lock the computer many times a day
+			// (Win+L, the automatic lock) and went on working with a timer that had stopped without a word and
+			// never started again. A locked computer is handled like any other time away from the keyboard: by
+			// the inactivity settings of the organization. Only a real sleep of the computer stops the timer.
 			logger.info('System locked');
 			this._isLockedScreen = true;
-			this.pauseTracking();
 		};
 		this._unlockScreenHandler = () => {
 			logger.info('System unlocked');
@@ -85,6 +88,14 @@ export class DesktopPowerManager implements IPowerManager {
 		if (this._suspendDetected) {
 			this._suspendDetected = false;
 			this._trackingSleep.strategy.resume();
+			// GARD: the window starts the timer again that the sleep stopped (see `onDeviceResume` there).
+			try {
+				if (this._window && !this._window.isDestroyed()) {
+					this._window.webContents.send('device_resume');
+				}
+			} catch (error) {
+				logger.error('The window could not be told that the system resumed', error);
+			}
 			logger.info('Tracker resumed.');
 		}
 	}

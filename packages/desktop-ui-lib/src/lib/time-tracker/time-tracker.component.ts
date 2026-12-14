@@ -130,6 +130,28 @@ import { WebPortalService } from './web-portal';
 /** GARD: how long an update waits after it stopped the timer, so the last time slot and screenshot are sent. */
 const INSTALL_AFTER_STOP_DELAY = 2500;
 
+/**
+ * GARD: the timer a sleep of the computer stopped starts again by itself when the computer wakes within this
+ * time (a lunch break with the lid closed). After a longer sleep (the night) the employee is told and starts it.
+ */
+const SLEEP_RESUME_LIMIT = 2 * 60 * 60 * 1000;
+
+/**
+ * GARD: a time log this computer started and that still runs on the server when the timer starts up (the timer was
+ * restarted by an update, it crashed, Windows was shut down) is carried on when the timer was away no longer than
+ * this. After a longer absence the log is closed at the last moment the timer was known to count.
+ */
+const OWN_RUN_TAKEOVER_LIMIT = 10 * 60 * 1000;
+/** Where the run of this computer is noted (the id of its time log, and when the timer last counted). */
+const OWN_RUN_KEY = 'gard.timer.ownRun';
+/** How often, in seconds of the counter, that note is refreshed. */
+const OWN_RUN_BEAT_SECONDS = 15;
+
+interface IOwnRun {
+	timeLogId: string;
+	aliveAt: number;
+}
+
 enum TimerStartMode {
 	MANUAL = 'manual',
 	REMOTE = 'remote',
@@ -188,6 +210,14 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	private _startMode = TimerStartMode.STOP;
 	private _isSpecialLogout = false;
 	private _isRestartAndUpdate = false;
+	/** GARD: when a sleep of the computer stopped the timer, `null` otherwise (see `onDeviceResume`). */
+	private _stoppedForSleepAt: number | null = null;
+	/** GARD: the stop a sleep of the computer began; the wake-up waits for it. */
+	private _sleepStop: Promise<unknown> | null = null;
+	/** GARD: the next start mirrored from the server carries on a run of this computer (see `takeOverOwnRun`). */
+	private _adoptOwnRun = false;
+	/** GARD: an abandoned run of this computer is being closed on the server. */
+	private _closingOwnRun = false;
 	private _isOpenDialog = false;
 	private _dialog: NbDialogRef<any> = null;
 	private _timeZoneManager = TimeZoneManager;
@@ -644,6 +674,9 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 							);
 						if (timelog?.id) {
 							this._auditLogService.timerAuditLogInfo(`Timer Started with timelog id ${timelog.id}`);
+							if (!isRemote) {
+								this.noteOwnRun(timelog.id);
+							}
 						} else {
 							await this._auditLogService.timerAuditLogError(`Timer Starting failed with response ${JSON.stringify(timelog)}`);
 						}
@@ -854,6 +887,10 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 						taskId: remoteTimer.lastLog.taskId
 					});
 					if (!this.isProcessingEnabled) {
+						// GARD: a run of this computer left going on the server is carried on or closed, not mirrored.
+						if (remoteTimer.running && !this.start && (await this.takeOverOwnRun(remoteTimer)) === 'closed') {
+							return;
+						}
 						this._auditLogService.timerAuditLogInfo(`Timer triggered ${remoteTimer.running ? 'start' : 'stop'} from current server timer status`)
 						await this.toggleStart(remoteTimer.running, false);
 					}
@@ -945,7 +982,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 						const sessionLog = await this.silentRestart();
 						return { sessionLog, session };
 					} catch (error) {
-						this.onRestartFailed(error, before);
+						await this.onRestartFailed(error, before);
 						return null;
 					}
 				}),
@@ -1308,10 +1345,17 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			this._ngZone.run(async () => {
 				if (this.start) {
 					this._auditLogService.timerAuditLogInfo(`Stop timer with conditions device sleep`);
-					await this.toggleStart(false);
+					// GARD: remembered, so the timer starts again when the computer wakes (a timer mirrored from
+					// another device is mirrored again by the status check).
+					this._stoppedForSleepAt = this.isRemoteTimer ? null : Date.now();
+					this._sleepStop = this.toggleStart(false);
+					await this._sleepStop;
 				}
 			})
 		);
+
+		// GARD: the computer woke up (and is unlocked): see onDeviceResume.
+		this.electronService.ipcRenderer.on('device_resume', () => this._ngZone.run(() => this.onDeviceResume()));
 
 		this.electronService.ipcRenderer.on('activity-proof-request', () => {
 			this._ngZone.run(() => {
@@ -1334,7 +1378,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		this.electronService.ipcRenderer.on('start_from_inactivity_handler', () => {
 			this._ngZone.run(async () => {
 				this._auditLogService.timerAuditLogInfo(`Start timer with from active inactive conditions`);
-				await this.toggleStart(true);
+				await this.toggleStart(true, true, false, true);
 			});
 		});
 
@@ -1807,11 +1851,11 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		if val is true, we start the timer
 		if val is false, we stop the timer
 	 */
-	async toggleStart(val: boolean, onClick = true, passed = false) {
+	async toggleStart(val: boolean, onClick = true, passed = false, automatic = false) {
 		this._auditLogService.timerAuditLogInfo(`User attempted to ${val ? 'start' : 'stop'} the timer${onClick ? ' by clicking the button' : ''}${passed ? ' with pre-granted permissions' : ''}.`);
 
 		if (!val) {
-			return this.toggleTimer(false, onClick, passed);
+			return this.toggleTimer(false, onClick, passed, automatic);
 		}
 
 		// Every start (Start button, tray, remote timer, always-on window) comes through here, and a start and an
@@ -1829,7 +1873,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			return;
 		}
 		try {
-			await this.toggleTimer(true, onClick, passed);
+			await this.toggleTimer(true, onClick, passed, automatic);
 		} finally {
 			endTimerStart();
 		}
@@ -1838,7 +1882,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	/**
 	 * The start or stop itself, once `toggleStart()` has let it go ahead.
 	 */
-	private async toggleTimer(val: boolean, onClick: boolean, passed: boolean): Promise<void> {
+	private async toggleTimer(val: boolean, onClick: boolean, passed: boolean, automatic = false): Promise<void> {
 		try {
 			const platform = await this.electronService.ipcRenderer.invoke('GET_PLATFORM');
 			if (val && onClick && !passed && platform?.os === 'darwin') {
@@ -1858,12 +1902,21 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		// GARD: a start by the employee never sends a project and a task of two different projects: the task is
 		// taken back and the employee picks one of the project. (A timer mirrored from the server, `onClick` false,
 		// shows what the server runs.)
+		// A start nobody clicked (`automatic`: the new day at midnight, back from inactivity or from sleep, the
+		// restart after a failed change) is not refused for it: refusing left the employee working without a
+		// timer and with one toast to notice. The task is taken back just the same and the timer starts with the
+		// project alone; when the organization requires a task, the check of the required fields below stops it.
 		if (val && onClick && !this.start && (await this.timeTrackerFormService.dropTaskOfAnotherProject())) {
-			this._auditLogService.timerAuditLogInfo(
-				'Timer start refused: the selected task is not a task of the selected project. The task was cleared.'
-			);
 			this._toastrNotifier.warn(this._translateService.instant('TIMER_TRACKER.TOASTR.TASK_NOT_OF_PROJECT'));
-			return;
+			if (!automatic) {
+				this._auditLogService.timerAuditLogInfo(
+					'Timer start refused: the selected task is not a task of the selected project. The task was cleared.'
+				);
+				return;
+			}
+			this._auditLogService.timerAuditLogInfo(
+				'Automatic timer start: the selected task is not a task of the selected project. The task was cleared, the timer starts without it.'
+			);
 		}
 
 		if (this.isProcessingEnabled) {
@@ -1940,6 +1993,9 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		this._lastTotalWorkedWeek$.next(this._lastTotalWorkedWeek + dt);
 		this._lastTime = second;
 		this._timeRun$.next(moment.duration(second, 'seconds').format('hh:mm:ss', { trim: false }));
+		if (second % OWN_RUN_BEAT_SECONDS === 0) {
+			this.beatOwnRun();
+		}
 		if (second % 5 === 0) {
 			await this._activityWatchViewService.pingActivityWatchServer();
 			if (this.lastScreenCapture.createdAt) {
@@ -1956,7 +2012,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		try {
 			this.loading = true;
 
-			if (onClick) {
+			// GARD: a run of this computer still going on the server (the timer was restarted while counting) is
+			// carried on as its own: time slots and screenshots again, and the selection can be changed. Any other
+			// timer running on the server is only mirrored.
+			const adopted = !onClick && this._adoptOwnRun;
+			this._adoptOwnRun = false;
+			this._stoppedForSleepAt = null;
+			if (onClick || adopted) {
 				await this.getTodayTime();
 				this._startMode = TimerStartMode.MANUAL;
 			} else {
@@ -1991,7 +2053,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			this.loading = false;
 
 			// update counter
-			if (this.isRemoteTimer) {
+			if (this.isRemoteTimer || adopted) {
 				try {
 					this.electronService.ipcRenderer.send('update_session', {
 						startedAt: this._timeTrackerStatus.remoteTimer.startedAt
@@ -2116,6 +2178,9 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			 * End network processing
 			 */
 
+			if (this._startMode === TimerStartMode.MANUAL) {
+				this.forgetOwnRun();
+			}
 			this._startMode = TimerStartMode.STOP;
 
 			if (this._isSpecialLogout) {
@@ -2957,7 +3022,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 						// clean state with no interleaving window.
 						this._resetProcessingLock();
 						this._auditLogService.timerAuditLogInfo('Restarting timer after callback execution...');
-						await this.toggleStart(true); // Restart process
+						await this.toggleStart(true, true, false, true); // Restart process (nobody clicked: automatic)
 						return callbackResult; // Return the callback result
 					}),
 					untilDestroyed(this)
@@ -3115,6 +3180,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 		// The new time log runs. What follows only brings this computer up to date: a failure there is logged, it
 		// does not undo the change.
+		this.noteOwnRun(current?.id);
 		try {
 			await this.getTodayTime(true);
 
@@ -3135,28 +3201,194 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 	 *
 	 * - Nothing was stopped on the server (refused before sending, or the stop failed): the timer runs on with what
 	 *   it ran with, the selection goes back to it, and the dialog can be applied again.
-	 * - The old time log was stopped but the new one could not be started: the server runs no timer. The new
-	 *   selection stays; the regular check of the server's timer status (every 25 seconds) then stops the counter
-	 *   here, so the screen does not count time the server does not.
+	 * - The old time log was stopped but the new one could not be started: the server runs no timer. The counter
+	 *   here must not go on as if it did (it used to, and that time was lost; when the connection came back the
+	 *   status check put the OLD selection back and stopped). So the timer is stopped here, with nothing sent (the
+	 *   server stopped already), and started again the regular way with the NEW selection: with a connection that
+	 *   is a new time log, without one the timer runs offline and its time is uploaded later, as after any start
+	 *   without a connection.
 	 */
-	private onRestartFailed(error: unknown, before: ITimeTrackerFormState): void {
+	private async onRestartFailed(error: unknown, before: ITimeTrackerFormState): Promise<void> {
 		const stoppedOnServer = (error as { timerStoppedOnServer?: boolean })?.timerStoppedOnServer === true;
 		this.isProcessingEnabled = false;
-		if (!stoppedOnServer) {
-			this.timeTrackerFormService.setState(before);
-		}
-		this.timeTrackerStore.ignition({ state: IgnitionState.STARTED });
 		this._loggerService.error('Restart of the timer with a new selection failed', error);
 		this._auditLogService.timerAuditLogInfo(
 			`Change of the running timer failed (${stoppedOnServer ? 'old time log stopped, new one not started' : 'nothing changed'}): ${
 				(error as Error)?.message ?? error
 			}`
 		);
-		this._toastrNotifier.error(
-			this._translateService.instant(
-				stoppedOnServer ? 'TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED' : 'TIMER_TRACKER.TOASTR.CHANGE_FAILED'
-			)
-		);
+		if (!stoppedOnServer) {
+			this.timeTrackerFormService.setState(before);
+			this.timeTrackerStore.ignition({ state: IgnitionState.STARTED });
+			this._toastrNotifier.error(this._translateService.instant('TIMER_TRACKER.TOASTR.CHANGE_FAILED'));
+			return;
+		}
+		try {
+			this._resetProcessingLock();
+			await this.toggleStart(false, false); // here only: the server has stopped the log already
+			await this.startAutomatically();
+		} catch (restartError) {
+			this._loggerService.error('The timer could not be started again after a failed change', restartError);
+		}
+		if (this.start) {
+			this._auditLogService.timerAuditLogInfo('Timer started again with the new selection after the failed change');
+			this._toastrNotifier.warn(this._translateService.instant('TIMER_TRACKER.TOASTR.CHANGE_RESTARTED'));
+		} else {
+			this._toastrNotifier.error(this._translateService.instant('TIMER_TRACKER.TOASTR.CHANGE_FAILED_STOPPED'));
+		}
+	}
+
+	/**
+	 * GARD: a start nobody clicked, right after a stop: the lock the stop holds for a while (`BLOCK_DELAY`) is let
+	 * go first, as `restart()` does, otherwise the start is refused with "please wait".
+	 */
+	private async startAutomatically(): Promise<void> {
+		this._cancelBlockDelayTimer();
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		this._resetProcessingLock();
+		await this.toggleStart(true, true, false, true);
+	}
+
+	/**
+	 * GARD: the computer woke up and is unlocked. The timer a sleep stopped starts again by itself, so the employee
+	 * does not work on without a timer (the stop used to be silent and final). After a long sleep, or when the start
+	 * is not possible, a message and a system notification say that the timer is stopped.
+	 *
+	 * Locking the screen does not stop the timer at all (see DesktopPowerManager): only a sleep does.
+	 */
+	private async onDeviceResume(): Promise<void> {
+		const stoppedAt = this._stoppedForSleepAt;
+		if (!stoppedAt) {
+			return;
+		}
+		this._stoppedForSleepAt = null;
+		try {
+			await this._sleepStop;
+		} catch (error) {
+			this._loggerService.error('The stop for the sleep of the computer failed', error);
+		}
+		this._sleepStop = null;
+		if (this.start) {
+			return; // started meanwhile
+		}
+		if (Date.now() - stoppedAt <= SLEEP_RESUME_LIMIT) {
+			this._auditLogService.timerAuditLogInfo('Start timer again: the computer woke up');
+			try {
+				await this.startAutomatically();
+			} catch (error) {
+				this._loggerService.error('The timer could not be started after the computer woke up', error);
+			}
+		} else {
+			this._auditLogService.timerAuditLogInfo('The computer woke up after a long sleep: the timer stays stopped');
+		}
+		if (!this.start) {
+			this.tellTimerStopped(this._translateService.instant('TIMER_TRACKER.TOASTR.STOPPED_BY_SLEEP'));
+		}
+	}
+
+	/** GARD: says that the timer is stopped, in the window and as a system notification (the window may be hidden). */
+	private tellTimerStopped(message: string): void {
+		this._toastrNotifier.warn(message);
+		try {
+			this.electronService.ipcRenderer.send('notify', { message, text: this._environment?.DESCRIPTION });
+		} catch (error) {
+			this._loggerService.error('The notification could not be shown', error);
+		}
+	}
+
+	/** GARD: the run of this computer noted in the storage of the window, `null` without one. */
+	private get ownRun(): IOwnRun | null {
+		try {
+			const run = JSON.parse(localStorage.getItem(OWN_RUN_KEY) ?? 'null');
+			return run?.timeLogId && Number.isFinite(run.aliveAt) ? run : null;
+		} catch {
+			return null;
+		}
+	}
+
+	/** GARD: this computer started the time log with this id (a start or a change by the employee). */
+	private noteOwnRun(timeLogId: string | undefined): void {
+		if (!timeLogId) {
+			return;
+		}
+		try {
+			localStorage.setItem(OWN_RUN_KEY, JSON.stringify({ timeLogId, aliveAt: Date.now() }));
+		} catch {
+			// no storage: the run is then mirrored after a restart, as before
+		}
+	}
+
+	/** GARD: the timer still counts its own run. */
+	private beatOwnRun(): void {
+		const run = this.ownRun;
+		if (run && this.start && !this.isRemoteTimer) {
+			this.noteOwnRun(run.timeLogId);
+		}
+	}
+
+	private forgetOwnRun(): void {
+		try {
+			localStorage.removeItem(OWN_RUN_KEY);
+		} catch {
+			// nothing to forget
+		}
+	}
+
+	/**
+	 * GARD: the server runs a timer and this computer does not. When the running time log is the one this computer
+	 * started (the timer was restarted by an update, crashed, or Windows was shut down while it counted):
+	 * - away for a short time: the run is carried on as this computer's own (`'adopt'`): the next start is not a
+	 *   mirrored one, so time slots and screenshots go on and the selection can be changed;
+	 * - away for longer: nobody counted that time. The log is closed on the server at the last moment the timer
+	 *   was known to count, and the timer stays stopped (`'closed'`), with a message.
+	 * Any other running log (the web timer, another computer) is mirrored as before (`'mirror'`).
+	 */
+	private async takeOverOwnRun(remoteTimer: IRemoteTimer): Promise<'adopt' | 'closed' | 'mirror'> {
+		this._adoptOwnRun = false;
+		const run = this.ownRun;
+		const lastLog: any = remoteTimer?.lastLog;
+		if (!run || !lastLog?.id || String(lastLog.id) !== String(run.timeLogId)) {
+			return 'mirror';
+		}
+		if (Date.now() - run.aliveAt <= OWN_RUN_TAKEOVER_LIMIT) {
+			this._auditLogService.timerAuditLogInfo(`Carrying on the run of this computer (time log ${run.timeLogId})`);
+			this._adoptOwnRun = true;
+			return 'adopt';
+		}
+		if (this._closingOwnRun) {
+			return 'closed';
+		}
+		this._closingOwnRun = true;
+		try {
+			const stoppedAt = new Date(run.aliveAt);
+			this._auditLogService.timerAuditLogInfo(
+				`Closing the abandoned run of this computer (time log ${run.timeLogId}) at ${stoppedAt.toISOString()}`
+			);
+			await this.timeTrackerService.toggleApiStop({
+				organizationId: this._store.organizationId,
+				tenantId: this._store.tenantId,
+				organizationContactId: lastLog.organizationContactId,
+				organizationTeamId: lastLog.organizationTeamId,
+				projectId: lastLog.projectId,
+				taskId: lastLog.taskId,
+				description: lastLog.description,
+				version: lastLog.version,
+				startedAt: lastLog.startedAt,
+				stoppedAt
+			});
+			this.forgetOwnRun();
+			this.tellTimerStopped(
+				this._translateService.instant('TIMER_TRACKER.TOASTR.RUN_CLOSED_AFTER_BREAK', {
+					time: moment(stoppedAt).format('HH:mm')
+				})
+			);
+		} catch (error) {
+			// Not closed (no connection): the note stays and the next status check tries again.
+			this._loggerService.error('The abandoned run could not be closed', error);
+		} finally {
+			this._closingOwnRun = false;
+		}
+		return 'closed';
 	}
 
 	public tabs$ = new BehaviorSubject<NbRouteTab[]>([
