@@ -587,6 +587,13 @@ app.on('ready', async () => {
 	await setupUpdater();
 	removeMainListener();
 	ipcMainHandler(store, startServer, knex, { ...environment }, timeTrackerWindow);
+	// GARD: the window may have reported the server ready while the update check above was still waiting for
+	// GitHub. Its "time_tracker_ready" then found no listener (they are registered on the line above), and the
+	// window stayed without the user, the times of the day and the last screenshot until "Refresh" was clicked.
+	// It is asked again; a window that already has its data does not answer.
+	if (isAlreadyRun && timeTrackerWindow && !timeTrackerWindow.isDestroyed()) {
+		timeTrackerWindow.webContents.send('ready_to_show_renderer');
+	}
 	// Retry any deep link that arrived before the app was fully ready.
 	await protocolRouter.processPending();
 

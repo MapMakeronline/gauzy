@@ -1624,8 +1624,11 @@ export function ipcTimer(
 }
 
 export function removeMainListener() {
+	// GARD: not 'update_timer_auth_config'. `ipcTimer` listens for it, and the timer app calls this function after
+	// its update check: when the check (a request to GitHub) took longer than the window took to load, the listener
+	// `ipcTimer` had just registered was removed for the whole run. The organization's settings then never reached
+	// the main process: a new profile took no screenshots ("Screen capture is not allowed").
 	const mainListeners = [
-		'update_timer_auth_config',
 		'return_time_sheet',
 		'return_toggle_api',
 		'set_project_task',
@@ -1646,6 +1649,7 @@ export function removeMainListener() {
 export function removeTimerListener() {
 	removeTimerHandlers();
 	const timerListeners = [
+		'update_timer_auth_config',
 		'remove_wakatime_local_data',
 		'return_time_slot',
 		'show_screenshot_notif_window',
