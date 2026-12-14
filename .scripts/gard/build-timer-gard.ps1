@@ -145,7 +145,11 @@ try {
 		Get-ChildItem $packDir -File | Where-Object { $_.Name -match '^(latest.*\.yml|timer-gard-.*)$' } | Remove-Item -Force
 	}
 	$target = if ($NoInstaller) { '--dir' } else { '' }
-	Invoke-Step 'package' "yarn electron-builder -c.electronVersion=$electronVersion -c.extraMetadata.author.name=Ever build --windows --x64 $target --publish=never --project dist/apps/desktop-timer"
+	# electron-builder is started through .scripts\gard\electron-builder-no-exec.js: the installer step of
+	# electron-builder runs an unsigned helper program to write the uninstaller out, and a computer with Smart
+	# App Control refuses to start it ("spawn UNKNOWN"). The wrapper makes electron-builder read the uninstaller
+	# out of the helper instead (its own code path for macOS); Smart App Control stays on.
+	Invoke-Step 'package' "node .scripts/gard/electron-builder-no-exec.js -c.electronVersion=$electronVersion -c.extraMetadata.author.name=Ever build --windows --x64 $target --publish=never --project dist/apps/desktop-timer"
 } finally {
 	# The build rewrote the tracked package.json: put it back byte for byte.
 	[IO.File]::WriteAllBytes($packageJson, $originalPackageJson)
