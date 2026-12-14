@@ -5,7 +5,9 @@ import { BehaviorSubject, EMPTY, Observable, defer, firstValueFrom, from, of, sw
 import { catchError, filter, finalize, map, tap } from 'rxjs/operators';
 import { ElectronService } from '../../electron/services';
 import { Store, TimeTrackerDateManager } from '../../services';
+import { AbstractCacheService } from '../../services/abstract-cache.service';
 import { AuthService } from './auth.service';
+import { clearUserSessionData } from './session-data';
 
 @Injectable()
 export class AuthStrategy extends NbAuthStrategy {
@@ -238,7 +240,10 @@ export class AuthStrategy extends NbAuthStrategy {
 	}
 
 	private async _logout(isRestart?: boolean): Promise<NbAuthResult> {
+		// GARD: nothing of the account that leaves stays for the next one: the user, employee, organization and
+		// tokens (`clear()`), then the caches and the timer's state and selections.
 		this.store.clear();
+		clearUserSessionData();
 		this.store.serverConnection = 200;
 		if (this.electronService.isElectron) {
 			try {
@@ -394,6 +399,15 @@ export class AuthStrategy extends NbAuthStrategy {
 
 		// A token refresh under way began with the credentials replaced here.
 		this._credentialsGeneration++;
+
+		// GARD: the caches answer for the account that filled them (`/user/me` is kept under the key "me"): none of it
+		// is for the account stored here. Another user than the one held also gets the timer's state and selections
+		// reset (a session that ended without a sign-out); an organization switch keeps them, it tidies up itself.
+		if (this.store.user?.id && this.store.user.id === id) {
+			AbstractCacheService.clearAll();
+		} else {
+			clearUserSessionData();
+		}
 
 		// Store organization data
 		TimeTrackerDateManager.organization = employee.organization;

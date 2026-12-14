@@ -6,6 +6,7 @@ import { firstValueFrom, map, shareReplay } from 'rxjs';
 import { OrganizationsCacheService } from '../../services/organizations-cache.service';
 import { UserOrganizationCacheService } from '../../services/user-organization-cache.service';
 import { API_PREFIX } from '../../constants/app.constants';
+import { Store } from '../../services/store.service';
 
 @Injectable({
 	providedIn: 'root'
@@ -14,7 +15,8 @@ export class UserOrganizationService {
 	constructor(
 		private readonly _userOrganizationsCacheService: OrganizationsCacheService,
 		private readonly _userOrganizationCacheService: UserOrganizationCacheService,
-		private readonly _http: HttpClient
+		private readonly _http: HttpClient,
+		private readonly _store: Store
 	) {}
 
 	/**
@@ -62,7 +64,10 @@ export class UserOrganizationService {
 	 */
 	public async detail(): Promise<IUser> {
 		// Check if the user organization details are already cached
-		let user$ = this._userOrganizationCacheService.getValue('me');
+		// GARD: kept per account. Under the bare key "me" the answer for one account was given to the next one that
+		// signed in within the cache's lifetime.
+		const cacheKey = { me: this._store.userId ?? null };
+		let user$ = this._userOrganizationCacheService.getValue(cacheKey);
 
 		// If not cached, fetch the details from the server
 		if (!user$) {
@@ -78,7 +83,7 @@ export class UserOrganizationService {
 			);
 
 			// Cache the fetched user organization details
-			this._userOrganizationCacheService.setValue(user$, 'me');
+			this._userOrganizationCacheService.setValue(user$, cacheKey);
 		}
 
 		// Return the first value from the observable

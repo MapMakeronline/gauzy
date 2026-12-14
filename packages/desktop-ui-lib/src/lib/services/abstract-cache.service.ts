@@ -5,6 +5,22 @@ import { Store } from '../services';
 import { hash } from 'hash-it';
 
 export abstract class AbstractCacheService<T> {
+	/** GARD: every cache alive in this window, so that a sign-out or a sign-in can empty all of them. */
+	private static readonly _instances = new Set<AbstractCacheService<unknown>>();
+
+	/**
+	 * GARD: empty every cache, in memory and in localStorage.
+	 *
+	 * The caches answer for the account that filled them (`/user/me` under the key "me", the day's counts, the
+	 * projects and tasks of an employee), and the copy in memory outlives `localStorage.clear()`. A sign-out
+	 * followed by a sign-in of another account within the cache's lifetime got the previous user back from here.
+	 */
+	public static clearAll(): void {
+		for (const cache of AbstractCacheService._instances) {
+			cache.forget();
+		}
+	}
+
 	private readonly _DEFAULT_KEY = 'DEFAULT';
 	private _duration: number; // Cache duration value in minutes;
 	private _prefix: string;
@@ -18,6 +34,21 @@ export abstract class AbstractCacheService<T> {
 	) {
 		this._duration = 500; // Default cache set to 500 milliseconds
 		this._prefix = '';
+		AbstractCacheService._instances.add(this);
+	}
+
+	/** GARD: drop everything held, whatever a subclass does in `clear()` (the image cache clears on a schedule). */
+	private forget(): void {
+		this._cache = {};
+		try {
+			this._storageService.getAllKeys().forEach((key: string) => {
+				if (key === this._DEFAULT_KEY || (this._prefix && key.startsWith(this._prefix))) {
+					this._storageService.removeItem(key);
+				}
+			});
+		} catch (error) {
+			console.error('[Cache] Could not empty the stored cache:', error);
+		}
 	}
 
 	public getValue(object?: any): Observable<T> {

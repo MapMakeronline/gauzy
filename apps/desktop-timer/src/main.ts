@@ -72,6 +72,13 @@ if (environment.SENTRY_DSN) {
 	}
 }
 
+// GARD: before any store exists. A store keeps the initial state it can be reset to only when this is already set
+// while it is built; set in an app initializer, a store injected by an earlier initializer was reset to `{}` on
+// sign-out instead of to its initial state.
+akitaConfig({
+	resettable: true
+});
+
 bootstrapApplication(AppComponent, {
 	providers: [
 		provideEffectsManager(),
@@ -112,9 +119,6 @@ bootstrapApplication(AppComponent, {
 				// After a crash, a kill or a power cut the next launch found "started" on disk: the fields were
 				// locked with "stop the timer before changing the task" although no timer ran.
 				include: [(storeName: string) => storeName !== '_timeTracker']
-			});
-			akitaConfig({
-				resettable: true
 			});
 		}),
 		{

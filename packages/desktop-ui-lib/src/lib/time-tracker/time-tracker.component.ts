@@ -68,7 +68,7 @@ import {
 	timer
 } from 'rxjs';
 import { AlwaysOnService, AlwaysOnStateEnum } from '../always-on/always-on.service';
-import { AuthStrategy } from '../auth';
+import { AuthStrategy, SessionIdentityService, userMatchesToken } from '../auth';
 import { BLOCK_DELAY, GAUZY_ENV } from '../constants';
 import { ElectronService, LoggerService } from '../electron/services';
 import { ScreenCaptureWebRTCService } from '../electron/services/electron/screen-capture.service';
@@ -329,7 +329,8 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 		private readonly _organizationSwitchService: OrganizationSwitchService,
 		private readonly _connectivityNotifier: ConnectivityNotifierService,
 		private readonly _selectionPrefill: SelectionPrefillService,
-		private readonly _webPortal: WebPortalService
+		private readonly _webPortal: WebPortalService,
+		private readonly _sessionIdentity: SessionIdentityService
 	) {
 		this.iconLibraries.registerFontPack('font-awesome', {
 			packClass: 'fas',
@@ -1137,6 +1138,14 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 
 		this.electronService.ipcRenderer.on('timer_tracker_show', (event, arg) =>
 			this._ngZone.run(async () => {
+				// GARD: never load or start anything with the employee of one account and the token of another.
+				if (!(await this._sessionIdentity.ensure())) {
+					this._loggerService.error(
+						'The stored user is not the account of the token and could not be corrected: signing out.'
+					);
+					this.logout();
+					return;
+				}
 				if (!this._store.user?.employee) return;
 				this._setOffline(typeof arg.isOffline !== 'undefined' ? arg.isOffline : this._isOffline);
 				this._store.host = arg.apiHost;
@@ -2445,7 +2454,16 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			if (!this._isOffline) {
 				try {
 					res = await this.timeTrackerService.getUserDetail();
-					if (!this._store.user?.employee?.organization && res?.employee?.organization) {
+					// GARD: the server's answer for the token is the user. It used to be stored only when the store
+					// had no organization yet, so a user of another account, once in the store, stayed there.
+					const stored = this._store.user;
+					if (
+						res?.employee?.organization &&
+						userMatchesToken(res, this._store.token) &&
+						(!stored?.employee?.organization ||
+							stored.id !== res.id ||
+							stored.employee.id !== res.employee.id)
+					) {
 						this._store.user = res;
 					}
 				} catch (apiError) {
