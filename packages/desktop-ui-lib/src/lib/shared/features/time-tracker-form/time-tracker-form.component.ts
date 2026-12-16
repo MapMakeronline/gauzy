@@ -4,6 +4,8 @@ import { Store } from '../../../services';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 import { TimeTrackerStore } from '../../../time-tracker/+state/time-tracker.store';
 import { TeamSelectorService } from './../team-selector/+state/team-selector.service';
+import { TaskSelectorService } from '../task-selector/+state/task-selector.service';
+import { isWithoutSprint, sprintNameOf } from '../../../time-tracker/task-sprint';
 import { NbButtonModule, NbIconModule } from '@nebular/theme';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClientSelectorComponent } from '../client-selector/client-selector.component';
@@ -25,8 +27,23 @@ export class TimeTrackerFormComponent {
 		private readonly timeTrackerQuery: TimeTrackerQuery,
 		private readonly teamSelectorService: TeamSelectorService,
 		private readonly timeTrackerStore: TimeTrackerStore,
-		private readonly store: Store
+		private readonly store: Store,
+		private readonly taskSelectorService?: TaskSelectorService
 	) {}
+
+	/**
+	 * GARD: the sprint of the task chosen, shown under the task field: its name, or `name: null` for a task in no
+	 * sprint ("No sprint"). Nothing (`null`) without a task, or for a task whose sprint is not known here.
+	 */
+	public get sprint$(): Observable<{ name: string | null } | null> {
+		return (this.taskSelectorService?.selected$ ?? of(null)).pipe(
+			map((task) => {
+				const name = sprintNameOf(task);
+				return name || isWithoutSprint(task) ? { name } : null;
+			})
+		);
+	}
+
 	/** The button "Change task": opens the change dialog of a running timer. */
 	public onChange(event: Event) {
 		this.openChangeDialog();

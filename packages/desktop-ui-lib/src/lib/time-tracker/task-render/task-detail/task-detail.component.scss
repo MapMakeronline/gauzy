@@ -23,6 +23,23 @@
 	font-weight: 600;
 }
 
+.sprint {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	font-size: 13px;
+
+	.sprint-label {
+		font-weight: 500;
+		color: var(--gauzy-text-color-2);
+	}
+
+	.sprint-name {
+		font-weight: 600;
+		color: var(--gauzy-text-color-1);
+	}
+}
+
 .title-description,
 .title {
 	color: var(--gauzy-text-color-1);

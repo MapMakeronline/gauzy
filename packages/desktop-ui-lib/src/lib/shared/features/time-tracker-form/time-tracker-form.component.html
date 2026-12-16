@@ -18,6 +18,14 @@
     <gauzy-task-selector class="selector" (click)="onFieldClick($event)"></gauzy-task-selector>
   }
 
+  <!-- GARD: the sprint of the task chosen, under the task field -->
+  @if (sprint$ | async; as sprint) {
+    <div class="task-sprint">
+      <span class="task-sprint-label">{{ 'TIMER_TRACKER.SPRINT' | translate }}:</span>
+      <span class="task-sprint-name" [title]="sprint.name || ''">{{ sprint.name || ('TIMER_TRACKER.NO_SPRINT' | translate) }}</span>
+    </div>
+  }
+
   <!-- GARD: "Change task", the button of the task table ("Edit"), opens the change dialog of a running timer -->
   @if (isShowEdit$ | async) {
     <div class="change-task">

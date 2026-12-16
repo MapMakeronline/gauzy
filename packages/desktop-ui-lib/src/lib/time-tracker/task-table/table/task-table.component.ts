@@ -28,6 +28,7 @@ import { FilteredServerDataSource } from '../../../utils/smart-table/filtered-se
 import { TaskDurationComponent, TaskProgressComponent } from '../../task-render';
 import { TaskRenderCellComponent } from '../../task-render/task-render-cell/task-render-cell.component';
 import { TaskStatusComponent } from '../../task-render/task-status/task-status.component';
+import { TaskSprintComponent } from '../../task-render/task-sprint/task-sprint.component';
 import { TimeTrackerService } from '../../time-tracker.service';
 import { ActionButtonStore } from '../action-button/+state/action-button.store';
 import { SearchTermQuery } from '../search/+state/search-term.query';
@@ -301,8 +302,17 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 					title: this.translateService.instant('TIMER_TRACKER.TASK'),
 					type: 'custom',
 					renderComponent: TaskRenderCellComponent,
-					width: '40%',
+					width: '34%',
 					componentInitFunction: (instance: TaskRenderCellComponent, cell: Cell) => {
+						instance.rowData = cell.getRow().getData();
+					}
+				},
+				// GARD: the sprint of the task (empty for a task without one)
+				organizationSprint: {
+					title: this.translateService.instant('TIMER_TRACKER.SPRINT'),
+					type: 'custom',
+					renderComponent: TaskSprintComponent,
+					componentInitFunction: (instance: TaskSprintComponent, cell: Cell) => {
 						instance.rowData = cell.getRow().getData();
 					}
 				},

@@ -17,6 +17,11 @@
         </div>
       }
     </div>
+    <!-- GARD: the sprint of the task -->
+    <div class="sprint">
+      <span class="sprint-label">{{ 'TIMER_TRACKER.SPRINT' | translate }}:</span>
+      <span class="sprint-name">{{ sprint || ('TIMER_TRACKER.NO_SPRINT' | translate) }}</span>
+    </div>
   </nb-card-header>
   <nb-card-body>
     <h6 class="title-description">

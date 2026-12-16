@@ -4,6 +4,7 @@ import { ITag, ITaskPriority, ITaskSize, ITaskStatus } from '@gauzy/contracts';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { NbDialogRef, NbCardModule } from '@nebular/theme';
 import { TaskBadgeViewComponent } from '../task-badge-view/task-badge-view.component';
+import { sprintNameOf } from '../../task-sprint';
 
 @Component({
     selector: 'gauzy-task-detail',
@@ -40,6 +41,11 @@ export class TaskDetailComponent {
 			this.task?.description ||
 			this._translateService.instant('GOALS_PAGE.NO_DESCRIPTION')
 		);
+	}
+
+	/** GARD: the name of the task's sprint, `null` for a task without one. */
+	public get sprint(): string | null {
+		return sprintNameOf(this.task);
 	}
 
 	public get size(): ITaskSize {

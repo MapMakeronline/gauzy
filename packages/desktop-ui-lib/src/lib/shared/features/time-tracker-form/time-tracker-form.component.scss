@@ -18,6 +18,29 @@
 		width: 100%;
 	}
 
+	// GARD: the sprint of the task chosen, under the task field.
+	.task-sprint {
+		display: flex;
+		gap: 4px;
+		width: 100%;
+		margin-top: -0.25rem;
+		padding: 0 2px;
+		font-size: 12px;
+
+		.task-sprint-label {
+			font-weight: 500;
+			color: var(--gauzy-text-color-2);
+		}
+
+		.task-sprint-name {
+			font-weight: 600;
+			color: var(--gauzy-text-color-1);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
 	// GARD: while the timer runs the (locked) fields open the change dialog on a click. A disabled input or
 	// textarea swallows the click, so the pointer goes through it to the field around it.
 	&.can-change .selector {

@@ -6762,6 +6762,8 @@
 		"ADD_CONTACT": "Dodaj kontakt",
 		"ADD_TASK": "Dodaj zadanie",
 		"TASK_REQUIRED": "Wybierz zadanie, aby rozpocząć pracę.",
+		"SPRINT": "Sprint",
+		"NO_SPRINT": "Bez sprintu",
 		"TASK_FORM": {
 			"SPRINT": "Sprint",
 			"NO_SPRINT": "Bez sprintu (backlog)"
