@@ -49,6 +49,8 @@ application to a `timer-gard-v*` release.
 
 ## Versions
 
+- **0.2.5** (16.12.2026): pokazuje sprint zadania: pod wybranym zadaniem w lewym panelu, w kolumnie „Sprint” tabeli Zadania
+  i w szczegółach zadania („Bez sprintu” dla zadania bez sprintu; w tabeli puste pole).
 - **0.2.4** (16.12.2026): bez zmian w działaniu, wydanie do sprawdzenia automatycznej aktualizacji z 0.2.3.
 - **0.2.3** (14.12.2026): another account signing in on the same computer no longer works as the previous one
   (the user, employee, organization, caches and timer state are cleared on sign-out; a stored user that is not
