@@ -49,6 +49,11 @@ application to a `timer-gard-v*` release.
 
 ## Versions
 
+- **0.2.6** (16.12.2026): Zespół: na liście tylko zespoły pracownika, a zapamiętany zespół, który nie jest już jego, znika z wyboru.
+  Koniec z odmową dostępu (403 „updating the active task”) przy starcie z wybranym zespołem: serwer dostaje identyfikator
+  członkostwa w zespole, nie pracownika (dotyczyło administratorów i kierowników zespołu). Lista zadań (pole „Zadanie” i tabela)
+  z wybranym zespołem pokazuje zadania przypisane do pracownika ORAZ zadania zespołu, każde raz (było: tylko te, które są
+  jednym i drugim, stąd „Brak zadań”). Po zmianie organizacji tabela zadań odświeża się sama.
 - **0.2.5** (16.12.2026): pokazuje sprint zadania: pod wybranym zadaniem w lewym panelu, w kolumnie „Sprint” tabeli Zadania
   i w szczegółach zadania („Bez sprintu” dla zadania bez sprintu; w tabeli puste pole).
 - **0.2.4** (16.12.2026): bez zmian w działaniu, wydanie do sprawdzenia automatycznej aktualizacji z 0.2.3.
