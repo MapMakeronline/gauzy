@@ -216,7 +216,8 @@ export class TimeTrackerService {
 		tenantId: string;
 		projectId?: string;
 		organizationTeamId?: string;
-		employeeId: string;
+		/** The employee the tasks are assigned to; without one (GARD: the tasks of a team) whoever they are assigned to. */
+		employeeId?: string;
 		take: number;
 		skip: number;
 		searchTerm: string;
@@ -243,7 +244,7 @@ export class TimeTrackerService {
 				...(organizationTeamId && { teams: [organizationTeamId] }),
 				...(title && { title }),
 				...(id && { id }),
-				members: { id: employeeId }
+				...(employeeId && { members: { id: employeeId } })
 			},
 			relations: [
 				'members',
@@ -1020,8 +1021,15 @@ export class TimeTrackerService {
 		return firstValueFrom(taskStatuses$);
 	}
 
+	/**
+	 * Sets the task a member of a team works on.
+	 *
+	 * @param memberId The id of the employee's membership of the team (the row of the team's `members`), NOT the id of
+	 * the employee: the server looks the membership up by it for an admin and for a manager of the team, and answers
+	 * 403 when there is no such row (see `membershipOf`).
+	 */
 	public async updateOrganizationTeamEmployee(
-		employeeId: string,
+		memberId: string,
 		values: Partial<IOrganizationTeamEmployee>
 	): Promise<any> {
 		const params = {
@@ -1031,7 +1039,7 @@ export class TimeTrackerService {
 			tenantId: values.tenantId
 		};
 		return firstValueFrom(
-			this.http.put(`${API_PREFIX}/organization-team-employee/${employeeId}/active-task`, params)
+			this.http.put(`${API_PREFIX}/organization-team-employee/${memberId}/active-task`, params)
 		);
 	}
 

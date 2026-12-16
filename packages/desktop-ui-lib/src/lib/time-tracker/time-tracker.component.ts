@@ -112,6 +112,7 @@ import { IgnitionState, TimeTrackerStore } from './+state/time-tracker.store';
 import { TimerStartRequestService } from './+state/timer-start-request.service';
 import { SoundFilePlayer, TimerSoundService } from './sounds';
 import { isTeamRequired, timerRequiredFields } from './timer-required-fields';
+import { membershipOf } from './team-membership';
 import { taskClockOffset, taskClockSeconds } from './task-clock';
 import { OrganizationSelectorComponent } from './organization-selector/organization-selector.component';
 import { OrganizationSwitchService } from './organization-selector/organization-switch.service';
@@ -3074,6 +3075,13 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 			const organizationTeamId = this.teamSelectorService.selectedId;
 			const { tenantId, organizationId, user } = this._store;
 			const { id: employeeId } = user.employee;
+			// GARD: the server takes the id of the employee's membership of the team, not of the employee (it answered
+			// 403 to every start with a team chosen for an admin or a manager of the team). An employee who is not a
+			// member of the team has no task to set there: nothing is asked.
+			const membership = membershipOf(this.selectedTeam, employeeId);
+			if (!membership?.id) {
+				return;
+			}
 			const activeTaskId = this.taskSelectorService.selectedId;
 			const payload = {
 				activeTaskId,
@@ -3081,7 +3089,7 @@ export class TimeTrackerComponent implements OnInit, AfterViewInit {
 				organizationId,
 				organizationTeamId
 			};
-			await this.timeTrackerService.updateOrganizationTeamEmployee(employeeId, payload);
+			await this.timeTrackerService.updateOrganizationTeamEmployee(membership.id, payload);
 		} catch (error) {
 			this._loggerService.error(error);
 		}

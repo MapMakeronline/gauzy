@@ -9,6 +9,7 @@ import { ActionButtonComponent } from '../action-button/action-button.component'
 import { IgnitionState, TimeTrackerStore } from '../../+state/time-tracker.store';
 import { ProjectSelectorService } from '../../../shared/features/project-selector/+state/project-selector.service';
 import { TaskSelectorService } from '../../../shared/features/task-selector/+state/task-selector.service';
+import { TeamSelectorService } from '../../../shared/features/team-selector/+state/team-selector.service';
 import { SelectorElectronService } from '../../../shared/services/selector-electron.service';
 import { ElectronService } from '../../../electron/services';
 describe('TaskTableComponent', () => {
@@ -128,6 +129,48 @@ describe('TaskTableComponent', () => {
 
 			expect(component.smartTableSource).toBe(before);
 			expect(saved).not.toHaveBeenCalled();
+		});
+	});
+
+	// GARD 0.2.6: after a switch to another organization the table said "no tasks" until the tab was changed: with
+	// no project and no team chosen nothing told it to read its rows for the employee of the new organization.
+	it('reads its rows again for the employee of the organization switched to', () => {
+		const before = component.smartTableSource;
+		const store = TestBed.inject(Store);
+		store.organizationId = 'organization-2';
+
+		store.user = { id: 'user-1', employee: { id: 'employee-2' } } as IUser;
+
+		const source: any = component.smartTableSource;
+		expect(source).not.toBe(before);
+		expect(source.conf.where).toMatchObject({ organizationId: 'organization-2', members: { id: 'employee-2' } });
+	});
+
+	// GARD 0.2.6: with a team chosen the table asked for the tasks that are the employee's AND the team's, so a task
+	// of the employee in a project, without a team, was missing ("no tasks"). It asks for the two lists now.
+	describe('with a team chosen', () => {
+		const team = { id: 'team-1', name: 'MapMaker', members: [{ id: 'row-1', employeeId: 'employee-1' }] } as any;
+
+		it('asks for the tasks of the employee (without the team) and for the tasks of the team', () => {
+			TestBed.inject(TeamSelectorService).selectorStore.update({ data: [team], selected: team });
+
+			const source: any = component.smartTableSource;
+			expect(source.conf.where).toEqual({
+				tenantId: 'tenant-1',
+				organizationId: 'organization-1',
+				members: { id: 'employee-1' }
+			});
+			expect(source.alsoWhere).toEqual([
+				{ tenantId: 'tenant-1', organizationId: 'organization-1', teams: ['team-1'] }
+			]);
+		});
+
+		it('without a team there is only the list of the employee', () => {
+			const source: any = component.smartTableSource;
+
+			expect(source.conf.where).toMatchObject({ members: { id: 'employee-1' } });
+			expect(source.conf.where.teams).toBeUndefined();
+			expect(source.alsoWhere).toEqual([]);
 		});
 	});
 });

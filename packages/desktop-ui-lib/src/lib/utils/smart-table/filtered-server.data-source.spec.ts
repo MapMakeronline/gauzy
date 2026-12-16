@@ -3,7 +3,8 @@
  * closed tasks were taken out of each page the server sent. The table now pages the tasks that are left.
  */
 import { HttpHeaders } from '@angular/common/http';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { unionOfTasks } from '../../time-tracker/task-union';
 import { FILTERED_SOURCE_SERVER_PAGE, FilteredServerDataSource } from './filtered-server.data-source';
 
 /** A server with `total` tasks, of which every `openEvery`-th is open. */
@@ -89,5 +90,95 @@ describe('FilteredServerDataSource (GARD: pages of the rows that are kept)', () 
 
 		expect(seen).toHaveBeenCalledTimes(1);
 		expect(seen.mock.calls[0][0]).toHaveLength(10);
+	});
+});
+
+/**
+ * GARD 0.2.6: with a team chosen the table shows the tasks assigned to the employee and the tasks of the team. The
+ * server has no request for "one or the other": both lists are read and put together.
+ */
+describe('FilteredServerDataSource (GARD: the rows of several lists)', () => {
+	const MINE = [
+		{ id: 'INF-16', status: 'open', updatedAt: '2026-12-16T09:00:00Z' },
+		{ id: 'BOTH', status: 'open', updatedAt: '2026-12-12T09:00:00Z' },
+		{ id: 'MINE-DONE', status: 'done', updatedAt: '2026-12-11T09:00:00Z' }
+	];
+	const OF_TEAM = [
+		{ id: 'SPR-5', status: 'open', updatedAt: '2026-12-15T09:00:00Z' },
+		{ id: 'BOTH', status: 'open', updatedAt: '2026-12-12T09:00:00Z' },
+		{ id: 'TEAM-DONE', status: 'done', updatedAt: '2026-12-10T09:00:00Z' }
+	];
+
+	function listsServer(failTeam = false) {
+		const get = jest.fn((_url: string, { params }: any) => {
+			const ofTeam = params.has('where[teams][0]');
+			if (ofTeam && failTeam) {
+				return throwError(() => new Error('403'));
+			}
+			const rows = ofTeam ? OF_TEAM : MINE;
+			return of({ headers: new HttpHeaders(), body: { items: rows, total: rows.length } });
+		});
+		return { http: { get } as any, get };
+	}
+
+	function unionSource(http: any, alsoWhere: Record<string, unknown>[]) {
+		const dataSource = new FilteredServerDataSource(
+			http,
+			{ endPoint: '/api/tasks/pagination', where: { organizationId: 'org-1', members: { id: 'me' } } },
+			undefined,
+			(rows) => rows.filter((row) => row.status === 'open'),
+			alsoWhere,
+			unionOfTasks
+		);
+		dataSource.setPaging(1, 10, false);
+		return dataSource;
+	}
+
+	it('the employee\'s task without a team and the tasks of the team, each once, without the closed ones', async () => {
+		const { http, get } = listsServer();
+		const dataSource = unionSource(http, [{ organizationId: 'org-1', teams: ['team-1'] }]);
+
+		const rows = await dataSource.getElements();
+
+		expect(rows.map((row) => row.id)).toEqual(['INF-16', 'SPR-5', 'BOTH']);
+		expect(dataSource.count()).toBe(3);
+		const asked = get.mock.calls.map(([, { params }]) => ({
+			member: params.get('where[members][id]'),
+			team: params.get('where[teams][0]')
+		}));
+		expect(asked).toEqual([
+			{ member: 'me', team: null },
+			{ member: null, team: 'team-1' }
+		]);
+	});
+
+	it('without a team there is one list, asked as before', async () => {
+		const { http, get } = listsServer();
+		const dataSource = unionSource(http, []);
+
+		const rows = await dataSource.getElements();
+
+		expect(rows.map((row) => row.id)).toEqual(['INF-16', 'BOTH']);
+		expect(get).toHaveBeenCalledTimes(1);
+	});
+
+	it('the tasks of the team cannot be read: the table shows the employee\'s own', async () => {
+		jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const { http } = listsServer(true);
+		const dataSource = unionSource(http, [{ organizationId: 'org-1', teams: ['team-1'] }]);
+
+		const rows = await dataSource.getElements();
+
+		expect(rows.map((row) => row.id)).toEqual(['INF-16', 'BOTH']);
+		jest.restoreAllMocks();
+	});
+
+	it('the table\'s own filter is the one of the table again after the lists were read', async () => {
+		const { http } = listsServer();
+		const dataSource = unionSource(http, [{ organizationId: 'org-1', teams: ['team-1'] }]);
+
+		await dataSource.getElements();
+
+		expect((dataSource as any).conf.where).toEqual({ organizationId: 'org-1', members: { id: 'me' } });
 	});
 });

@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import * as moment from 'moment';
 import { TimeTrackerService } from '../../../../time-tracker/time-tracker.service';
 import { withoutClosedTasks } from '../../../../time-tracker/open-tasks';
+import { tasksNotIn } from '../../../../time-tracker/task-union';
 import { SelectorService } from '../../../+state/selector.service';
 import { Store, ToastrNotificationService } from '../../../../services';
 import { ProjectSelectorQuery } from '../../project-selector/+state/project-selector.query';
@@ -21,6 +22,9 @@ const MAX_PAGES_PULLED = 20;
 	providedIn: 'root'
 })
 export class TaskSelectorService extends SelectorService<ITask> {
+	/** How many tasks of the list are the team's only (not assigned to the employee): they are no part of its pages. */
+	private ofTeamOnly = 0;
+
 	constructor(
 		public readonly taskSelectorStore: TaskSelectorStore,
 		public readonly taskSelectorQuery: TaskSelectorQuery,
@@ -103,9 +107,34 @@ export class TaskSelectorService extends SelectorService<ITask> {
 		if (this.isOffline()) {
 			return Promise.reject(new Error('offline'));
 		}
+		const one = { id, take: 1, skip: 1, searchTerm: undefined };
+		const found = ({ items }: { items: ITask[] }) => items?.find((task) => task?.id === id) ?? null;
 		return this.timeTrackerService
-			.getPaginatedTasks({ ...this.whose(), id, take: 1, skip: 1, searchTerm: undefined })
-			.then(({ items }) => items?.find((task) => task?.id === id) ?? null);
+			.getPaginatedTasks({ ...this.whose(), ...one })
+			.then(found)
+			.then((task) => {
+				// GARD: the list also offers the tasks of the team chosen, whoever they are assigned to.
+				const organizationTeamId = this.teamListed();
+				if (task || !organizationTeamId) {
+					return task;
+				}
+				const { employeeId: _whoever, ...organization } = this.whose();
+				return this.timeTrackerService
+					.getPaginatedTasks({ ...organization, organizationTeamId, ...one })
+					.then(found)
+					.catch(() => null); // not allowed to read the tasks of others: the list does not offer it then
+			});
+	}
+
+	/** The team whose tasks the list shows: the one a window put over the main window's (`setScope()`), or that one. */
+	private teamListed(): string | null {
+		const scoped = this.scope && 'organizationTeamId' in this.scope;
+		return ((scoped ? this.scope.organizationTeamId : this.teamSelectorQuery.selectedId) as string) || null;
+	}
+
+	public override resetPage(): void {
+		this.ofTeamOnly = 0;
+		super.resetPage();
 	}
 
 	/**
@@ -123,6 +152,11 @@ export class TaskSelectorService extends SelectorService<ITask> {
 	 *
 	 * The pages are 50 tasks long (`TASK_PAGE_SIZE`): with 10 a page that project took 11 requests for pages on
 	 * every reload of the list, now 3.
+	 *
+	 * GARD: with a team, the list is the tasks assigned to the employee AND the tasks of the team. It used to be the
+	 * tasks that are both, which left out a task of the employee in a project, without a team ("no tasks"). The
+	 * pages are those of the employee's tasks, as without a team; the team's other tasks are read whole with the
+	 * first page and listed after them.
 	 */
 	public async load(options?: { searchTerm?: string; projectId?: string }): Promise<void> {
 		const isCurrent = this.requests.start(() => this.store.organizationId);
@@ -137,7 +171,7 @@ export class TaskSelectorService extends SelectorService<ITask> {
 			this.remember(options);
 			const { searchTerm: _named, ...filters } = options || {};
 			const { limit } = this.taskSelectorQuery;
-			const listed = {
+			const { organizationTeamId, ...listed } = {
 				...this.whose(),
 				projectId: this.projectSelectorQuery.selectedId,
 				organizationTeamId: this.teamSelectorQuery.selectedId,
@@ -147,6 +181,7 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				take: limit
 			};
 			let page = this.taskSelectorQuery.page;
+			const isFirstPage = page <= 1;
 			for (let pulled = 0; ; pulled++) {
 				const request = { ...listed, skip: page };
 				const { total, items } = await this.timeTrackerService.getPaginatedTasks(request);
@@ -176,7 +211,7 @@ export class TaskSelectorService extends SelectorService<ITask> {
 					this.taskSelectorStore.update({ data: [], total: 0 });
 				}
 				const lostTasks = tasks.length < (items?.length ?? 0);
-				const isShort = this.taskSelectorQuery.data.length < page * limit;
+				const isShort = this.taskSelectorQuery.data.length - this.ofTeamOnly < page * limit;
 				const hasNext = page * limit < (total ?? 0);
 				if (!lostTasks || !isShort || !hasNext || pulled >= MAX_PAGES_PULLED) {
 					break;
@@ -185,6 +220,9 @@ export class TaskSelectorService extends SelectorService<ITask> {
 				page++;
 				const next = Math.max(this.taskSelectorQuery.page, page);
 				this.quietly(() => this.taskSelectorStore.update({ page: next }));
+			}
+			if (organizationTeamId && isFirstPage && !(await this.loadTasksOfTeam(listed, organizationTeamId, isCurrent))) {
+				return;
 			}
 			this.taskSelectorStore.setError(null);
 		} catch (error) {
@@ -196,6 +234,61 @@ export class TaskSelectorService extends SelectorService<ITask> {
 		} finally {
 			this.taskSelectorStore.setLoading(false);
 		}
+	}
+
+	/**
+	 * Adds the open tasks of the team that the list does not have yet (those not assigned to the employee) after the
+	 * employee's. The number of tasks the pages count (`total`) stays the employee's. A team whose tasks cannot be
+	 * read (an employee who may not read the tasks of others) adds nothing: the list is the employee's own tasks.
+	 *
+	 * @returns `false` when the list was started over meanwhile: the caller stops as well.
+	 */
+	private async loadTasksOfTeam(
+		listed: { organizationId: string; tenantId: string; employeeId: string; take: number; [filter: string]: unknown },
+		organizationTeamId: string,
+		isCurrent: () => boolean
+	): Promise<boolean> {
+		const { employeeId, ...ofAnyone } = listed;
+		const take = listed.take;
+		let tasks: ITask[] = [];
+		try {
+			for (let page = 1; page <= MAX_PAGES_PULLED + 1; page++) {
+				const request = { ...ofAnyone, organizationTeamId, searchTerm: this.term ?? undefined, take, skip: page };
+				const { items, total } = await this.timeTrackerService.getPaginatedTasks(request);
+				if (!isCurrent()) {
+					return false;
+				}
+				tasks = tasks.concat(items ?? []);
+				if (!items?.length || tasks.length >= (total ?? 0)) {
+					break;
+				}
+			}
+		} catch (error) {
+			console.warn('The tasks of the team could not be read', error);
+			return isCurrent();
+		}
+		const others = tasksNotIn(withoutClosedTasks(tasks, this.store.statuses), this.taskSelectorQuery.data);
+		if (!others.length) {
+			return true;
+		}
+		let statistics: ITasksStatistics[] = [];
+		try {
+			statistics = await this.timeTrackerService.getTasksStatistics({
+				...listed,
+				organizationTeamId,
+				taskIds: others.map((task) => task.id)
+			});
+		} catch (error) {
+			console.warn('The statistics of the tasks could not be read', error);
+		}
+		if (!isCurrent()) {
+			return false;
+		}
+		const data = this.merge(others, statistics ?? []);
+		const before = this.taskSelectorQuery.data.length;
+		this.taskSelectorStore.updateInfiniteList({ data, total: this.taskSelectorQuery.total ?? 0 });
+		this.ofTeamOnly += this.taskSelectorQuery.data.length - before;
+		return true;
 	}
 
 	public merge(tasks: ITask[], statistics: ITasksStatistics[]): (ITask & ITasksStatistics)[] {

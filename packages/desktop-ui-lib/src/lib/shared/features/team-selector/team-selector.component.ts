@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, forwardRef, OnInit, OnDestroy } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IOrganizationTeam } from '@gauzy/contracts';
-import { combineLatest, map, Observable, of } from 'rxjs';
+import { combineLatest, concatMap, distinctUntilChanged, map, Observable, of, skip, tap } from 'rxjs';
 import { TimeTrackerQuery } from '../../../time-tracker/+state/time-tracker.query';
 import { SelectorService } from '../../+state/selector.service';
 import { AbstractSelectorComponent } from '../../components/abstract/selector.abstract';
@@ -44,6 +44,18 @@ export class TeamSelectorComponent extends AbstractSelectorComponent<IOrganizati
 		this.subscriptions.add(sub1);
 
 		// Picking a team no longer reloads the projects: the team does not narrow them (ProjectSelectorService.load).
+		// GARD: it does change the tasks listed (the employee's, and the team's with them): the task list starts over
+		// when the team changes, also to none. The list as it is when the field appears is loaded by others.
+		const sub2 = this.teamSelectorQuery.selected$
+			.pipe(
+				map((team) => team?.id ?? null),
+				distinctUntilChanged(),
+				skip(1),
+				tap(() => this.taskSelectorService.resetPage()),
+				concatMap(() => this.taskSelectorService.load())
+			)
+			.subscribe();
+		this.subscriptions.add(sub2);
 		this.handleSearch(this.teamSelectorService);
 	}
 

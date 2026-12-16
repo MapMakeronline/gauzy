@@ -4,7 +4,16 @@ import { ITask, ITaskStatus, ITaskUpdateInput, TaskStatusEnum } from '@gauzy/con
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { Angular2SmartTableComponent, Cell, Angular2SmartTableModule } from 'angular2-smart-table';
-import { combineLatest, concatMap, firstValueFrom, Observable, Subscription, tap } from 'rxjs';
+import {
+	combineLatest,
+	concatMap,
+	distinctUntilChanged,
+	firstValueFrom,
+	map,
+	Observable,
+	Subscription,
+	tap
+} from 'rxjs';
 import { TaskTableStore } from '../+state/task-table.store';
 import { TimeTrackerQuery } from '../../+state/time-tracker.query';
 import { IgnitionState, TimeTrackerStore } from '../../+state/time-tracker.store';
@@ -40,6 +49,7 @@ import { PaginationComponent } from '../../pagination/pagination.component';
 import { NoDataMessageComponent } from '../../no-data-message/no-data-message.component';
 import { AsyncPipe } from '@angular/common';
 import { withoutClosedTasks } from '../../open-tasks';
+import { unionOfTasks } from '../../task-union';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -99,7 +109,15 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		combineLatest([
 			this.teamSelectorService.selected$,
 			this.projectSelectorService.selected$,
-			this.searchTermQuery.value$
+			this.searchTermQuery.value$,
+			// GARD: the rows are the employee's in an organization. After a switch to another organization the table
+			// went on saying "no tasks" until the tab was changed: the switch clears a project and a team, and when
+			// none was chosen nothing above changed, so the rows were never read for the new employee (the employee
+			// is another one in every organization, and the store has the new organization before the new user).
+			this.store.user$.pipe(
+				map((user) => user?.employee?.id ?? null),
+				distinctUntilChanged()
+			)
 		])
 			.pipe(
 				tap(() => this.setSmartTableSource()),
@@ -409,16 +427,19 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		const { selectedId: teamId } = this.teamSelectorService;
 		const { value: searchTerm } = this.searchTermQuery;
 
-		const requestFilters = {
+		const listed = {
 			tenantId,
 			organizationId,
 			...(projectId && { projectId }),
-			...(teamId && { teams: [teamId] }),
 			...(searchTerm && {
 				title: searchTerm
-			}),
-			members: { id: employeeId }
+			})
 		};
+		// GARD: the tasks assigned to the employee and, with a team chosen, the tasks of the team as well. The two
+		// used to be one filter (assigned to the employee AND of the team): a task of the employee in a project,
+		// without a team, was left out, and the table said "no tasks" (see `unionOfTasks`).
+		const requestFilters = { ...listed, members: { id: employeeId } };
+		const ofTeam = teamId ? [{ ...listed, teams: [teamId] }] : [];
 
 		// Initialize the smart table data source
 		// GARD: done and cancelled tasks stay out of the table, and the pages are pages of what is left. The
@@ -453,7 +474,9 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 				where: requestFilters
 			},
 			this.taskCacheService,
-			(tasks: ITask[]) => withoutClosedTasks(tasks, this.store?.statuses)
+			(tasks: ITask[]) => withoutClosedTasks(tasks, this.store?.statuses),
+			ofTeam,
+			unionOfTasks
 		);
 
 		// Register operator to handle task responses
