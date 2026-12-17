@@ -240,7 +240,7 @@ export class TimeLedgerPageComponent implements OnInit {
 
 	protected readonly projectOptions = computed(() => {
 		const known = new Map<string, string>();
-		for (const option of this.options().project ?? []) known.set(String(option.value), option.label);
+		for (const option of this.options().project ?? []) known.set(String(option.id), option.label);
 		for (const entry of this.periodEntries()) {
 			if (entry.projectId && !known.has(entry.projectId)) known.set(entry.projectId, entry.projectName ?? '');
 		}
@@ -441,7 +441,7 @@ export class TimeLedgerPageComponent implements OnInit {
 			...apiRange(range),
 			...(employeeIds?.length ? { employeeIds } : {})
 		} as unknown as IGetTimeLogInput;
-		const logs = await this.timesheets.getTimeLogs(request, ['timeSlots'] as never[]);
+		const logs = await this.timesheets.getTimeLogs(request, ['timeSlots', 'project', 'task'] as never[]);
 		return entriesOfLogs((logs ?? []) as unknown as LedgerTimeLog[], new Date());
 	}
 
