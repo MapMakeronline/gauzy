@@ -61,9 +61,15 @@ export const getPagesRoutes = (_pageRouteRegistryService: PageRouteRegistryServi
 	];
 };
 
-/** Redirects empty /pages to /pages/dashboard */
+/**
+ * Redirects empty /pages to the start page.
+ *
+ * [GARD] The start page after signing in is Pulpit (`/pages/pulpit`, the task views plugin's), not Gauzy's dashboard
+ * (which stays at /pages/dashboard). To go back to Gauzy's dashboard, set {@link GARD_START_PAGE} to 'dashboard'.
+ */
+export const GARD_START_PAGE = 'pulpit';
 function getRedirectRoute(): Route[] {
-	return [{ path: '', redirectTo: 'dashboard', pathMatch: 'full' }];
+	return [{ path: '', redirectTo: GARD_START_PAGE, pathMatch: 'full' }];
 }
 
 function getDashboardRoute(): Route[] {

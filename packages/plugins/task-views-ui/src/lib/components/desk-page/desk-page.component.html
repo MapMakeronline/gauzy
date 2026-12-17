@@ -1,0 +1,832 @@
+<!--
+	[GARD] Pulpit (makieta 17.12): one Gauzy card. The header names the view and the company; the body holds the tiles
+	of the manager's view or of the employee's. Every amount sits inside @if (access().money); the employee's view
+	shows the reader's own hours only. What Gauzy has no data for is marked with the „przykład” chip.
+-->
+<nb-card class="desk-page" data-test="desk-page" [nbSpinner]="loading()" nbSpinnerStatus="primary">
+	<nb-card-header class="page-head">
+		<div class="head-row">
+			<div class="view-title">
+				<h4 data-test="desk-title">
+					{{ (manager() ? 'TASK_VIEWS.DESK.TITLE_MANAGER' : 'TASK_VIEWS.DESK.TITLE_EMPLOYEE') | translate }}
+				</h4>
+				<span class="badge" data-test="desk-company">{{ organizationName() }}</span>
+				<span class="text-hint caption">{{ todayLabel() }} · {{ time(now()) }}</span>
+			</div>
+			<div class="tools">
+				<span class="chip c-pri" [nbTooltip]="'TASK_VIEWS.DESK.MOCKUP_HINT' | translate">
+					{{ 'TASK_VIEWS.DESK.MOCKUP' | translate }}
+				</span>
+				@if (access().team) {
+					<div class="seg" role="group" [attr.aria-label]="'TASK_VIEWS.DESK.VIEW' | translate">
+						<button
+							nbButton
+							size="small"
+							type="button"
+							data-test="desk-view-manager"
+							[status]="manager() ? 'primary' : 'basic'"
+							(click)="switchView('kierownik')"
+						>
+							{{ 'TASK_VIEWS.DESK.VIEW_MANAGER' | translate }}
+						</button>
+						<button
+							nbButton
+							size="small"
+							type="button"
+							data-test="desk-view-employee"
+							[status]="!manager() ? 'primary' : 'basic'"
+							(click)="switchView('pracownik')"
+						>
+							{{ 'TASK_VIEWS.DESK.VIEW_EMPLOYEE' | translate }}
+						</button>
+					</div>
+				}
+				<button
+					nbButton
+					size="small"
+					ghost
+					type="button"
+					(click)="loadAll()"
+					[attr.aria-label]="'TASK_VIEWS.RETRY' | translate"
+				>
+					<nb-icon icon="refresh-outline"></nb-icon>
+				</button>
+			</div>
+		</div>
+		<div class="text-hint caption sub">
+			@if (manager()) {
+				{{ organizationName() }} · {{ 'TASK_VIEWS.DESK.PEOPLE_COUNT' | translate: { count: people().length } }}
+				@if (sprint(); as s) {
+					· {{ s.name }}, {{ sprintDates() }}
+				}
+				@if (!access().team) {
+					· {{ 'TASK_VIEWS.DESK.ONLY_MINE' | translate }}
+				}
+			} @else {
+				{{ 'TASK_VIEWS.DESK.ONLY_MINE_EMPLOYEE' | translate }}
+			}
+		</div>
+	</nb-card-header>
+
+	<nb-card-body class="body">
+		@if (failed()) {
+			<div class="note w">
+				{{ 'TASK_VIEWS.DESK.FAILED' | translate }}
+				<button nbButton size="tiny" status="primary" type="button" (click)="loadAll()">
+					{{ 'TASK_VIEWS.RETRY' | translate }}
+				</button>
+			</div>
+		}
+
+		@if (manager()) {
+			<!-- ======================================================= MANAGER -->
+			<section class="kpis" data-test="desk-kpis">
+				<a class="box kpi" [routerLink]="links.ledger">
+					<b>{{ fm(kpis().todayMinutes) }} h</b>
+					<span>{{ 'TASK_VIEWS.DESK.KPI.TODAY' | translate }}</span>
+					<small>{{
+						'TASK_VIEWS.DESK.KPI.TODAY_NOTE'
+							| translate: { time: time(now()), hours: fm(kpis().todayExpected) }
+					}}</small>
+				</a>
+				<a class="box kpi" [routerLink]="links.ledger">
+					<b>{{ fm(kpis().weekMinutes) }} h</b>
+					<span>{{ 'TASK_VIEWS.DESK.KPI.WEEK' | translate }}</span>
+					<small>{{
+						'TASK_VIEWS.DESK.KPI.WEEK_NOTE'
+							| translate
+								: {
+										percent: kpis().weekExpected
+											? ((kpis().weekMinutes / kpis().weekExpected) * 100).toFixed(0)
+											: '—',
+										hours: fm(kpis().weekExpected)
+								  }
+					}}</small>
+				</a>
+				<a class="box kpi" [routerLink]="links.ledger">
+					<b>{{ kpis().activity === null ? '—' : kpis().activity + '%' }}</b>
+					<span>{{ 'TASK_VIEWS.DESK.KPI.ACTIVITY' | translate }}</span>
+					<small>{{ 'TASK_VIEWS.DESK.KPI.ACTIVITY_NOTE' | translate }}</small>
+				</a>
+				<a class="box kpi" [routerLink]="links.projects">
+					<b>{{ kpis().projectsToday }}</b>
+					<span>{{ 'TASK_VIEWS.DESK.KPI.PROJECTS' | translate }}</span>
+					<small>{{ 'TASK_VIEWS.DESK.KPI.PROJECTS_NOTE' | translate: { count: kpis().people } }}</small>
+				</a>
+			</section>
+
+			<section class="dash">
+				<!-- Sprint -->
+				<article class="box tile s7" data-test="desk-sprint">
+					<div class="th">
+						<h3>
+							@if (sprint(); as s) {
+								{{ s.name }} · {{ sprintDates() }}
+							} @else {
+								{{ 'TASK_VIEWS.DESK.SPRINT.NONE' | translate }}
+							}
+						</h3>
+						@if (progress(); as p) {
+							<span class="chip" [class.c-warn]="p.left <= 2" [class.c-off]="p.left > 2">
+								{{ 'TASK_VIEWS.DESK.SPRINT.LEFT' | translate: { days: p.left, end: sprintEnd() } }}
+							</span>
+						}
+					</div>
+					<div class="tb">
+						@if (sprint()) {
+							@if (breakdown().total) {
+								<div class="stack">
+									@for (column of columns; track column) {
+										@if (breakdown().counts[column]) {
+											<span
+												[class]="'col-' + column"
+												[style.flex]="breakdown().counts[column]"
+												[title]="
+													('TASK_VIEWS.SPRINT.COLUMN.' + column | translate) +
+													': ' +
+													breakdown().counts[column]
+												"
+												>{{ breakdown().counts[column] }}</span
+											>
+										}
+									}
+								</div>
+								<div class="legend">
+									@for (column of columns; track column) {
+										<span
+											><i [class]="'col-' + column"></i
+											>{{ 'TASK_VIEWS.SPRINT.COLUMN.' + column | translate }}
+											{{ breakdown().counts[column] }}</span
+										>
+									}
+								</div>
+							}
+							<div class="two">
+								<div class="mtr">
+									<div class="l">
+										<span>{{ 'TASK_VIEWS.DESK.SPRINT.DONE' | translate }}</span>
+										<span
+											><b>{{ breakdown().done }}</b> / {{ breakdown().total }} ·
+											{{ 'TASK_VIEWS.DESK.SPRINT.OPEN' | translate }}
+											<b>{{ breakdown().open }}</b></span
+										>
+									</div>
+									<div class="bar">
+										<i
+											class="ok"
+											[style.width.%]="percent(breakdown().done, breakdown().total)"
+										></i>
+									</div>
+									<span>{{
+										'TASK_VIEWS.DESK.SPRINT.GAPS'
+											| translate
+												: { owner: breakdown().noOwner, estimate: breakdown().noEstimate }
+									}}</span>
+								</div>
+								<div class="mtr" data-test="desk-sprint-hours">
+									<div class="l">
+										<span>{{ 'TASK_VIEWS.DESK.SPRINT.HOURS' | translate }}</span>
+										<span>
+											@if (sprintHours().read) {
+												<b>{{ hours(sprintHours().worked) }}</b> /
+												{{ hours(sprintHours().planned) }} h
+											} @else {
+												…
+											}
+										</span>
+									</div>
+									<div class="bar">
+										<i [style.width.%]="percent(sprintHours().worked, sprintHours().planned)"></i>
+										<u [style.left.%]="sprintHours().elapsedPercent"></u>
+									</div>
+									<span>
+										{{
+											'TASK_VIEWS.DESK.SPRINT.EXPECTED'
+												| translate: { hours: hours(sprintHours().expected) }
+										}}
+										·
+										@if (sprintHours().fromPlan) {
+											{{
+												'TASK_VIEWS.DESK.SPRINT.PLAN_PEOPLE'
+													| translate: { count: sprintHours().planPeople }
+											}}
+										} @else {
+											{{ 'TASK_VIEWS.DESK.SPRINT.FROM_ESTIMATES' | translate }}
+										}
+									</span>
+								</div>
+							</div>
+						}
+						<div class="days">
+							@for (d of days(); track d.day) {
+								<div>
+									<b>{{ d.minutes ? fm(d.minutes) : '' }}</b>
+									<span class="col">
+										<i [class.t]="d.today" [class.f]="!d.minutes" [style.height.%]="d.height"></i>
+										@if (d.line !== null) {
+											<u [style.bottom.%]="d.line"></u>
+										}
+									</span>
+									{{ d.label }}
+								</div>
+							}
+						</div>
+						<div class="note">{{ 'TASK_VIEWS.DESK.SPRINT.NOTE' | translate }}</div>
+					</div>
+					<a class="go" [routerLink]="links.sprint"
+						><span>{{ 'TASK_VIEWS.DESK.SPRINT.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.SPRINT.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- Who works now -->
+				<article class="box tile s5" data-test="desk-working">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.NOW.TITLE' | translate }}</h3>
+						<span class="chip c-ok">{{
+							'TASK_VIEWS.DESK.NOW.COUNT' | translate: { count: working().length, of: people().length }
+						}}</span>
+					</div>
+					<div class="tb">
+						<div class="rows">
+							@for (w of working(); track w.entry.id) {
+								<div class="row">
+									<span class="a on" [style.background]="w.color" [title]="w.name">{{
+										initials(w.name)
+									}}</span>
+									<div>
+										<div class="t">{{ w.name }}</div>
+										<div class="d">
+											{{ projectName(w.entry.projectId, w.entry.projectName) || ('TASK_VIEWS.DESK.NO_PROJECT' | translate) }}
+											@if (w.entry.taskTitle) {
+												· {{ w.entry.taskTitle }}
+											}
+										</div>
+									</div>
+									<div class="r">
+										{{ 'TASK_VIEWS.DESK.NOW.SINCE' | translate }} <b>{{ since(w.entry.start) }}</b
+										><br />
+										@if (w.entry.activity !== null) {
+											<span [class.bad]="w.entry.activity < 20">{{
+												'TASK_VIEWS.DESK.NOW.ACTIVITY'
+													| translate: { percent: w.entry.activity }
+											}}</span>
+										}
+									</div>
+								</div>
+							} @empty {
+								<div class="empty text-hint">{{ 'TASK_VIEWS.DESK.NOW.NOBODY' | translate }}</div>
+							}
+						</div>
+					</div>
+					<a class="go" [routerLink]="links.ledger"
+						><span>{{ 'TASK_VIEWS.DESK.NOW.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- Alerts -->
+				<article class="box tile s5" data-test="desk-alerts">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.ALERTS.TITLE' | translate }}</h3>
+						@if (urgentAlerts()) {
+							<span class="chip c-bad">{{
+								'TASK_VIEWS.DESK.ALERTS.URGENT' | translate: { count: urgentAlerts() }
+							}}</span>
+						}
+					</div>
+					<div class="tb">
+						<div class="rows">
+							@for (alert of alerts(); track alert.kind) {
+								<a
+									class="row"
+									[routerLink]="
+										alert.kind === 'overdue' || alert.kind === 'no-owner'
+											? links.sprint
+											: links.ledger
+									"
+									[attr.data-test]="'desk-alert-' + alert.kind"
+								>
+									<i
+										class="sev"
+										[class.x]="alert.severity === 'high'"
+										[class.w]="alert.severity === 'medium'"
+										[class.i]="alert.severity === 'info'"
+									></i>
+									<div>
+										<div class="t">
+											{{
+												'TASK_VIEWS.DESK.ALERTS.' + alert.kind + '.TITLE'
+													| translate: { day: alert.day ? dayLabel(alert.day) : '' }
+											}}
+											@if (alert.example) {
+												<span class="chip c-off example">{{
+													'TASK_VIEWS.DESK.EXAMPLE' | translate
+												}}</span>
+											}
+										</div>
+										<div class="d">
+											@if (alert.names.length) {
+												{{ alert.names.slice(0, 4).join(', ')
+												}}{{ alert.names.length > 4 ? ' …' : '' }}
+												@if (alert.kind === 'long' && alert.minutes && alert.day) {
+													·
+													{{
+														'TASK_VIEWS.DESK.ALERTS.long.WORST'
+															| translate
+																: { day: dayLabel(alert.day), hours: fm(alert.minutes) }
+													}}
+												}
+											} @else {
+												{{ 'TASK_VIEWS.DESK.ALERTS.' + alert.kind + '.DETAIL' | translate }}
+											}
+										</div>
+									</div>
+									<div class="num">{{ alert.count }}</div>
+								</a>
+							}
+						</div>
+						<div class="text-hint caption">{{ 'TASK_VIEWS.DESK.ALERTS.THRESHOLDS' | translate }}</div>
+					</div>
+					<a class="go" [routerLink]="links.ledger"
+						><span>{{ 'TASK_VIEWS.DESK.ALERTS.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- Projects with a deadline -->
+				<article class="box tile s7" data-test="desk-risks">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.RISK.TITLE' | translate }}</h3>
+						<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.RISK.HINT' | translate }}</span>
+					</div>
+					<div class="tb">
+						<div>
+							@for (p of risks(); track p.id) {
+								<div class="prow">
+									<div>
+										<div class="t">{{ p.name }}</div>
+										<div class="text-hint caption">
+											{{ p.client || ('TASK_VIEWS.DESK.RISK.NO_CLIENT' | translate) }}
+										</div>
+									</div>
+									<div class="stp">
+										<div class="text-hint caption">
+											{{ 'TASK_VIEWS.DESK.RISK.STAGE' | translate }}
+											<span class="chip c-off example">{{
+												'TASK_VIEWS.DESK.EXAMPLE' | translate
+											}}</span>
+										</div>
+										<div class="text-hint caption">
+											{{ 'TASK_VIEWS.DESK.RISK.END' | translate }}
+											<b class="ink">{{ dayLabel(p.end) }}</b>
+										</div>
+									</div>
+									<div class="right">
+										<span
+											class="chip"
+											[class.c-bad]="p.level === 'bad'"
+											[class.c-warn]="p.level === 'warn'"
+										>
+											@if (p.overdue) {
+												{{ 'TASK_VIEWS.DESK.RISK.LATE' | translate: { days: -p.daysLeft } }}
+											} @else {
+												{{ 'TASK_VIEWS.DESK.RISK.IN' | translate: { days: p.daysLeft } }}
+											}
+										</span>
+									</div>
+								</div>
+							} @empty {
+								<div class="empty text-hint">{{ 'TASK_VIEWS.DESK.RISK.NONE' | translate }}</div>
+							}
+						</div>
+						<div class="note">{{ 'TASK_VIEWS.DESK.RISK.NOTE' | translate }}</div>
+					</div>
+					<a class="go" [routerLink]="links.projects"
+						><span>{{ 'TASK_VIEWS.DESK.RISK.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.PROJECTS.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- Hours this week -->
+				<article class="box tile s7" data-test="desk-week">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.WEEK.TITLE' | translate }}</h3>
+						<span class="text-hint caption">{{
+							'TASK_VIEWS.DESK.WEEK.HINT' | translate: { hours: fm(weekExpected()) }
+						}}</span>
+					</div>
+					<div class="tb">
+						<div>
+							@for (row of week().slice(0, weekShown()); track row.id) {
+								<div class="hrow">
+									<span class="n" [title]="row.name">{{ row.name }}</span>
+									<div>
+										<div class="bar">
+											<i
+												[class.x]="row.longDay"
+												[class.w]="!row.longDay && row.minutes < weekExpected() * 0.6"
+												[style.width.%]="percent(row.minutes, weekLimit)"
+											></i>
+											<u [style.left.%]="percent(weekExpected(), weekLimit)"></u>
+										</div>
+										@if (row.longDay) {
+											<span class="flag">{{
+												'TASK_VIEWS.DESK.WEEK.LONG'
+													| translate
+														: {
+																day: dayLabel(row.longDay.day),
+																hours: fm(row.longDay.minutes)
+														  }
+											}}</span>
+										} @else if (row.missedPrevious) {
+											<span class="flag">{{ 'TASK_VIEWS.DESK.WEEK.MISSED' | translate }}</span>
+										}
+									</div>
+									<span class="v">{{ fm(row.minutes) }} h</span>
+								</div>
+							} @empty {
+								<div class="empty text-hint">{{ 'TASK_VIEWS.DESK.WEEK.NONE' | translate }}</div>
+							}
+						</div>
+						@if (week().length > weekShown()) {
+							<button
+								nbButton
+								size="tiny"
+								ghost
+								status="primary"
+								type="button"
+								(click)="weekShown.set(week().length)"
+							>
+								{{ 'TASK_VIEWS.DESK.WEEK.MORE' | translate: { count: week().length - weekShown() } }}
+							</button>
+						}
+						<div class="text-hint caption">{{ 'TASK_VIEWS.DESK.WEEK.NOTE' | translate }}</div>
+					</div>
+					<a class="go" [routerLink]="links.ledger"
+						><span>{{ 'TASK_VIEWS.DESK.WEEK.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- Labour cost -->
+				<article class="box tile s5" data-test="desk-cost">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.COST.TITLE' | translate }}</h3>
+						<span class="chip c-pri">{{ 'TASK_VIEWS.DESK.COST.ONLY_MANAGER' | translate }}</span>
+					</div>
+					<div class="tb">
+						@if (access().money) {
+							<div class="two">
+								<div>
+									<div class="big">{{ money(cost().week) }}</div>
+									<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.COST.WEEK' | translate }}</span>
+								</div>
+								<div>
+									<div class="big">{{ money(cost().month) }}</div>
+									<span class="text-hint caption">{{
+										'TASK_VIEWS.DESK.COST.MONTH' | translate
+									}}</span>
+								</div>
+							</div>
+							<div>
+								@for (row of cost().byProject; track row.id) {
+									<div class="hrow">
+										<span class="n" [title]="row.name">{{
+											projectName(row.id, row.name) || ('TASK_VIEWS.DESK.NO_PROJECT' | translate)
+										}}</span>
+										<div class="bar"><i [style.width.%]="percent(row.cost, costMax())"></i></div>
+										<span class="v">{{ money(row.cost) }}</span>
+									</div>
+								}
+							</div>
+							@if (cost().missingRates.length) {
+								<div class="note w" data-test="desk-cost-missing">
+									{{
+										'TASK_VIEWS.DESK.COST.MISSING'
+											| translate: { count: cost().missingRates.length, of: cost().people }
+									}}
+								</div>
+								<div class="rates" data-test="desk-rates">
+									@for (person of cost().missingRates.slice(0, 6); track person.id) {
+										<div class="rate">
+											<span class="n" [title]="person.name">{{ person.name }}</span>
+											<span class="text-hint caption">{{ fm(person.minutes) }} h</span>
+											<input
+												nbInput
+												fieldSize="tiny"
+												type="text"
+												inputmode="decimal"
+												[placeholder]="'TASK_VIEWS.DESK.COST.RATE_PLACEHOLDER' | translate"
+												[attr.aria-label]="
+													('TASK_VIEWS.DESK.COST.RATE_FOR' | translate) + ' ' + person.name
+												"
+												[value]="rateInputs()[person.id] ?? ''"
+												(input)="setRateInput(person.id, $any($event.target).value)"
+												(keydown.enter)="saveRate(person.id)"
+											/>
+											<button
+												nbButton
+												size="tiny"
+												status="primary"
+												type="button"
+												[disabled]="savingRate() === person.id || !rateInputs()[person.id]"
+												(click)="saveRate(person.id)"
+											>
+												{{ 'TASK_VIEWS.DESK.COST.SAVE' | translate }}
+											</button>
+										</div>
+									}
+									@if (cost().missingRates.length > 6) {
+										<span class="text-hint caption">{{
+											'TASK_VIEWS.DESK.COST.MORE'
+												| translate: { count: cost().missingRates.length - 6 }
+										}}</span>
+									}
+								</div>
+							}
+						} @else {
+							<div class="note">{{ 'TASK_VIEWS.DESK.COST.NO_ACCESS' | translate }}</div>
+						}
+					</div>
+					<a class="go" [routerLink]="links.ledger"
+						><span>{{ 'TASK_VIEWS.DESK.COST.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+			</section>
+		} @else {
+			<!-- ======================================================= EMPLOYEE -->
+			<section class="dash">
+				<!-- My day -->
+				<article class="box tile s7" data-test="desk-my-day">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.ME.HELLO' | translate: { name: firstName() } }}</h3>
+						<span class="text-hint caption">{{ todayLabel() }}</span>
+					</div>
+					<div class="tb">
+						<div class="timer" [class.run]="myRunning()" data-test="desk-timer">
+							<div>
+								<div class="clock">{{ clock() }}</div>
+								<div class="text-hint caption">
+									@if (myRunning(); as r) {
+										{{ 'TASK_VIEWS.DESK.ME.TIMER_ON' | translate }}:
+										{{ r.taskTitle || ('TASK_VIEWS.DESK.ME.NO_TASK' | translate) }} ·
+										{{ projectName(r.projectId, r.projectName) || ('TASK_VIEWS.DESK.NO_PROJECT' | translate) }}
+									} @else {
+										{{ 'TASK_VIEWS.DESK.ME.TIMER_OFF' | translate }}
+									}
+								</div>
+							</div>
+							<div class="grow"></div>
+							<a
+								nbButton
+								size="small"
+								[status]="myRunning() ? 'danger' : 'primary'"
+								[routerLink]="links.ledger"
+								[nbTooltip]="'TASK_VIEWS.DESK.ME.TIMER_HINT' | translate"
+							>
+								<span class="dotp"></span>
+								{{
+									(myRunning() ? 'TASK_VIEWS.DESK.ME.TIMER_STOP' : 'TASK_VIEWS.DESK.ME.TIMER_START')
+										| translate
+								}}
+							</a>
+						</div>
+						<div class="two">
+							<div class="mtr">
+								<div class="l">
+									<span>{{ 'TASK_VIEWS.DESK.ME.TODAY' | translate }}</span
+									><span
+										><b>{{ fm(myToday()) }}</b> / 8:00 h</span
+									>
+								</div>
+								<div class="bar"><i [style.width.%]="percent(myToday(), 480)"></i></div>
+							</div>
+							<div class="mtr">
+								<div class="l">
+									<span>{{ 'TASK_VIEWS.DESK.ME.WEEK' | translate }}</span
+									><span
+										><b>{{ fm(myWeek()) }}</b> / 40:00 h</span
+									>
+								</div>
+								<div class="bar">
+									<i [style.width.%]="percent(myWeek(), weekLimit)"></i>
+									<u [style.left.%]="percent(weekExpected(), weekLimit)"></u>
+								</div>
+							</div>
+						</div>
+						<div class="days">
+							@for (d of days(); track d.day) {
+								<div>
+									<b>{{ d.minutes ? fm(d.minutes) : '' }}</b>
+									<span class="col">
+										<i
+											[class.x]="d.long"
+											[class.t]="d.today"
+											[class.f]="!d.minutes"
+											[style.height.%]="d.height"
+										></i>
+										@if (d.line !== null) {
+											<u [style.bottom.%]="d.line"></u>
+										}
+									</span>
+									{{ d.label }}
+								</div>
+							}
+						</div>
+						@if (untasked().count) {
+							<div class="note w">
+								{{
+									'TASK_VIEWS.DESK.ME.UNTASKED'
+										| translate: { count: untasked().count, hours: fm(untasked().minutes) }
+								}}
+							</div>
+						}
+						<div class="note w example-note">
+							<span class="chip c-off example">{{ 'TASK_VIEWS.DESK.EXAMPLE' | translate }}</span>
+							{{ 'TASK_VIEWS.DESK.ME.OLD_TIMER' | translate }}
+						</div>
+					</div>
+					<a class="go" [routerLink]="links.ledger"
+						><span>{{ 'TASK_VIEWS.DESK.ME.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- My sprint -->
+				<article class="box tile s5" data-test="desk-my-sprint">
+					<div class="th">
+						<h3>
+							@if (sprint(); as s) {
+								{{ 'TASK_VIEWS.DESK.ME.SPRINT' | translate: { name: s.name } }}
+							} @else {
+								{{ 'TASK_VIEWS.DESK.SPRINT.NONE' | translate }}
+							}
+						</h3>
+						@if (progress(); as p) {
+							<span class="chip" [class.c-warn]="p.left <= 2" [class.c-off]="p.left > 2">
+								{{ 'TASK_VIEWS.DESK.SPRINT.LEFT' | translate: { days: p.left, end: sprintEnd() } }}
+							</span>
+						}
+					</div>
+					<div class="tb">
+						<div class="two">
+							<div>
+								<div class="big">{{ myDone() }} / {{ sprintTasks().length }}</div>
+								<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.ME.TASKS_DONE' | translate }}</span>
+							</div>
+							<div>
+								<div class="big">{{ hours(myPlan().worked) }} h</div>
+								<span class="text-hint caption">
+									@if (myPlan().planned) {
+										{{
+											'TASK_VIEWS.DESK.ME.OF_PLAN' | translate: { hours: hours(myPlan().planned) }
+										}}
+									} @else {
+										{{ 'TASK_VIEWS.DESK.ME.NO_PLAN' | translate }}
+									}
+								</span>
+							</div>
+						</div>
+						@if (myPlan().planned) {
+							<div class="mtr">
+								<div class="l">
+									<span>{{ 'TASK_VIEWS.DESK.ME.PLAN' | translate }}</span
+									><span
+										><b>{{ myPlan().percent }}%</b></span
+									>
+								</div>
+								<div class="bar">
+									<i [style.width.%]="percent(myPlan().worked, myPlan().planned)"></i>
+									<u [style.left.%]="(progress()?.elapsed ?? 0) * 100"></u>
+								</div>
+								<span>{{ 'TASK_VIEWS.DESK.ME.PLAN_LINE' | translate }}</span>
+							</div>
+						}
+						@if (summary(); as s) {
+							<div class="text-hint caption">
+								{{
+									'TASK_VIEWS.DESK.ME.TEAM' | translate: { done: s.finishedCount, total: s.taskCount }
+								}}
+							</div>
+						}
+					</div>
+					<a class="go" [routerLink]="links.sprint"
+						><span>{{ 'TASK_VIEWS.DESK.SPRINT.GO_HINT_EMPLOYEE' | translate }}</span
+						><b>{{ 'TASK_VIEWS.SPRINT.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- My tasks -->
+				<article class="box tile s7" data-test="desk-my-tasks">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.ME.TASKS' | translate }}</h3>
+						<div class="seg sm" role="group">
+							<button
+								nbButton
+								size="tiny"
+								type="button"
+								[status]="taskScope() === 'open' ? 'primary' : 'basic'"
+								(click)="taskScope.set('open')"
+							>
+								{{ 'TASK_VIEWS.DESK.ME.SCOPE_OPEN' | translate }}
+							</button>
+							<button
+								nbButton
+								size="tiny"
+								type="button"
+								[status]="taskScope() === 'all' ? 'primary' : 'basic'"
+								(click)="taskScope.set('all')"
+							>
+								{{ 'TASK_VIEWS.DESK.ME.SCOPE_ALL' | translate }}
+							</button>
+						</div>
+					</div>
+					<div class="tb">
+						<div>
+							@for (row of myTasks(); track row.task.id) {
+								<div class="task">
+									<div>
+										<button
+											type="button"
+											class="link t"
+											[class.done]="row.column === 'completed'"
+											(click)="openTask(row.task)"
+										>
+											{{ row.task.title }}
+										</button>
+										<div class="text-hint caption">
+											@if (row.reference) {
+												<span class="code">{{ row.reference }}</span> ·
+											}
+											{{ row.task.project?.name || ('TASK_VIEWS.DESK.NO_PROJECT' | translate) }}
+											@if (row.task.estimate) {
+												· {{ fm(row.task.estimate / 60) }} h
+											}
+											@if (row.due) {
+												·
+												<span [class.bad]="row.overdue">{{
+													'TASK_VIEWS.DESK.ME.DUE' | translate: { day: row.due }
+												}}</span>
+											}
+										</div>
+									</div>
+									<span class="chip" [class]="'chip col-chip-' + row.column">{{
+										'TASK_VIEWS.SPRINT.COLUMN.' + row.column | translate
+									}}</span>
+								</div>
+							} @empty {
+								<div class="empty text-hint">{{ 'TASK_VIEWS.DESK.ME.NO_TASKS' | translate }}</div>
+							}
+						</div>
+					</div>
+					<a class="go" [routerLink]="links.my"
+						><span>{{ 'TASK_VIEWS.DESK.ME.TASKS_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.MY.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- My deadlines -->
+				<article class="box tile s5" data-test="desk-my-deadlines">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.ME.DEADLINES' | translate }}</h3>
+						<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.ME.DEADLINES_HINT' | translate }}</span>
+					</div>
+					<div class="tb">
+						<div class="rows">
+							@for (d of deadlines(); track d.task.id) {
+								<div class="row date-row" (click)="openTask(d.task)">
+									<span class="date" [class.x]="d.daysLeft < 0"
+										><b>{{ d.day }}</b
+										>{{ d.weekday }}</span
+									>
+									<div>
+										<div class="t" [class.bad]="d.daysLeft < 0">{{ d.task.title }}</div>
+										<div class="d">
+											{{ d.task.project?.name || ('TASK_VIEWS.DESK.NO_PROJECT' | translate) }} ·
+											@if (d.daysLeft < 0) {
+												{{ 'TASK_VIEWS.DESK.RISK.LATE' | translate: { days: -d.daysLeft } }}
+											} @else if (d.daysLeft === 0) {
+												{{ 'TASK_VIEWS.DESK.TODAY' | translate }}
+											} @else {
+												{{ 'TASK_VIEWS.DESK.RISK.IN' | translate: { days: d.daysLeft } }}
+											}
+										</div>
+									</div>
+								</div>
+							} @empty {
+								<div class="empty text-hint">{{ 'TASK_VIEWS.DESK.ME.NO_DEADLINES' | translate }}</div>
+							}
+						</div>
+					</div>
+					<a class="go" [routerLink]="links.gantt"
+						><span>{{ 'TASK_VIEWS.DESK.ME.DEADLINES_GO' | translate }}</span
+						><b>{{ 'TASK_VIEWS.GANTT.MENU' | translate }} →</b></a
+					>
+				</article>
+			</section>
+		}
+		<p class="text-hint caption foot">{{ 'TASK_VIEWS.DESK.FOOT' | translate }}</p>
+	</nb-card-body>
+</nb-card>

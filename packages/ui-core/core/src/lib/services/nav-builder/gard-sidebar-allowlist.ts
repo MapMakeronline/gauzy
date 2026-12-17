@@ -26,6 +26,7 @@ import { NavMenuSectionItem } from './nav-builder-types';
  * Pełne drzewo menu z opisami: C:\Users\Bartosz\Mostek\notatki\2026-12-16_gauzy_web_zakladki.md
  */
 export const GARD_SIDEBAR_ALLOWED_IDS: readonly string[] | null = [
+	'gard-pulpit', // Pulpit: strona startowa po zalogowaniu (kierownik / pracownik; /pages/pulpit) — 17.12 makieta
 	'tasks', // Zadania (grupa): Planowane zadania, Moje zadania, Sprint, Harmonogram (Gantt)
 	'tasks-planning', // Zadania → Planowane zadania (nieprzypisane + sprinty, przeciąganie zadań i osób; /pages/task-planning) — 17.12
 	'tasks-my-board', // Zadania → Moje zadania (tablica jak w Sprincie: osoba, projekt, sprint; /pages/task-my)
