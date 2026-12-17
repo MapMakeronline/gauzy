@@ -473,17 +473,30 @@
 				<article class="box tile s5" data-test="desk-cost">
 					<div class="th">
 						<h3>{{ 'TASK_VIEWS.DESK.COST.TITLE' | translate }}</h3>
+						@if (access().money && cost().missingRates.length) {
+							<span class="chip c-warn" data-test="desk-cost-fill-chip">{{
+								'TASK_VIEWS.DESK.COST.FILL_CHIP' | translate
+							}}</span>
+						}
 						<span class="chip c-pri">{{ 'TASK_VIEWS.DESK.COST.ONLY_MANAGER' | translate }}</span>
 					</div>
 					<div class="tb">
 						@if (access().money) {
 							<div class="two">
 								<div>
-									<div class="big">{{ money(cost().week) }}</div>
+									@if (!cost().week && cost().missingRates.length) {
+										<div class="big need">{{ 'TASK_VIEWS.DESK.COST.FILL_CHIP' | translate }}</div>
+									} @else {
+										<div class="big">{{ money(cost().week) }}</div>
+									}
 									<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.COST.WEEK' | translate }}</span>
 								</div>
 								<div>
-									<div class="big">{{ money(cost().month) }}</div>
+									@if (!cost().month && cost().missingRates.length) {
+										<div class="big need">{{ 'TASK_VIEWS.DESK.COST.FILL_CHIP' | translate }}</div>
+									} @else {
+										<div class="big">{{ money(cost().month) }}</div>
+									}
 									<span class="text-hint caption">{{
 										'TASK_VIEWS.DESK.COST.MONTH' | translate
 									}}</span>
@@ -501,11 +514,15 @@
 								}
 							</div>
 							@if (cost().missingRates.length) {
-								<div class="note w" data-test="desk-cost-missing">
-									{{
-										'TASK_VIEWS.DESK.COST.MISSING'
-											| translate: { count: cost().missingRates.length, of: cost().people }
-									}}
+								<div class="fill-rates" data-test="desk-cost-missing">
+									<nb-icon icon="alert-triangle-outline"></nb-icon>
+									<div>
+										<b>{{ 'TASK_VIEWS.DESK.COST.FILL_TITLE' | translate }}</b>
+										<span>{{
+											'TASK_VIEWS.DESK.COST.MISSING'
+												| translate: { count: cost().missingRates.length, of: cost().people }
+										}}</span>
+									</div>
 								</div>
 								<div class="rates" data-test="desk-rates">
 									@for (person of cost().missingRates.slice(0, 6); track person.id) {
@@ -552,6 +569,106 @@
 					<a class="go" [routerLink]="links.ledger"
 						><span>{{ 'TASK_VIEWS.DESK.COST.GO_HINT' | translate }}</span
 						><b>{{ 'TASK_VIEWS.LEDGER.MENU' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- The Timer's screenshots per person (the old dashboard's „Ostatnie aktywności”) -->
+				<article class="box tile s7" data-test="desk-shots">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.SHOTS.TITLE' | translate }}</h3>
+						<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.SHOTS.HINT' | translate }}</span>
+					</div>
+					<div class="tb">
+						@if (!access().team) {
+							<div class="note">{{ 'TASK_VIEWS.DESK.SHOTS.NO_ACCESS' | translate }}</div>
+						} @else {
+							@for (person of shots(); track person.id) {
+								<div class="shot-person">
+									<div class="shot-who">
+										<span class="a" [style.background]="person.color" [title]="person.name">{{
+											initials(person.name)
+										}}</span>
+										<div>
+											<div class="t">{{ person.name }}</div>
+											@if (person.last) {
+												<div class="text-hint caption">
+													{{ 'TASK_VIEWS.DESK.SHOTS.LAST' | translate }}
+													{{ since(person.last) }}
+												</div>
+											}
+										</div>
+									</div>
+									<div class="shot-strip">
+										@for (shot of person.shots; track shot.id) {
+											<a
+												class="shot"
+												[href]="shot.full"
+												target="_blank"
+												rel="noopener"
+												[title]="person.name + ' · ' + since(shot.at)"
+											>
+												<img [src]="shot.thumb" [alt]="person.name + ' ' + since(shot.at)" loading="lazy" />
+												<span class="shot-meta"
+													>{{ time(shot.at) }}
+													@if (shot.activity !== null) {
+														· <b [class.bad]="shot.activity < 20">{{ shot.activity }}%</b>
+													}
+												</span>
+											</a>
+										}
+									</div>
+								</div>
+							} @empty {
+								<div class="empty text-hint">
+									{{
+										(timerRead() ? 'TASK_VIEWS.DESK.SHOTS.NONE' : 'TASK_VIEWS.DESK.SHOTS.READING')
+											| translate
+									}}
+								</div>
+							}
+						}
+					</div>
+					<a class="go" routerLink="/pages/employees/activity/screenshots"
+						><span>{{ 'TASK_VIEWS.DESK.SHOTS.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.DESK.SHOTS.GO' | translate }} →</b></a
+					>
+				</article>
+
+				<!-- The Timer's apps and addresses (the old dashboard's „Aplikacje i adresy URL”) -->
+				<article class="box tile s5" data-test="desk-apps">
+					<div class="th">
+						<h3>{{ 'TASK_VIEWS.DESK.APPS.TITLE' | translate }}</h3>
+						<span class="text-hint caption">{{ 'TASK_VIEWS.DESK.APPS.HINT' | translate }}</span>
+					</div>
+					<div class="tb">
+						@if (!access().team) {
+							<div class="note">{{ 'TASK_VIEWS.DESK.SHOTS.NO_ACCESS' | translate }}</div>
+						} @else {
+							<div>
+								@for (app of apps(); track app.title) {
+									<div class="hrow">
+										<span class="n" [title]="app.title"
+											><nb-icon [icon]="app.url ? 'globe-outline' : 'monitor-outline'"></nb-icon>
+											{{ app.title }}</span
+										>
+										<div class="bar"><i [style.width.%]="app.percent"></i></div>
+										<span class="v">{{ fm(app.minutes) }} h · {{ app.percent }}%</span>
+									</div>
+								} @empty {
+									<div class="empty text-hint">
+										{{
+											(timerRead() ? 'TASK_VIEWS.DESK.APPS.NONE' : 'TASK_VIEWS.DESK.SHOTS.READING')
+												| translate
+										}}
+									</div>
+								}
+							</div>
+							<div class="text-hint caption">{{ 'TASK_VIEWS.DESK.APPS.NOTE' | translate }}</div>
+						}
+					</div>
+					<a class="go" routerLink="/pages/employees/activity/apps"
+						><span>{{ 'TASK_VIEWS.DESK.APPS.GO_HINT' | translate }}</span
+						><b>{{ 'TASK_VIEWS.DESK.APPS.GO' | translate }} →</b></a
 					>
 				</article>
 			</section>

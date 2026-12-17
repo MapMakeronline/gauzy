@@ -33,7 +33,7 @@ import {
 	PermissionsEnum
 } from '@gauzy/contracts';
 import { API_PREFIX, toParams } from '@gauzy/ui-core/common';
-import { Store, TimesheetService, ToastrService } from '@gauzy/ui-core/core';
+import { Store, TimesheetService, TimesheetStatisticsService, ToastrService } from '@gauzy/ui-core/core';
 import {
 	PROJECTS_PORTFOLIO_LINK,
 	TASK_GANTT_LINK,
@@ -62,6 +62,12 @@ import {
 } from '../../models/time-ledger';
 import {
 	deskAlerts,
+	deskApps,
+	DeskApp,
+	DeskShot,
+	deskShots,
+	DeskSlotInput,
+	shotPeople,
 	deskCost,
 	deskKpis,
 	DeskProjectInput,
@@ -108,7 +114,7 @@ const AVATAR_COLORS = [
 /**
  * [GARD] Pulpit: the start page after signing in, a mock-up of the prototype Mestwin accepted on 17.12.2026.
  *
- * The manager's view (the e-mails of `gard-desk-managers.ts`) shows the team: the current sprint, who works now, the
+ * The manager's view (the Gauzy roles of `gard-desk-managers.ts`: owner and managers) shows the team: the current sprint, who works now, the
  * alerts, the projects near their end date, everyone's hours this week and (with the right to see amounts) the labour
  * cost, where a person without a rate gets a field to type one. The employee's view shows the reader's own day: their
  * hours today and this week, their Timer, their tasks of the sprint and their deadlines; never other people's hours.
@@ -138,6 +144,7 @@ export class DeskPageComponent implements OnInit {
 	private readonly http = inject(HttpClient);
 	private readonly store = inject(Store);
 	private readonly timesheets = inject(TimesheetService);
+	private readonly statistics = inject(TimesheetStatisticsService);
 	private readonly availability = inject(TaskViewsAvailabilityService);
 	private readonly optionsService = inject(TaskViewsOptionsService);
 	private readonly translate = inject(TranslateService);
@@ -163,6 +170,8 @@ export class DeskPageComponent implements OnInit {
 	protected readonly organizationName = signal('');
 	private readonly currency = signal<string | null>(null);
 	private readonly email = signal<string | null>(null);
+	/** The reader's Gauzy role (SUPER_ADMIN, ADMIN, MANAGER, EMPLOYEE...). */
+	protected readonly userRole = signal<string | null>(null);
 	protected readonly firstName = signal('');
 	private readonly override = toSignal(this.route.queryParamMap, { initialValue: null });
 	private readonly rolePermissions = toSignal(
@@ -180,9 +189,12 @@ export class DeskPageComponent implements OnInit {
 			}
 		});
 	});
-	/** The manager's view or the employee's (see `gard-desk-managers.ts`). */
+	/** The manager's view or the employee's: by the Gauzy role (see `gard-desk-managers.ts`). */
 	protected readonly role = computed(() =>
-		deskRole(this.email(), { override: this.override()?.get('widok') ?? null, team: this.access().team })
+		deskRole(
+			{ role: this.userRole(), email: this.email() },
+			{ override: this.override()?.get('widok') ?? null, team: this.access().team }
+		)
 	);
 	protected readonly manager = computed(() => this.role() === 'manager');
 
@@ -323,6 +335,13 @@ export class DeskPageComponent implements OnInit {
 	/** The rates typed in the cost tile, by person, until saved. */
 	protected readonly rateInputs = signal<Record<string, string>>({});
 	protected readonly savingRate = signal<string | null>(null);
+	/** Manager: each active person's newest screenshots from the Timer (this week), as the old dashboard showed them. */
+	protected readonly shots = signal<{ id: string; name: string; color: string; last: Date | null; shots: DeskShot[] }[]>(
+		[]
+	);
+	/** Manager: the team's apps and addresses this week (the Timer's, the API's top five). */
+	protected readonly apps = signal<DeskApp[]>([]);
+	protected readonly timerRead = signal(false);
 
 	// ------------------------------------------------------------ the employee's figures
 
@@ -422,12 +441,14 @@ export class DeskPageComponent implements OnInit {
 				const user = this.store.user as {
 					email?: string | null;
 					firstName?: string | null;
+					role?: { name?: string | null } | null;
 					employee?: { id?: string } | null;
 					employeeId?: string | null;
 				} | null;
 				const me = user?.employee?.id ?? user?.employeeId ?? null;
 				this.meId.set(me ? String(me) : null);
 				this.email.set(user?.email ?? null);
+				this.userRole.set(user?.role?.name ?? null);
 				this.firstName.set(user?.firstName ?? '');
 				const organization = this.store.selectedOrganization as { name?: string; currency?: string } | null;
 				this.organizationName.set(organization?.name ?? '');
@@ -470,6 +491,7 @@ export class DeskPageComponent implements OnInit {
 				this.loadSummary(),
 				this.manager() ? this.loadProjects() : null
 			]);
+			if (read === this.read) void this.loadTimer(read);
 		} catch {
 			if (read === this.read) this.failed.set(true);
 		} finally {
@@ -629,6 +651,51 @@ export class DeskPageComponent implements OnInit {
 			// The tiles show what was read.
 		}
 		if (read === this.read) this.tasks.set(tasks);
+	}
+
+	/**
+	 * Manager: the Timer's newest screenshots per person and the team's apps and addresses since Monday, through the
+	 * statistics the old Gauzy dashboard reads (`timesheet/statistics/time-slots` per person, `.../activities`).
+	 */
+	private async loadTimer(read: number): Promise<void> {
+		if (!this.manager() || !this.access().team) {
+			this.shots.set([]);
+			this.apps.set([]);
+			this.timerRead.set(false);
+			return;
+		}
+		const now = new Date();
+		const monday = weekStart(now);
+		const utc = (date: Date) => date.toISOString().slice(0, 19).replace('T', ' ');
+		const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const range = { ...this.base(), startDate: utc(monday), endDate: utc(now), timeZone } as Record<string, unknown>;
+		const names = new Map(this.people().map((person) => [person.id, person.name]));
+		const ids = shotPeople(this.entries(), dayKey(monday));
+		const [people, activities] = await Promise.all([
+			Promise.all(
+				ids.map(async (id, index) => {
+					try {
+						const answer = await this.statistics.getTimeSlots({ ...range, employeeIds: [id] } as never);
+						const row = (answer ?? []).find((item) => String(item?.id) === id) ?? answer?.[0];
+						const slots = (row?.timeSlots ?? []) as unknown as DeskSlotInput[];
+						return {
+							id,
+							name: names.get(id) ?? (row?.user?.name || this.translate.instant('TASK_VIEWS.DESK.SOMEONE')),
+							color: AVATAR_COLORS[index % AVATAR_COLORS.length],
+							last: row?.startedAt ? new Date(row.startedAt) : null,
+							shots: deskShots(slots)
+						};
+					} catch {
+						return null;
+					}
+				})
+			),
+			this.statistics.getActivities(range as never).catch(() => null)
+		]);
+		if (read !== this.read) return;
+		this.shots.set(people.filter((person): person is NonNullable<typeof person> => !!person && person.shots.length > 0));
+		this.apps.set(deskApps(activities as never));
+		this.timerRead.set(true);
 	}
 
 	/** The organization's projects (their end dates), as Projekty reads them. */

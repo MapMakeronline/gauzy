@@ -6,7 +6,7 @@
  * Days are the reader's local days (`YYYY-MM-DD`); durations are minutes. Money is computed only when the reader may
  * see it: without it no figure built here carries an amount.
  */
-import { GARD_DESK_MANAGER_EMAILS } from '../gard-desk-managers';
+import { GARD_DESK_EXTRA_MANAGER_EMAILS, GARD_DESK_MANAGER_ROLES } from '../gard-desk-managers';
 import { SprintColumn, SPRINT_COLUMNS } from './current-sprint';
 import {
 	addDays,
@@ -37,21 +37,27 @@ export const DESK_DAY_START_HOUR = 8;
 export type DeskRole = 'manager' | 'employee';
 
 /**
- * The view the reader gets: the manager's for an e-mail of {@link GARD_DESK_MANAGER_EMAILS}, else the employee's.
+ * The view the reader gets: the manager's for a Gauzy role of {@link GARD_DESK_MANAGER_ROLES} (the owner and the
+ * managers: SUPER_ADMIN, ADMIN, MANAGER) or an e-mail of {@link GARD_DESK_EXTRA_MANAGER_EMAILS}, else the employee's.
  * A reader who may see the team's hours can preview either one (`?widok=kierownik|pracownik`).
  */
 export function deskRole(
-	email: string | null | undefined,
-	options: { override?: string | null; team?: boolean; managers?: readonly string[] } = {}
+	reader: { role?: string | null; email?: string | null } | null | undefined,
+	options: { override?: string | null; team?: boolean; roles?: readonly string[]; emails?: readonly string[] } = {}
 ): DeskRole {
 	const override = String(options.override ?? '').toLowerCase();
 	if (options.team && (override === 'kierownik' || override === 'manager')) return 'manager';
 	if (options.team && (override === 'pracownik' || override === 'employee')) return 'employee';
-	const wanted = String(email ?? '')
+	const role = String(reader?.role ?? '')
+		.trim()
+		.toUpperCase();
+	const roles = (options.roles ?? GARD_DESK_MANAGER_ROLES).map((r) => r.trim().toUpperCase());
+	if (role && roles.includes(role)) return 'manager';
+	const email = String(reader?.email ?? '')
 		.trim()
 		.toLowerCase();
-	const managers = (options.managers ?? GARD_DESK_MANAGER_EMAILS).map((m) => m.trim().toLowerCase());
-	return wanted && managers.includes(wanted) ? 'manager' : 'employee';
+	const emails = (options.emails ?? GARD_DESK_EXTRA_MANAGER_EMAILS).map((m) => m.trim().toLowerCase());
+	return email && emails.includes(email) ? 'manager' : 'employee';
 }
 
 // ---------------------------------------------------------------- working days and expectations
@@ -496,4 +502,121 @@ export function upcomingDeadlines<T extends DeskTask>(
 		.map((task) => ({ task, daysLeft: daysUntil(task.dueDate!, now) }))
 		.sort((a, b) => a.daysLeft - b.daysLeft)
 		.slice(0, limit);
+}
+
+// ---------------------------------------------------------------- the Timer's screenshots and apps (the manager)
+
+/** The most people whose last screenshots the manager's desk reads (one request each). */
+export const DESK_SHOT_PEOPLE = 8;
+/** Screenshots shown per person. */
+export const DESK_SHOTS_PER_PERSON = 4;
+
+/** A time slot as `timesheet/statistics/time-slots` returns it (only what the desk reads). */
+export interface DeskSlotInput {
+	id?: string;
+	startedAt?: string | Date | null;
+	/** Seconds of keyboard and mouse activity in the slot (not a percent). */
+	overall?: number | null;
+	/** The slot's tracked seconds (600 for a full slot). */
+	duration?: number | null;
+	/** The activity in percent, when the API computed it. */
+	percentage?: number | null;
+	screenshots?: { id?: string; thumbUrl?: string | null; fullUrl?: string | null; recordedAt?: string | Date | null }[] | null;
+}
+
+export interface DeskShot {
+	id: string;
+	thumb: string;
+	full: string;
+	at: Date;
+	/** The slot's activity (keyboard and mouse), %. */
+	activity: number | null;
+}
+
+/**
+ * The people to read the screenshots of: who tracked time since `from` (a day key), the latest start first, at most
+ * {@link DESK_SHOT_PEOPLE}.
+ */
+export function shotPeople(entries: readonly LedgerEntry[], from: string, max = DESK_SHOT_PEOPLE): string[] {
+	const latest = new Map<string, number>();
+	for (const entry of entries) {
+		if (entry.day < from) continue;
+		const at = entry.start.getTime();
+		if (at > (latest.get(entry.employeeId) ?? -Infinity)) latest.set(entry.employeeId, at);
+	}
+	return [...latest.entries()]
+		.sort((a, b) => b[1] - a[1])
+		.slice(0, max)
+		.map(([id]) => id);
+}
+
+/** A slot's activity in percent (0–100): the API's percentage, else its active seconds over its tracked ones. */
+export function slotActivity(slot: DeskSlotInput): number | null {
+	let percent: number | null = null;
+	if (slot?.percentage != null && !isNaN(Number(slot.percentage))) percent = Number(slot.percentage);
+	else if (slot?.overall != null && !isNaN(Number(slot.overall))) {
+		const duration = Number(slot.duration) > 0 ? Number(slot.duration) : 600;
+		percent = (Number(slot.overall) / duration) * 100;
+	}
+	return percent === null ? null : Math.max(0, Math.min(100, Math.round(percent)));
+}
+
+/** A person's newest screenshots from their time slots (the slots' order does not matter), at most `max`. */
+export function deskShots(slots: readonly DeskSlotInput[] | null | undefined, max = DESK_SHOTS_PER_PERSON): DeskShot[] {
+	const shots: DeskShot[] = [];
+	const seen = new Set<string>();
+	for (const slot of slots ?? []) {
+		for (const shot of slot?.screenshots ?? []) {
+			const thumb = shot?.thumbUrl || shot?.fullUrl;
+			if (!thumb) continue;
+			const id = String(shot.id ?? thumb);
+			if (seen.has(id)) continue;
+			seen.add(id);
+			const at = new Date((shot.recordedAt ?? slot.startedAt) as string | Date);
+			shots.push({
+				id,
+				thumb,
+				full: shot.fullUrl || thumb,
+				at: isNaN(at.getTime()) ? new Date(0) : at,
+				activity: slotActivity(slot)
+			});
+		}
+	}
+	return shots.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, max);
+}
+
+/** An app or address as `timesheet/statistics/activities` returns it. */
+export interface DeskActivityInput {
+	title?: string | null;
+	duration?: number | string | null;
+	durationPercentage?: number | string | null;
+	sessions?: number | string | null;
+}
+
+export interface DeskApp {
+	title: string;
+	/** Minutes. */
+	minutes: number;
+	percent: number;
+	sessions: number;
+	/** An address (a URL), not an application. */
+	url: boolean;
+}
+
+/** The team's apps and addresses (the API sums the top five), the longest first. */
+export function deskApps(activities: readonly DeskActivityInput[] | null | undefined): DeskApp[] {
+	return (activities ?? [])
+		.filter((activity) => !!activity?.title)
+		.map((activity) => {
+			const title = String(activity.title).trim();
+			const percent = Number(activity.durationPercentage) || 0;
+			return {
+				title,
+				minutes: Math.round((Number(activity.duration) || 0) / 60),
+				percent: Math.max(0, Math.min(100, Math.round(percent))),
+				sessions: Number(activity.sessions) || 0,
+				url: /^(https?:\/\/|www\.)|\.[a-z]{2,}(\/|$)/i.test(title)
+			};
+		})
+		.sort((a, b) => b.minutes - a.minutes);
 }

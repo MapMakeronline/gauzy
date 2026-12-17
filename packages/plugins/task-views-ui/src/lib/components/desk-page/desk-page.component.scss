@@ -360,6 +360,11 @@
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
+
+  &.need {
+    font-size: 1.125rem;
+    color: var(--color-warning-700);
+  }
 }
 
 .two {
@@ -566,6 +571,28 @@ a.row:hover .t {
   }
 }
 
+.fill-rates {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--color-warning-400);
+  background: var(--color-warning-transparent-100);
+  color: var(--color-warning-700);
+  font-size: 0.8125rem;
+
+  nb-icon {
+    flex: none;
+    color: var(--color-warning-600);
+  }
+  b {
+    display: block;
+    font-size: 0.9375rem;
+    margin-bottom: 0.125rem;
+  }
+}
+
 .rates {
   display: grid;
   gap: 0.375rem;
@@ -585,6 +612,83 @@ a.row:hover .t {
   }
   input {
     max-width: 6rem;
+  }
+}
+
+// ------------------------------------------------------------ the Timer's screenshots
+
+.shot-person {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--border-basic-color-3);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.shot-who {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+
+  .a {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .t {
+    font-weight: 600;
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.shot-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+
+.shot {
+  flex: none;
+  width: 8.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  text-decoration: none;
+  color: var(--text-hint-color);
+  font-size: 0.6875rem;
+
+  img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 0.25rem;
+    border: 1px solid var(--border-basic-color-3);
+    background: var(--background-basic-color-2);
+  }
+  &:hover img {
+    border-color: var(--color-primary-500);
+  }
+}
+
+@media (max-width: 900px) {
+  .shot-person {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

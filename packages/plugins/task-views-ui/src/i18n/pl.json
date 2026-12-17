@@ -942,7 +942,7 @@
 			"ONLY_MANAGER": "widzi tylko kierownik",
 			"WEEK": "ten tydzień",
 			"MONTH": "ten miesiąc do dziś",
-			"MISSING": "Bez stawki: {{count}} z {{of}} osób z godzinami w tym miesiącu — ich godziny liczą się jako 0 zł. Wpisz stawkę (zł/h):",
+			"MISSING": "{{count}} z {{of}} osób z godzinami w tym miesiącu nie ma stawki — ich godziny liczą się jako 0 zł, więc koszt jest zaniżony. Wpisz stawkę (zł/h) poniżej:",
 			"RATE_PLACEHOLDER": "zł/h",
 			"RATE_FOR": "Stawka dla",
 			"SAVE": "Zapisz",
@@ -951,7 +951,27 @@
 			"RATE_FAILED": "Nie udało się zapisać stawki",
 			"RATE_INVALID": "Wpisz stawkę jako liczbę, np. 86 albo 86,50",
 			"NO_ACCESS": "Kwoty widzi tylko osoba z prawem do edycji pracowników (stawek).",
-			"GO_HINT": "koszt wg projektu i osoby"
+			"GO_HINT": "koszt wg projektu i osoby",
+			"FILL_CHIP": "uzupełnij stawki",
+			"FILL_TITLE": "Uzupełnij stawki"
+		},
+		"SHOTS": {
+			"TITLE": "Ostatnie zrzuty ekranu z Timera",
+			"HINT": "od poniedziałku, najnowsze na osobę",
+			"LAST": "ostatnio:",
+			"NONE": "Brak zrzutów ekranu z Timera w tym tygodniu.",
+			"READING": "Wczytuję…",
+			"NO_ACCESS": "Widzi tylko osoba z prawem do godzin zespołu.",
+			"GO_HINT": "wszystkie zrzuty, dzień po dniu",
+			"GO": "Zrzuty ekranu"
+		},
+		"APPS": {
+			"TITLE": "Aplikacje i adresy URL",
+			"HINT": "cały zespół, od poniedziałku",
+			"NONE": "Brak danych o aplikacjach z Timera w tym tygodniu.",
+			"NOTE": "Pięć najdłużej używanych (z Timera na komputerze); procent czasu wszystkich aplikacji.",
+			"GO_HINT": "pełna lista na osobę",
+			"GO": "Aplikacje"
 		},
 		"ME": {
 			"HELLO": "Dzień dobry, {{name}}",

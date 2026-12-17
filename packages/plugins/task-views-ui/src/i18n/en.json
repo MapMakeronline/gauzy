@@ -912,7 +912,7 @@
 			"ONLY_MANAGER": "manager only",
 			"WEEK": "this week",
 			"MONTH": "this month so far",
-			"MISSING": "No rate: {{count}} of {{of}} people with hours this month: their hours count as 0. Type a rate (per hour):",
+			"MISSING": "{{count}} of {{of}} people with hours this month have no rate: their hours count as 0, so the cost is too low. Type a rate (per hour) below:",
 			"RATE_PLACEHOLDER": "per h",
 			"RATE_FOR": "Rate for",
 			"SAVE": "Save",
@@ -921,7 +921,27 @@
 			"RATE_FAILED": "The rate could not be saved",
 			"RATE_INVALID": "Type the rate as a number, e.g. 86 or 86.50",
 			"NO_ACCESS": "Amounts are shown only to people who may edit the employees (their rates).",
-			"GO_HINT": "cost by project and person"
+			"GO_HINT": "cost by project and person",
+			"FILL_CHIP": "fill in the rates",
+			"FILL_TITLE": "Fill in the rates"
+		},
+		"SHOTS": {
+			"TITLE": "Latest Timer screenshots",
+			"HINT": "since Monday, the newest per person",
+			"LAST": "last:",
+			"NONE": "No Timer screenshots this week.",
+			"READING": "Reading…",
+			"NO_ACCESS": "Shown only to people who may see the team's hours.",
+			"GO_HINT": "every screenshot, day by day",
+			"GO": "Screenshots"
+		},
+		"APPS": {
+			"TITLE": "Apps and URLs",
+			"HINT": "the whole team, since Monday",
+			"NONE": "No Timer app data this week.",
+			"NOTE": "The five used longest (from the desktop Timer); share of all apps' time.",
+			"GO_HINT": "the full list per person",
+			"GO": "Apps"
 		},
 		"ME": {
 			"HELLO": "Good morning, {{name}}",
