@@ -5514,6 +5514,21 @@
 		"SWITCH_EVER_APP": "Przejdź do innej aplikacji Ever",
 		"WORKSPACE": "Obszar roboczy",
 		"SWITCH_WORKSPACE": "Przełącz obszar roboczy",
+		"SWITCHER": {
+			"TITLE": "Obszar roboczy, organizacja i ustawienia",
+			"WORKSPACES": "Obszar roboczy",
+			"ORGANIZATIONS": "Organizacja",
+			"SETTINGS": "Ustawienia",
+			"WORKSPACE_NAMED": "Obszar roboczy: {{ name }}",
+			"CURRENT_WORKSPACE": "Tu jesteś teraz",
+			"CURRENT_ORGANIZATION": "Tu jesteś teraz",
+			"OPEN_WORKSPACE": "Przełącz na obszar {{ name }} (strona się przeładuje)",
+			"OPEN_ORGANIZATION": "Przełącz na organizację {{ name }}",
+			"SWITCHING": "Przełączam…",
+			"LOADING": "Wczytuję organizacje…",
+			"ORGANIZATIONS_FAILED": "Nie udało się wczytać listy organizacji.",
+			"NO_PERMISSION": "Nie masz uprawnienia do zmiany organizacji."
+		},
 		"SWITCH_TO_DARK_THEME": "Przełącz na ciemny motyw",
 		"SWITCH_TO_LIGHT_THEME": "Przełącz na jasny motyw"
 	},

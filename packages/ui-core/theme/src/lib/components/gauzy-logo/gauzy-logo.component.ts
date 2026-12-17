@@ -15,10 +15,11 @@ import { combineLatest } from 'rxjs';
 import { tap, debounceTime, map } from 'rxjs/operators';
 import { NbThemeService } from '@nebular/theme';
 import { untilDestroyed, UntilDestroy } from '@ngneat/until-destroy';
-import { IUser, IWorkSpace } from '@gauzy/contracts';
+import { IOrganization, IUser, IWorkSpace } from '@gauzy/contracts';
 import { Environment, GAUZY_ENV } from '@gauzy/ui-config';
 import { DEFAULT_SVG, distinctUntilChange } from '@gauzy/ui-core/common';
 import { Store } from '@gauzy/ui-core/core';
+import { initialsOf, switcherLabel } from '@gauzy/ui-core/shared';
 import { COSMIC_THEME, DARK_THEME, GAUZY_DARK, MATERIAL_DARK_THEME } from '../../themes';
 
 @UntilDestroy({ checkProperties: true })
@@ -36,6 +37,23 @@ export class GauzyLogoComponent implements AfterViewInit, OnInit, OnDestroy {
 
 	/** Active tenant (workspace) shown by the sidebar switcher. */
 	public tenantName = '';
+	/** [GARD] The organization in use: the block now names it first, the workspace under it. */
+	public organizationName = '';
+
+	/** [GARD] First line of the block: the organization (falls back to the workspace). */
+	get title(): string {
+		return switcherLabel(this.organizationName, this.tenantName).title;
+	}
+
+	/** [GARD] Second line: "Obszar roboczy: X" when the workspace has another name than the organization. */
+	get workspaceLine(): string | null {
+		return switcherLabel(this.organizationName, this.tenantName).workspace;
+	}
+
+	/** [GARD] The organization's letters while an organization is named (the tenant logo would be another firm's). */
+	get titleInitials(): string {
+		return initialsOf(this.title);
+	}
 	public tenantLogo: string = DEFAULT_SVG;
 	private tenantLogoFailed = false;
 
@@ -124,6 +142,18 @@ export class GauzyLogoComponent implements AfterViewInit, OnInit, OnDestroy {
 					this.tenantName = name;
 					if (logo !== this.tenantLogo) this.tenantLogoFailed = false;
 					this.tenantLogo = logo;
+				}),
+				untilDestroyed(this)
+			)
+			.subscribe();
+
+		this._store.selectedOrganization$
+			.pipe(
+				map((organization: IOrganization | null) => organization?.name || ''),
+				distinctUntilChange(),
+				tap((name: string) => {
+					this.organizationName = name;
+					this._cd.markForCheck();
 				}),
 				untilDestroyed(this)
 			)

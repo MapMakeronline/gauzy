@@ -4,25 +4,32 @@
 			<nb-accordion-item-header
 				class="principal"
 				(click)="toggleWorkspace()"
-				[title]="'HEADER.SWITCH_WORKSPACE' | translate"
-				[attr.aria-label]="tenantName + ' — ' + ('HEADER.SWITCH_WORKSPACE' | translate)"
+				[title]="'HEADER.SWITCHER.TITLE' | translate"
+				[attr.aria-label]="title + ' — ' + ('HEADER.SWITCHER.TITLE' | translate)"
+				data-test="switcher-open"
 			>
-				<!-- This block is the TENANT (workspace) switcher, not an organization
-				     one — the organization is picked from the header selector, and
-				     duplicating it here is what made the two read as the same control.
-				     The active tenant stays visible in BOTH states, so the panel it
-				     opens lists only the other tenants. -->
+				<!-- [GARD] ONE switcher: the organization in use on the first line, the workspace (tenant) under
+				     it. The panel it opens (gauzy-workspace-menu) switches both and holds the workspace settings;
+				     the header's own organization avatar is gone (hidden, it only keeps the start-up logic). -->
 				<div class="tenant">
-					@if (hasTenantLogo) {
+					@if (organizationName) {
+						<span class="tenant-avatar tenant-initials" aria-hidden="true">{{ titleInitials }}</span>
+					} @else if (hasTenantLogo) {
 						<img class="tenant-avatar" [src]="tenantLogo" alt="" (error)="onTenantLogoError()" />
 					} @else {
 						<span class="tenant-avatar tenant-initials" aria-hidden="true">{{ tenantInitials }}</span>
 					}
 					<div class="description">
-						<div class="tenant-name" [nbTooltip]="tenantName">
-							{{ tenantName }}
+						<div class="tenant-name" [nbTooltip]="title">
+							{{ title }}
 						</div>
-						<div class="tenant-caption">{{ 'HEADER.WORKSPACE' | translate }}</div>
+						<div class="tenant-caption">
+							@if (workspaceLine) {
+								{{ 'HEADER.SWITCHER.WORKSPACE_NAMED' | translate: { name: workspaceLine } }}
+							} @else {
+								{{ 'HEADER.WORKSPACE' | translate }}
+							}
+						</div>
 					</div>
 					<svg
 						class="switch-indicator"

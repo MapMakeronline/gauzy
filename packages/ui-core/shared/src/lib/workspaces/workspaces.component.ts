@@ -8,6 +8,7 @@ import { IUser, IWorkSpace, IUserSigninWorkspaceResponse } from '@gauzy/contract
 import { TranslationBaseComponent } from '@gauzy/ui-core/i18n';
 import { distinctUntilChange } from '@gauzy/ui-core/common';
 import { Store, AuthService, ToastrService, WorkspaceResetService } from '@gauzy/ui-core/core';
+import { SwitcherChoice, switcherChoices } from './switcher-choices';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -24,14 +25,28 @@ export class WorkspacesComponent extends TranslationBaseComponent implements Aft
 	public error$: Observable<string | null> = this.store.workspacesError$;
 
 	/**
-	 * The workspaces this panel offers to SWITCH TO. The active one is already
-	 * named by the switcher that opens this panel, so listing it again read as a
-	 * duplicate entry rather than as "you are here".
+	 * [GARD] Every workspace the user has, the current one first and marked: the switcher in the top-left
+	 * corner now lists the workspaces and the organizations together, so the current workspace is a row here
+	 * (with a check mark) rather than only the block above the panel.
 	 */
-	public otherWorkspaces$: Observable<IWorkSpace[]> = combineLatest([
+	public choices$: Observable<SwitcherChoice[]> = combineLatest([
 		this.store.workspaces$,
 		this.store.selectedWorkspace$
-	]).pipe(map(([workspaces, selected]) => (workspaces ?? []).filter((workspace) => workspace.id !== selected?.id)));
+	]).pipe(
+		map(([workspaces, selected]) =>
+			switcherChoices(
+				(workspaces ?? []).map((workspace) => ({
+					id: workspace.id,
+					name: workspace.name,
+					imageUrl: workspace.imgUrl
+				})),
+				selected?.id ?? this.user?.tenantId
+			)
+		)
+	);
+
+	/** The workspace being opened, while its sign-in runs (shows "Przełączam…" on that row). */
+	public switchingId: string | null = null;
 
 	public selected: IWorkSpace;
 	public contextMenus: NbMenuItem[];
@@ -137,12 +152,14 @@ export class WorkspacesComponent extends TranslationBaseComponent implements Aft
 	 * @param {IWorkSpace} workspace - The workspace to switch to.
 	 * @return {void} This function does not return a value.
 	 */
-	onChangeWorkspace(workspace: IWorkSpace): void {
-		if (workspace.id === this.selected?.id || this.loading) {
-			return; // Already selected or loading
+	onChangeWorkspace(choice: Pick<IWorkSpace, 'id'>): void {
+		const workspace = (this.store.workspaces ?? []).find((w) => w.id === choice?.id);
+		if (!workspace || workspace.id === this.selected?.id || this.loading) {
+			return; // Unknown, already selected or loading
 		}
 
 		this.loading = true;
+		this.switchingId = workspace.id;
 		this.error = null;
 
 		// Use the workspace reset service (complete reset approach)
@@ -160,7 +177,10 @@ export class WorkspacesComponent extends TranslationBaseComponent implements Aft
 					this.toastrService.danger('Failed to switch workspace. Please try again.', 'Error');
 					return EMPTY;
 				}),
-				finalize(() => (this.loading = false)),
+				finalize(() => {
+					this.loading = false;
+					this.switchingId = null;
+				}),
 				untilDestroyed(this)
 			)
 			.subscribe();
