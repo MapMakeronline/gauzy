@@ -1,0 +1,38 @@
+@if (loading && !choices.length) {
+<p class="switcher-note" role="status">{{ 'HEADER.SWITCHER.LOADING' | translate }}</p>
+} @else {
+<ul class="switcher-list" role="list" data-test="switcher-organizations">
+	@for (choice of choices; track choice.id) {
+	<li>
+		<button
+			type="button"
+			class="switcher-row"
+			[class.current]="choice.current"
+			[disabled]="choice.current || !canSwitch || !!switchingId"
+			[attr.aria-current]="choice.current ? 'true' : null"
+			data-test="switcher-organization"
+			[title]="choice.current ? ('HEADER.SWITCHER.CURRENT_ORGANIZATION' | translate) : ('HEADER.SWITCHER.OPEN_ORGANIZATION' | translate: { name: choice.name })"
+			(click)="select(choice)"
+		>
+			@if (choice.imageUrl) {
+			<img class="avatar" [src]="choice.imageUrl" alt="" />
+			} @else {
+			<span class="avatar initials" aria-hidden="true">{{ choice.initials }}</span>
+			}
+			<span class="name">{{ choice.name }}</span>
+			@if (switchingId === choice.id) {
+			<span class="state">{{ 'HEADER.SWITCHER.SWITCHING' | translate }}</span>
+			}
+			@if (choice.current) {
+			<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5" /></svg>
+			}
+		</button>
+	</li>
+	}
+</ul>
+@if (failed) {
+<p class="switcher-note">{{ 'HEADER.SWITCHER.ORGANIZATIONS_FAILED' | translate }}</p>
+} @else if (choices.length > 1 && !canSwitch) {
+<p class="switcher-note">{{ 'HEADER.SWITCHER.NO_PERMISSION' | translate }}</p>
+}
+}

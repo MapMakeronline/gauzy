@@ -817,5 +817,192 @@
 		"IN_DAYS": "za {{days}} dni",
 		"LATE_DAY": "1 dzień po terminie",
 		"LATE_DAYS": "{{days}} dni po terminie"
+	},
+	"DESK": {
+		"MENU": "Pulpit",
+		"TITLE_MANAGER": "Pulpit kierownika",
+		"TITLE_EMPLOYEE": "Mój pulpit",
+		"MOCKUP": "makieta",
+		"MOCKUP_HINT": "Pierwsza wersja pulpitu. Dane oznaczone „przykład” są zmyślone — Gauzy jeszcze ich nie zbiera.",
+		"EXAMPLE": "przykład",
+		"VIEW": "Widok",
+		"VIEW_MANAGER": "Kierownik",
+		"VIEW_EMPLOYEE": "Pracownik",
+		"PEOPLE_COUNT": "{{count}} osób",
+		"ONLY_MINE": "widzisz tylko swoje godziny (brak prawa do godzin zespołu)",
+		"ONLY_MINE_EMPLOYEE": "Twój dzień, Twoje godziny i zadania — godziny innych osób nie są tu pokazywane.",
+		"FAILED": "Nie udało się wczytać części danych pulpitu.",
+		"SOMEONE": "Ktoś z zespołu",
+		"NO_PROJECT": "bez projektu",
+		"TODAY": "dziś",
+		"TOMORROW": "jutro",
+		"WEEKDAYS": {
+			"0": "nd",
+			"1": "pn",
+			"2": "wt",
+			"3": "śr",
+			"4": "cz",
+			"5": "pt",
+			"6": "sb"
+		},
+		"WEEKDAYS_LONG": {
+			"0": "niedziela",
+			"1": "poniedziałek",
+			"2": "wtorek",
+			"3": "środa",
+			"4": "czwartek",
+			"5": "piątek",
+			"6": "sobota"
+		},
+		"FOOT": "Kafelki bez znaczka „przykład” pokazują prawdziwe dane z Gauzy. Kliknięcie stopki kafelka otwiera właściwą zakładkę.",
+		"KPI": {
+			"TODAY": "zespół dziś",
+			"TODAY_NOTE": "oczekiwane do {{time}} ok. {{hours}} h",
+			"WEEK": "zespół w tym tygodniu",
+			"WEEK_NOTE": "{{percent}}% normy do dziś ({{hours}} h)",
+			"ACTIVITY": "aktywność dziś",
+			"ACTIVITY_NOTE": "klawiatura i mysz w czasie Timera",
+			"PROJECTS": "projektów z pracą dziś",
+			"PROJECTS_NOTE": "{{count}} osób z wpisami w tym tygodniu"
+		},
+		"SPRINT": {
+			"NONE": "Brak bieżącego sprintu",
+			"LEFT": "do końca {{days}} dni rob. ({{end}})",
+			"DONE": "Zadania gotowe",
+			"OPEN": "otwarte",
+			"GAPS": "{{owner}} bez osoby · {{estimate}} bez szacunku godzin",
+			"HOURS": "Godziny: przepracowane / plan",
+			"EXPECTED": "kreska = oczekiwane na teraz ({{hours}} h)",
+			"PLAN_PEOPLE": "plan godzin ma {{count}} osób",
+			"FROM_ESTIMATES": "plan z szacunków zadań (brak planu godzin na osoby)",
+			"NOTE": "Słupki = godziny zespołu w dni robocze tego tygodnia; przerywana linia = plan zespołu na dzień (z planu godzin sprintu).",
+			"GO_HINT": "zadania, plan godzin, przegląd sprintu",
+			"GO_HINT_EMPLOYEE": "tablica sprintu"
+		},
+		"NOW": {
+			"TITLE": "Pracują teraz",
+			"COUNT": "{{count}} z {{of}}",
+			"SINCE": "od",
+			"ACTIVITY": "aktywność {{percent}}%",
+			"NOBODY": "Nikt nie ma teraz włączonego Timera.",
+			"GO_HINT": "Timer włączony · odświeża się co minutę"
+		},
+		"ALERTS": {
+			"TITLE": "Alerty",
+			"URGENT": "{{count}} pilne",
+			"THRESHOLDS": "Progi: brak wpisów w poprzedni dzień roboczy · ponad 10 h dziennie · aktywność dziś poniżej 20% · zadanie po terminie.",
+			"GO_HINT": "każdy alert prowadzi w swoje miejsce",
+			"missing": {
+				"TITLE": "Brak wpisów w poprzedni dzień roboczy ({{day}})"
+			},
+			"long": {
+				"TITLE": "Ponad 10 h w jednym dniu",
+				"WORST": "najdłużej {{day}}: {{hours}} h (może niewyłączony Timer)"
+			},
+			"low-activity": {
+				"TITLE": "Niska aktywność dziś (poniżej 20%)"
+			},
+			"overdue": {
+				"TITLE": "Zadania sprintu po terminie",
+				"DETAIL": "otwarte zadania bieżącego sprintu z minionym terminem"
+			},
+			"no-owner": {
+				"TITLE": "Zadania w sprincie bez osoby",
+				"DETAIL": "przed końcem sprintu przypisz albo przenieś do następnego"
+			},
+			"old-timer": {
+				"TITLE": "Stara wersja Timera",
+				"DETAIL": "Gauzy nie podaje wersji Timera stronie WWW — liczba przykładowa"
+			}
+		},
+		"RISK": {
+			"TITLE": "Projekty z ryzykiem terminu",
+			"HINT": "najbliższe 4 tygodnie i opóźnione",
+			"NO_CLIENT": "bez klienta",
+			"STAGE": "Etap procedury:",
+			"END": "Termin zakończenia:",
+			"LATE": "{{days}} dni po terminie",
+			"IN": "za {{days}} dni",
+			"NONE": "Żaden otwarty projekt nie kończy się w ciągu 4 tygodni (albo projekty nie mają dat zakończenia).",
+			"NOTE": "Terminy to daty zakończenia projektów z Gauzy. Gauzy nie zna etapów procedury POG/MPZP — etap jest na razie przykładowy.",
+			"GO_HINT": "portfel projektów, oś czasu"
+		},
+		"WEEK": {
+			"TITLE": "Godziny w tym tygodniu na osobę",
+			"HINT": "limit 40 h · kreska = oczekiwane do teraz ({{hours}} h)",
+			"LONG": "{{day}}: {{hours}} h",
+			"MISSED": "brak wpisu w poprzedni dzień roboczy",
+			"NONE": "Brak wpisów w tym tygodniu.",
+			"MORE": "Pokaż jeszcze {{count}} osób",
+			"NOTE": "Limit tygodniowy nie jest wpisany w Gauzy — przyjmujemy 8 h dziennie.",
+			"GO_HINT": "tydzień, karta czasu, nadgodziny"
+		},
+		"COST": {
+			"TITLE": "Koszt pracy",
+			"ONLY_MANAGER": "widzi tylko kierownik",
+			"WEEK": "ten tydzień",
+			"MONTH": "ten miesiąc do dziś",
+			"MISSING": "{{count}} z {{of}} osób z godzinami w tym miesiącu nie ma stawki — ich godziny liczą się jako 0 zł, więc koszt jest zaniżony. Wpisz stawkę (zł/h) poniżej:",
+			"RATE_PLACEHOLDER": "zł/h",
+			"RATE_FOR": "Stawka dla",
+			"SAVE": "Zapisz",
+			"MORE": "i jeszcze {{count}} osób — w Pracownicy → Zarządzaj",
+			"RATE_SAVED": "Stawka zapisana",
+			"RATE_FAILED": "Nie udało się zapisać stawki",
+			"RATE_INVALID": "Wpisz stawkę jako liczbę, np. 86 albo 86,50",
+			"NO_ACCESS": "Kwoty widzi tylko osoba z prawem do edycji pracowników (stawek).",
+			"GO_HINT": "koszt wg projektu i osoby",
+			"FILL_CHIP": "uzupełnij stawki",
+			"FILL_TITLE": "Uzupełnij stawki"
+		},
+		"SHOTS": {
+			"TITLE": "Ostatnie zrzuty ekranu z Timera",
+			"HINT": "od poniedziałku, najnowsze na osobę",
+			"LAST": "ostatnio:",
+			"NONE": "Brak zrzutów ekranu z Timera w tym tygodniu.",
+			"READING": "Wczytuję…",
+			"NO_ACCESS": "Widzi tylko osoba z prawem do godzin zespołu.",
+			"GO_HINT": "wszystkie zrzuty, dzień po dniu",
+			"GO": "Zrzuty ekranu"
+		},
+		"APPS": {
+			"TITLE": "Aplikacje i adresy URL",
+			"HINT": "cały zespół, od poniedziałku",
+			"NONE": "Brak danych o aplikacjach z Timera w tym tygodniu.",
+			"NOTE": "Pięć najdłużej używanych (z Timera na komputerze); procent czasu wszystkich aplikacji.",
+			"GO_HINT": "pełna lista na osobę",
+			"GO": "Aplikacje"
+		},
+		"ME": {
+			"HELLO": "Dzień dobry, {{name}}",
+			"TIMER_ON": "Timer",
+			"TIMER_OFF": "Timer wyłączony — włącz go przed rozpoczęciem pracy",
+			"TIMER_START": "Włącz Timer",
+			"TIMER_STOP": "Timer działa",
+			"TIMER_HINT": "Włączanie i wyłączanie Timera z pulpitu — wkrótce. Na razie Timer na komputerze albo zegar w nagłówku.",
+			"NO_TASK": "bez zadania",
+			"TODAY": "Dziś",
+			"WEEK": "Tydzień",
+			"UNTASKED": "W poprzedni dzień roboczy {{count}} wpis(y) bez zadania (razem {{hours}} h) — przypisz zadanie w Ewidencji czasu.",
+			"OLD_TIMER": "Timer w starej wersji — zaktualizuj przy najbliższym uruchomieniu.",
+			"GO_HINT": "moja karta czasu · przerywana linia = 8 h",
+			"SPRINT": "Mój {{name}}",
+			"TASKS_DONE": "moje zadania gotowe",
+			"OF_PLAN": "z planu {{hours}} h",
+			"NO_PLAN": "przepracowane w sprincie (brak planu godzin)",
+			"PLAN": "Mój plan godzin w sprincie",
+			"PLAN_LINE": "kreska = gdzie powinnam/powinienem być na teraz",
+			"TEAM": "Zespół: {{done}} z {{total}} zadań sprintu gotowych.",
+			"TASKS": "Moje zadania w sprincie",
+			"SCOPE_OPEN": "Otwarte",
+			"SCOPE_ALL": "Cały sprint",
+			"DUE": "termin {{day}}",
+			"NO_TASKS": "Brak Twoich zadań w bieżącym sprincie.",
+			"TASKS_HINT": "tablica moich zadań",
+			"DEADLINES": "Moje terminy",
+			"DEADLINES_HINT": "najbliższe i zaległe",
+			"NO_DEADLINES": "Twoje otwarte zadania nie mają terminów.",
+			"DEADLINES_GO": "oś czasu moich zadań"
+		}
 	}
 }

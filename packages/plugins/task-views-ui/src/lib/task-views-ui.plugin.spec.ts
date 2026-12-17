@@ -31,7 +31,8 @@ import {
 	TASK_VIEWS_NAV_ID,
 	TASK_VIEWS_NAV_SECTION_ID,
 	TIME_LEDGER_NAV_ID,
-	PROJECTS_PORTFOLIO_NAV_ID
+	PROJECTS_PORTFOLIO_NAV_ID,
+	DESK_NAV_ID
 } from './task-views-ui.constants';
 import {
 	KEYBOARD_SETTINGS_ROUTE,
@@ -49,7 +50,10 @@ import {
 	PROJECTS_PORTFOLIO_NAV_ITEM,
 	PROJECTS_PORTFOLIO_PAGE_ROUTE,
 	TIME_LEDGER_NAV_ITEM,
-	TIME_LEDGER_PAGE_ROUTE
+	TIME_LEDGER_PAGE_ROUTE,
+	DESK_NAV_ITEM,
+	DESK_PAGE_ROUTE,
+	registerDeskEntry
 } from './task-views-ui.plugin';
 import en from '../i18n/en.json';
 import pl from '../i18n/pl.json';
@@ -142,6 +146,18 @@ describe('TaskViewsUiPlugin', () => {
 		});
 		expect((pl as { PROJECTS: { MENU: string } }).PROJECTS.MENU).toBe('Projekty');
 		expect((en as { PROJECTS: { MENU: string } }).PROJECTS.MENU).toBe('Projects');
+	});
+
+	it('[GARD] serves Pulpit to every signed-in user, the first entry of the sidebar', () => {
+		expect(DESK_PAGE_ROUTE).toMatchObject({ location: 'page-sections', path: 'pulpit' });
+		expect(DESK_PAGE_ROUTE.canActivate).toBeUndefined();
+		expect(TaskViewsUiPlugin.routes).toContain(DESK_PAGE_ROUTE);
+		const addNavMenuSection = jest.fn();
+		registerDeskEntry({ get: () => ({ addNavMenuSection }) } as never);
+		expect(addNavMenuSection).toHaveBeenCalledWith(DESK_NAV_ITEM, 'dashboards');
+		expect(DESK_NAV_ITEM).toMatchObject({ id: DESK_NAV_ID, link: '/pages/pulpit' });
+		expect((pl as { DESK: { MENU: string } }).DESK.MENU).toBe('Pulpit');
+		expect((en as { DESK: { MENU: string } }).DESK.MENU).toBe('Desk');
 	});
 
 	it('shows nothing and listens to no key until the API serves the task views', () => {

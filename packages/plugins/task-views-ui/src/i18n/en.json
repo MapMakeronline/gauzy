@@ -787,5 +787,192 @@
 		"IN_DAYS": "in {{days}} days",
 		"LATE_DAY": "1 day overdue",
 		"LATE_DAYS": "{{days}} days overdue"
+	},
+	"DESK": {
+		"MENU": "Desk",
+		"TITLE_MANAGER": "Manager's desk",
+		"TITLE_EMPLOYEE": "My desk",
+		"MOCKUP": "mock-up",
+		"MOCKUP_HINT": "The first version of the desk. Figures marked “example” are made up: Gauzy does not collect them yet.",
+		"EXAMPLE": "example",
+		"VIEW": "View",
+		"VIEW_MANAGER": "Manager",
+		"VIEW_EMPLOYEE": "Employee",
+		"PEOPLE_COUNT": "{{count}} people",
+		"ONLY_MINE": "you see your own hours only (no right to the team's hours)",
+		"ONLY_MINE_EMPLOYEE": "Your day, your hours and tasks: other people's hours are not shown here.",
+		"FAILED": "Part of the desk could not be loaded.",
+		"SOMEONE": "Someone from the team",
+		"NO_PROJECT": "no project",
+		"TODAY": "today",
+		"TOMORROW": "tomorrow",
+		"WEEKDAYS": {
+			"0": "Sun",
+			"1": "Mon",
+			"2": "Tue",
+			"3": "Wed",
+			"4": "Thu",
+			"5": "Fri",
+			"6": "Sat"
+		},
+		"WEEKDAYS_LONG": {
+			"0": "Sunday",
+			"1": "Monday",
+			"2": "Tuesday",
+			"3": "Wednesday",
+			"4": "Thursday",
+			"5": "Friday",
+			"6": "Saturday"
+		},
+		"FOOT": "Tiles without the “example” chip show real Gauzy data. A tile's footer opens the right tab.",
+		"KPI": {
+			"TODAY": "team today",
+			"TODAY_NOTE": "expected by {{time}} about {{hours}} h",
+			"WEEK": "team this week",
+			"WEEK_NOTE": "{{percent}}% of the norm so far ({{hours}} h)",
+			"ACTIVITY": "activity today",
+			"ACTIVITY_NOTE": "keyboard and mouse while the Timer runs",
+			"PROJECTS": "projects worked on today",
+			"PROJECTS_NOTE": "{{count}} people with entries this week"
+		},
+		"SPRINT": {
+			"NONE": "No current sprint",
+			"LEFT": "{{days}} working days left ({{end}})",
+			"DONE": "Tasks done",
+			"OPEN": "open",
+			"GAPS": "{{owner}} without a person · {{estimate}} without an estimate",
+			"HOURS": "Hours: worked / plan",
+			"EXPECTED": "line = expected by now ({{hours}} h)",
+			"PLAN_PEOPLE": "the hour plan covers {{count}} people",
+			"FROM_ESTIMATES": "plan from the tasks' estimates (no hour plan per person)",
+			"NOTE": "Bars = the team's hours on this week's working days; dashed line = the team's plan per day (from the sprint's hour plan).",
+			"GO_HINT": "tasks, hour plan, sprint review",
+			"GO_HINT_EMPLOYEE": "sprint board"
+		},
+		"NOW": {
+			"TITLE": "Working now",
+			"COUNT": "{{count}} of {{of}}",
+			"SINCE": "since",
+			"ACTIVITY": "activity {{percent}}%",
+			"NOBODY": "Nobody has the Timer running now.",
+			"GO_HINT": "Timer running · refreshed every minute"
+		},
+		"ALERTS": {
+			"TITLE": "Alerts",
+			"URGENT": "{{count}} urgent",
+			"THRESHOLDS": "Thresholds: no entries on the previous working day · over 10 h a day · activity today below 20% · task past due.",
+			"GO_HINT": "each alert leads to its place",
+			"missing": {
+				"TITLE": "No entries on the previous working day ({{day}})"
+			},
+			"long": {
+				"TITLE": "Over 10 h in one day",
+				"WORST": "longest {{day}}: {{hours}} h (a Timer left running?)"
+			},
+			"low-activity": {
+				"TITLE": "Low activity today (below 20%)"
+			},
+			"overdue": {
+				"TITLE": "Sprint tasks past due",
+				"DETAIL": "open tasks of the current sprint past their due date"
+			},
+			"no-owner": {
+				"TITLE": "Sprint tasks without a person",
+				"DETAIL": "assign them or move them to the next sprint before it ends"
+			},
+			"old-timer": {
+				"TITLE": "Old Timer version",
+				"DETAIL": "Gauzy does not give the web app the Timer's version: an example figure"
+			}
+		},
+		"RISK": {
+			"TITLE": "Projects at deadline risk",
+			"HINT": "the next 4 weeks and late",
+			"NO_CLIENT": "no client",
+			"STAGE": "Procedure stage:",
+			"END": "End date:",
+			"LATE": "{{days}} days late",
+			"IN": "in {{days}} days",
+			"NONE": "No open project ends within 4 weeks (or the projects have no end dates).",
+			"NOTE": "Deadlines are the projects' end dates in Gauzy. Gauzy does not know the stages of a planning procedure: the stage is an example for now.",
+			"GO_HINT": "project portfolio, timeline"
+		},
+		"WEEK": {
+			"TITLE": "Hours this week per person",
+			"HINT": "limit 40 h · line = expected by now ({{hours}} h)",
+			"LONG": "{{day}}: {{hours}} h",
+			"MISSED": "no entry on the previous working day",
+			"NONE": "No entries this week.",
+			"MORE": "Show {{count}} more people",
+			"NOTE": "Gauzy has no weekly limit set: 8 h a day is assumed.",
+			"GO_HINT": "week, time sheet, overtime"
+		},
+		"COST": {
+			"TITLE": "Labour cost",
+			"ONLY_MANAGER": "manager only",
+			"WEEK": "this week",
+			"MONTH": "this month so far",
+			"MISSING": "{{count}} of {{of}} people with hours this month have no rate: their hours count as 0, so the cost is too low. Type a rate (per hour) below:",
+			"RATE_PLACEHOLDER": "per h",
+			"RATE_FOR": "Rate for",
+			"SAVE": "Save",
+			"MORE": "and {{count}} more: in Employees → Manage",
+			"RATE_SAVED": "Rate saved",
+			"RATE_FAILED": "The rate could not be saved",
+			"RATE_INVALID": "Type the rate as a number, e.g. 86 or 86.50",
+			"NO_ACCESS": "Amounts are shown only to people who may edit the employees (their rates).",
+			"GO_HINT": "cost by project and person",
+			"FILL_CHIP": "fill in the rates",
+			"FILL_TITLE": "Fill in the rates"
+		},
+		"SHOTS": {
+			"TITLE": "Latest Timer screenshots",
+			"HINT": "since Monday, the newest per person",
+			"LAST": "last:",
+			"NONE": "No Timer screenshots this week.",
+			"READING": "Reading…",
+			"NO_ACCESS": "Shown only to people who may see the team's hours.",
+			"GO_HINT": "every screenshot, day by day",
+			"GO": "Screenshots"
+		},
+		"APPS": {
+			"TITLE": "Apps and URLs",
+			"HINT": "the whole team, since Monday",
+			"NONE": "No Timer app data this week.",
+			"NOTE": "The five used longest (from the desktop Timer); share of all apps' time.",
+			"GO_HINT": "the full list per person",
+			"GO": "Apps"
+		},
+		"ME": {
+			"HELLO": "Good morning, {{name}}",
+			"TIMER_ON": "Timer",
+			"TIMER_OFF": "Timer off: turn it on before you start work",
+			"TIMER_START": "Start Timer",
+			"TIMER_STOP": "Timer running",
+			"TIMER_HINT": "Starting and stopping the Timer from the desk: coming soon. For now the desktop Timer or the clock in the header.",
+			"NO_TASK": "no task",
+			"TODAY": "Today",
+			"WEEK": "Week",
+			"UNTASKED": "On the previous working day {{count}} entries without a task ({{hours}} h): add the task in the Time ledger.",
+			"OLD_TIMER": "Your Timer is an old version: update it the next time it starts.",
+			"GO_HINT": "my time sheet · dashed line = 8 h",
+			"SPRINT": "My {{name}}",
+			"TASKS_DONE": "my tasks done",
+			"OF_PLAN": "of a {{hours}} h plan",
+			"NO_PLAN": "worked in the sprint (no hour plan)",
+			"PLAN": "My hour plan in the sprint",
+			"PLAN_LINE": "line = where I should be by now",
+			"TEAM": "Team: {{done}} of {{total}} sprint tasks done.",
+			"TASKS": "My tasks in the sprint",
+			"SCOPE_OPEN": "Open",
+			"SCOPE_ALL": "Whole sprint",
+			"DUE": "due {{day}}",
+			"NO_TASKS": "You have no tasks in the current sprint.",
+			"TASKS_HINT": "my task board",
+			"DEADLINES": "My deadlines",
+			"DEADLINES_HINT": "upcoming and late",
+			"NO_DEADLINES": "Your open tasks have no due dates.",
+			"DEADLINES_GO": "timeline of my tasks"
+		}
 	}
 }

@@ -6045,6 +6045,21 @@
 		"SWITCH_EVER_APP": "Switch to another Ever app",
 		"WORKSPACE": "Workspace",
 		"SWITCH_WORKSPACE": "Switch workspace",
+		"SWITCHER": {
+			"TITLE": "Workspace, organization and settings",
+			"WORKSPACES": "Workspace",
+			"ORGANIZATIONS": "Organization",
+			"SETTINGS": "Settings",
+			"WORKSPACE_NAMED": "Workspace: {{ name }}",
+			"CURRENT_WORKSPACE": "You are here",
+			"CURRENT_ORGANIZATION": "You are here",
+			"OPEN_WORKSPACE": "Switch to workspace {{ name }} (the page reloads)",
+			"OPEN_ORGANIZATION": "Switch to organization {{ name }}",
+			"SWITCHING": "Switching…",
+			"LOADING": "Loading organizations…",
+			"ORGANIZATIONS_FAILED": "The organization list could not be loaded.",
+			"NO_PERMISSION": "You may not change the organization."
+		},
 		"SWITCH_TO_DARK_THEME": "Switch to dark theme",
 		"SWITCH_TO_LIGHT_THEME": "Switch to light theme"
 	},

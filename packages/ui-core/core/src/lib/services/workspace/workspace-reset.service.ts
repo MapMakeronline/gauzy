@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { catchError, takeUntil, tap } from 'rxjs/operators';
+import { catchError, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { IAuthResponse } from '@gauzy/contracts';
 import { distinctUntilChange } from '@gauzy/ui-core/common';
 import { Store } from '../store';
@@ -8,6 +8,7 @@ import { AuthService } from '../auth';
 import { ToastrService } from '../notification';
 import { TimeTrackerService } from '../time-tracker';
 import { TimesheetFilterService } from '../timesheet';
+import { workspaceSigninFor } from './workspace-signin';
 
 /**
  * Service responsible for workspace switching with complete application reset.
@@ -47,7 +48,16 @@ export class WorkspaceResetService implements OnDestroy {
 		const preferredLanguage = this.store.preferredLanguage;
 		const themeName = localStorage.getItem('themeName');
 
-		return this.authService.switchWorkspace(workspaceId).pipe(
+		// [GARD] Through the workspace list's sign-in token first: `POST /auth/switch-workspace` answers 403 for
+		// every other tenant (API bug, see `workspace-signin.ts`). The old route stays as the fallback for a
+		// workspace the list holds no token for, so nothing that worked before stops working.
+		return this.authService.getUserWorkspaces(false).pipe(
+			switchMap((list) => {
+				const signin = workspaceSigninFor(list, workspaceId);
+				return signin
+					? this.authService.signinWorkspaceByToken(signin)
+					: this.authService.switchWorkspace(workspaceId);
+			}),
 			tap(async (response: IAuthResponse) => {
 				// Apply new workspace data with complete reset
 				await this.applyWorkspaceData(response, preferredLanguage, themeName);

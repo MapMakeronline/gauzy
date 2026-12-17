@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { NbButtonModule, NbContextMenuModule, NbIconModule, NbSpinnerModule } from '@nebular/theme';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WorkspacesComponent } from './workspaces.component';
+import { OrganizationSwitchListComponent } from './organization-switch-list.component';
 
 @NgModule({
 	imports: [
@@ -13,7 +14,7 @@ import { WorkspacesComponent } from './workspaces.component';
 		NbIconModule,
 		NbSpinnerModule
 	],
-	declarations: [WorkspacesComponent],
-	exports: [WorkspacesComponent]
+	declarations: [WorkspacesComponent, OrganizationSwitchListComponent],
+	exports: [WorkspacesComponent, OrganizationSwitchListComponent]
 })
 export class WorkspacesModule {}

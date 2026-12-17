@@ -26,30 +26,32 @@ import { NavMenuSectionItem } from './nav-builder-types';
  * Pełne drzewo menu z opisami: C:\Users\Bartosz\Mostek\notatki\2026-12-16_gauzy_web_zakladki.md
  */
 export const GARD_SIDEBAR_ALLOWED_IDS: readonly string[] | null = [
+	'gard-pulpit', // Pulpit: strona startowa po zalogowaniu (kierownik / pracownik; /pages/pulpit) — 17.12 makieta
 	'tasks', // Zadania (grupa): Planowane zadania, Moje zadania, Sprint, Harmonogram (Gantt)
 	'tasks-planning', // Zadania → Planowane zadania (nieprzypisane + sprinty, przeciąganie zadań i osób; /pages/task-planning) — 17.12
 	'tasks-my-board', // Zadania → Moje zadania (tablica jak w Sprincie: osoba, projekt, sprint; /pages/task-my)
 	// 'tasks-my-tasks', // Zadania → Moje zadania (stara tabela Gauzy /pages/tasks/me) — 16.12 zastąpiona tablicą
 	// 'tasks-team', // Zadania → Zadania zespołu — 16.12 schowane (Mestwin: „zostaw tylko moje zadania”)
 	'tasks-sprint', // Zadania → Sprint (tablica bieżącego sprintu, /pages/task-sprint)
+	'tasks-views', // Zadania → Widoki (zapisane widoki zadań: tablica, lista, grupowanie; /pages/task-views) — 17.12 do decyzji
 	'tasks-gantt', // Zadania → Harmonogram (Gantt): zadania sprintów jako paski na kalendarzu (/pages/task-gantt) — 17.12
 	'time-ledger', // Ewidencja czasu (karta czasu, oś dnia, raporty; kwoty w zł tylko kierownik; /pages/time-ledger) — 17.12
 	'projects-portfolio', // Projekty: portfel projektów — karty, lista, oś czasu, panel projektu (/pages/projects-portfolio) — 17.12
+	'employees', // Pracownicy (grupa) — 17.12 do decyzji; pod nią tylko pozycje z tej listy (na razie Zarządzaj)
+	'employees-manage', // Pracownicy → Zarządzaj (lista pracowników, dane, stawki; /pages/employees) — 17.12 do decyzji
+	'organization-tags', // Tagi (sama pozycja na górnym poziomie, bez grupy Organizacja; /pages/organization/tags) — 17.12 do decyzji
 	// 'organization-projects', // Projekty (stara tabela Gauzy /pages/organization/projects) — 17.12 zastąpiona portfelem, działa adresem
 	// 16.12 schowane (jedna firma i jeden zespół na obszar): strona /pages/organization/overview dalej działa adresem
 	// 'organization-gard', // Organizacja (GARD): organizacja → zespoły → członkowie i zadania; projekty z członkami (/pages/organization/overview)
 
 	// --- kolejne do odsłonięcia (proponowana kolejność, patrz notatka) ---
-	// 'tasks-views', //             Zadania → Widoki
 	// 'tasks-overview', //          Zadania → Przegląd zadań
 	// 'tasks-dashboard', //         Zadania → Pulpit zadań
 	// 'organization', //            Organizacja (grupa)
 	// 'organization-teams', //      Organizacja → Zespoły
-	// 'employees', //               Pracownicy (grupa)
 	// 'employees-timesheets', //    Pracownicy → Karty czasu pracy
 	// 'employees-time-activity', // Pracownicy → Czas i aktywność
 	// 'employees-time-off', //      Pracownicy → Urlopy
-	// 'employees-manage', //        Pracownicy → Zarządzaj
 	// 'reports', //                 Raporty (grupa)
 	// 'reports-all', //             Raporty → Wszystkie raporty
 	// 'time-activity-*', //         Raporty → Czas i aktywność

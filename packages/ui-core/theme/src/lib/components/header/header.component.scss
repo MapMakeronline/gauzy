@@ -547,3 +547,10 @@ $header-text-color: var(--gauzy-text-color-2, var(--text-hint-color));
     }
   }
 }
+
+// [GARD] The header's organization avatar is replaced by the top-left switcher ("Obszar roboczy"). The
+// selector stays mounted for its start-up logic (picks the organization, follows ?organizationId=), so it
+// is hidden here rather than removed from the template.
+.gard-organization-selector-hidden {
+  display: none !important;
+}

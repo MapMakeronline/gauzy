@@ -57,6 +57,15 @@ export const PROJECTS_PORTFOLIO_NAV_BEFORE = 'employees';
 /** Gauzy's own table of projects (kept, reachable from the page). */
 export const PROJECTS_STOCK_LINK = '/pages/organization/projects';
 
+/**
+ * [GARD] Pulpit: the start page after signing in (/pages/pulpit), the manager's view or the employee's (see
+ * `gard-desk-managers.ts`), the first entry of the sidebar (before the core section {@link DESK_NAV_BEFORE}).
+ */
+export const DESK_PATH = 'pulpit';
+export const DESK_LINK = `/pages/${DESK_PATH}`;
+export const DESK_NAV_ID = 'gard-pulpit';
+export const DESK_NAV_BEFORE = 'dashboards';
+
 /** Settings → Keyboard shortcuts (`settings-sections`). */
 export const KEYBOARD_SETTINGS_PATH = 'keyboard-shortcuts';
 export const KEYBOARD_SETTINGS_LINK = `/pages/settings/${KEYBOARD_SETTINGS_PATH}`;

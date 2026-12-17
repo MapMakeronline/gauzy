@@ -10,6 +10,10 @@ import {
 } from '@gauzy/plugin-ui';
 import { NavMenuBuilderService, PermissionsGuard, Store } from '@gauzy/ui-core/core';
 import {
+	DESK_LINK,
+	DESK_NAV_BEFORE,
+	DESK_NAV_ID,
+	DESK_PATH,
 	KEYBOARD_SETTINGS_LINK,
 	KEYBOARD_SETTINGS_NAV_ID,
 	KEYBOARD_SETTINGS_PATH,
@@ -203,6 +207,25 @@ export const PROJECTS_PORTFOLIO_PAGE_ROUTE: PluginRouteInput = {
 	}
 };
 
+/**
+ * [GARD] `/pages/pulpit`: Pulpit, the start page after signing in (`/pages` lands here). Open to every signed-in user:
+ * what each one sees inside (the team or their own day, amounts) follows the managers' list and their permissions.
+ */
+export const DESK_PAGE_ROUTE: PluginRouteInput = {
+	location: 'page-sections',
+	path: DESK_PATH,
+	loadComponent: () => import('./components/desk-page/desk-page.component').then((m) => m.DeskPageComponent),
+	data: {
+		selectors: {
+			project: false,
+			team: false,
+			employee: false,
+			date: false,
+			organization: true
+		}
+	}
+};
+
 /** Settings → Keyboard shortcuts (`/pages/settings/keyboard-shortcuts`), every signed-in user's own. */
 export const KEYBOARD_SETTINGS_ROUTE: PluginRouteInput = {
 	location: 'settings-sections',
@@ -324,6 +347,23 @@ export const PROJECTS_PORTFOLIO_NAV_ITEM = {
 	}
 };
 
+/** [GARD] Pulpit: the first entry of the sidebar, for every signed-in user. */
+export const DESK_NAV_ITEM = {
+	id: DESK_NAV_ID,
+	title: 'Desk',
+	icon: 'fas fa-home',
+	link: DESK_LINK,
+	pathMatch: 'prefix' as const,
+	data: {
+		translationKey: 'TASK_VIEWS.DESK.MENU'
+	}
+};
+
+/** [GARD] Adds Pulpit to the top of the sidebar (before the core section of the dashboards). */
+export function registerDeskEntry(injector: Injector): void {
+	injector.get(NavMenuBuilderService).addNavMenuSection(DESK_NAV_ITEM as never, DESK_NAV_BEFORE);
+}
+
 /** [GARD] Adds Projekty to the sidebar (after Ewidencja czasu: both go before the same core section, in this order). */
 export function registerProjectsPortfolioEntry(injector: Injector): void {
 	injector
@@ -399,6 +439,7 @@ const declarative = defineDeclarativePlugin('task-views', {
 	version: '0.1.0',
 	location: TASK_VIEWS_SECTIONS_LOCATION,
 	routes: [
+		DESK_PAGE_ROUTE,
 		TASK_VIEWS_PAGE_ROUTE,
 		TASK_SPRINT_PAGE_ROUTE,
 		TASK_MY_PAGE_ROUTE,
@@ -428,5 +469,6 @@ export const TaskViewsUiPlugin: PluginUiDefinition = {
 		registerTaskViewsEntryPoints(injector);
 		registerTimeLedgerEntry(injector);
 		registerProjectsPortfolioEntry(injector);
+		registerDeskEntry(injector);
 	}
 };

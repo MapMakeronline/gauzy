@@ -76,10 +76,13 @@
         </nb-action>
       }
 
-      <!-- [GARD] The organization switch stays in the header at every width: the narrow-window panel opened under the sidebar. -->
+      <!-- [GARD] The organization is switched from the top-left switcher now (sidebar, "Obszar roboczy"). This
+           copy stays mounted but HIDDEN: ga-organization-selector also picks the organization at start-up and
+           follows ?organizationId= in the address, and nothing else does that. -->
       @if (showOrganizationsSelector && selectorsVisibility?.organization) {
         <nb-action
-          class="organization-selector-container"
+          class="organization-selector-container gard-organization-selector-hidden"
+          aria-hidden="true"
           >
           <ga-organization-selector
             dropdownClass="header-entity-select"
@@ -188,17 +191,7 @@
           <ngx-date-range-picker class="date-range-selector"></ngx-date-range-picker>
         }
       }
-      @if (selectorsVisibility?.organization) {
-        <div>
-          <h6>{{ 'HEADER.SELECT_AN_ORGANIZATION' | translate }}</h6>
-        </div>
-        @if (showOrganizationsSelector) {
-          <ga-organization-selector
-            dropdownClass="header-entity-select"
-            class="header-selector organization-selector"
-          ></ga-organization-selector>
-        }
-      }
+      <!-- [GARD] No organization picker in the narrow-window panel either: see the top-left switcher. -->
     </div>
   }
 
