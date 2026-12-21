@@ -71,7 +71,8 @@ const CLOSED_STATUSES = new Set([
 	'anulowana'
 ]);
 
-function normalise(status: unknown): string {
+/** The name of a status without letter case, spaces, underscores, hyphens and Polish letters. */
+export function normalise(status: unknown): string {
 	if (typeof status !== 'string') {
 		return '';
 	}
