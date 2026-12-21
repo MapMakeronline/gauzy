@@ -37,3 +37,44 @@ export function tasksNotIn<T extends Row>(rows: T[] | null | undefined, known: R
 	const ids = new Set((known ?? []).map((row) => row?.id));
 	return (rows ?? []).filter((row) => !!row?.id && !ids.has(row.id));
 }
+
+/** One column of the sorting of a table (the column clicked last first), as angular2-smart-table keeps it. */
+interface ColumnSort {
+	field: string;
+	direction?: string | null;
+}
+
+/** What the table sorts a column by, as the server does (see `sortRelations` of the table). */
+const COLUMN_VALUES: Record<string, (row: any) => string | number | null | undefined> = {
+	title: (row) => row?.title,
+	organizationSprint: (row) => row?.organizationSprint?.name,
+	taskStatus: (row) => row?.taskStatus?.order
+};
+
+/**
+ * The rows in the order the table is sorted in. The server sorts each list, and putting the lists together loses
+ * that order. Without a sorted column the rows stay as they are. A row without a value comes last ascending and
+ * first descending, as Postgres has it.
+ */
+export function sortedByColumns<T>(rows: T[], sort: ColumnSort[] | null | undefined): T[] {
+	const columns = (sort ?? []).filter(({ field, direction }) => !!direction && !!COLUMN_VALUES[field]);
+	if (!columns.length) {
+		return rows;
+	}
+	return [...rows].sort((a, b) => {
+		for (const { field, direction } of columns) {
+			const [x, y] = [COLUMN_VALUES[field](a) ?? null, COLUMN_VALUES[field](b) ?? null];
+			let order = 0;
+			if (x === null || y === null) {
+				order = Number(x === null) - Number(y === null);
+			} else {
+				order =
+					typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pl');
+			}
+			if (order) {
+				return direction?.toLowerCase() === 'desc' ? -order : order;
+			}
+		}
+		return 0;
+	});
+}
