@@ -25,12 +25,7 @@ $info: var(--color-info-default);
   color: $text;
   font-size: 14px;
 
-  nb-layout {
-    min-height: unset;
-    background: $bg;
-  }
-
-  nb-layout-column {
+  .session-page {
     padding: 28px 20px;
   }
 }
