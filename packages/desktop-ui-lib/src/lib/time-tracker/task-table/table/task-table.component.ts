@@ -49,7 +49,7 @@ import { PaginationComponent } from '../../pagination/pagination.component';
 import { NoDataMessageComponent } from '../../no-data-message/no-data-message.component';
 import { AsyncPipe } from '@angular/common';
 import { withoutClosedTasks } from '../../open-tasks';
-import { unionOfTasks } from '../../task-union';
+import { sortedByColumns, unionOfTasks } from '../../task-union';
 
 @UntilDestroy({ checkProperties: true })
 @Component({
@@ -337,6 +337,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 				duration: {
 					title: this.translateService.instant('TIMESHEET.DURATION'),
 					type: 'custom',
+					isSortable: false,
 					renderComponent: TaskDurationComponent,
 					componentInitFunction: (instance: TaskDurationComponent, cell: Cell) => {
 						instance.rowData = cell.getRow().getData();
@@ -345,6 +346,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 				taskProgress: {
 					title: this.translateService.instant('MENU.IMPORT_EXPORT.PROGRESS'),
 					type: 'custom',
+					isSortable: false,
 					renderComponent: TaskProgressComponent,
 					width: '192px',
 					componentInitFunction: (instance: TaskProgressComponent, cell: Cell) => {
@@ -445,7 +447,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		// GARD: done and cancelled tasks stay out of the table, and the pages are pages of what is left. The
 		// closed tasks used to be taken out of each page of the server: a project with 4 open tasks out of 108
 		// showed "no tasks" on pages "1-10 of 108".
-		const source = new FilteredServerDataSource(
+		const source: FilteredServerDataSource = new FilteredServerDataSource(
 			this.httpClient,
 			{
 				endPoint: `${API_PREFIX}/tasks/pagination`,
@@ -470,11 +472,15 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 						user: 'members.user'
 					}
 				},
-				order: { updatedAt: 'DESC' },
+				sortRelations: { taskStatus: 'order', organizationSprint: 'name' },
+				sortOneWay: ['taskStatus'],
 				where: requestFilters
 			},
 			this.taskCacheService,
-			(tasks: ITask[]) => withoutClosedTasks(tasks, this.store?.statuses),
+			(tasks: ITask[]) => {
+				// GARD: alphabetical by title until a column is clicked
+				return sortedByColumns(withoutClosedTasks(tasks, this.store?.statuses), source.getSort());
+			},
 			ofTeam,
 			unionOfTasks
 		);
@@ -518,7 +524,9 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 		try {
 			const taskIds = tasks.map((task) => task.id);
 			const statistics = await this.timeTrackerService.getTasksStatistics({ ...request, taskIds });
-			const mergedItems = this.taskSelectorService.merge(tasks, statistics);
+			const merged = this.taskSelectorService.merge(tasks, statistics);
+			// `merge` puts the tasks with statistics first: the rows go back to the order the table is sorted in
+			const mergedItems = tasks.map((task) => merged.find(({ id }) => id === task.id) ?? task);
 			this.taskTableStore.update({ data: mergedItems });
 			return mergedItems;
 		} catch (error) {

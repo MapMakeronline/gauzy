@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { isNotEmpty, toParams } from '@gauzy/ui-core/common';
-import { IFilterConfig, LocalDataSource } from 'angular2-smart-table';
+import { IFilterConfig, ISortConfig, LocalDataSource } from 'angular2-smart-table';
 import { BehaviorSubject, firstValueFrom, Observable, shareReplay } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { AbstractCacheService } from '../../services/abstract-cache.service';
@@ -28,6 +28,18 @@ export class CachedServerDataSource extends LocalDataSource {
 		return this.lastRequestCount;
 	}
 
+	/** A click on a header: ascending, descending, off; a column of `sortOneWay` goes from ascending to off. */
+	override updateSort(conf: ISortConfig[], doEmit = true): void {
+		super.updateSort(
+			conf?.map((column) =>
+				column.direction === 'desc' && this.conf.sortOneWay.includes(column.field)
+					? { ...column, direction: null }
+					: column
+			) ?? null,
+			doEmit
+		);
+	}
+
 	getData(): any[] {
 		return this.data;
 	}
@@ -51,7 +63,7 @@ export class CachedServerDataSource extends LocalDataSource {
 					catchError((error) => {
 						this.conf.finalize?.();
 						this._loading$.next(false);
-						throw new Error(error);
+						throw new Error(error?.error?.message ?? error?.message ?? String(error));
 					})
 				)
 		);
@@ -135,7 +147,13 @@ export class CachedServerDataSource extends LocalDataSource {
 		if (this.sortConf) {
 			const orders: any = {};
 			this.sortConf.forEach((fieldConf) => {
-				orders[fieldConf.field] = fieldConf.direction.toUpperCase();
+				// The table keeps a column whose sorting was switched off (third click) with an empty direction
+				if (!fieldConf.direction) {
+					return;
+				}
+				const direction = fieldConf.direction.toUpperCase();
+				const relationField = this.conf.sortRelations[fieldConf.field];
+				orders[fieldConf.field] = relationField ? { [relationField]: direction } : direction;
 			});
 			return {
 				[this.conf.sortDirKey]: orders
