@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { progressStatus } from '@gauzy/ui-core/common';
 import { NbListModule, NbProgressBarModule } from '@nebular/theme';
+import { DurationFormatPipe } from '../../../../time-tracker/pipes/duration-format.pipe';
 
 export interface IStatisticItem {
 	imageUrl?: string;
@@ -14,7 +15,7 @@ export interface IStatisticItem {
 	templateUrl: './statistic.component.html',
 	styleUrls: ['./statistic.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [NbListModule, NbProgressBarModule]
+	imports: [NbListModule, NbProgressBarModule, DurationFormatPipe]
 })
 export class StatisticComponent {
 	private _items: IStatisticItem[] = [];
