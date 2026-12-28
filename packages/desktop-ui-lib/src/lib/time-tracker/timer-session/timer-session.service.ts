@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable, map, firstValueFrom } from 'rxjs';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Store } from '../../services';
 import { API_PREFIX } from '../../constants';
+import { toIanaTimeZone } from '../../utils/time-zone';
 import moment from 'moment';
 import { ITimeLog } from '@gauzy/contracts';
 
@@ -32,7 +33,7 @@ export class TimerSessionService {
 	}
 
 	async getTimesheets(dateRange: { start: Date; end: Date }): Promise<ITimeLog[]> {
-		const timeZone = this._store?.user?.timeZone || moment.tz.guess();
+		const timeZone = toIanaTimeZone(this._store?.user?.timeZone);
 		const params = new HttpParams({
 			fromObject: {
 				'activityLevel[start]': '0',

@@ -3,8 +3,8 @@ import { ICountsStatistics, IGetCountsStatistics, IGetTimeLogInput, ReportDayDat
 import { Observable } from 'rxjs';
 import { RequestQuery } from '../../+state/request/request.query';
 import { Store, TimeTrackerDateManager, ToastrNotificationService } from '../../../services';
+import { toIanaTimeZone } from '../../../utils/time-zone';
 import { TimesheetService, TimesheetStatisticsService } from '../../services/timesheet';
-import { moment } from '../../shared/features/date-range-picker';
 import { IDateRangePicker } from '../../shared/features/date-range-picker/date-picker.interface';
 import { WeeklyRecapQuery } from './weekly.query';
 import { IWeeklyRecapState, WeeklyRecapStore } from './weekly.store';
@@ -52,7 +52,7 @@ export class WeeklyRecapService {
 			this.weeklyStore.setLoading(true);
 			const { organizationId, tenantId, user } = this.store;
 			const employeeIds = [user.employee.id];
-			const timeZone = user.timeZone || moment.tz.guess();
+			const timeZone = toIanaTimeZone(user.timeZone);
 			const timeFormat = user.timeFormat;
 			const request: IGetTimeLogInput = {
 				...this.requestQuery.request,

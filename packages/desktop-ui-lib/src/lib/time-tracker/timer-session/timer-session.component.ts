@@ -1,7 +1,7 @@
 import { NgClass } from '@angular/common';
 import { Component, ChangeDetectionStrategy, signal, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NbCardModule, NbIconModule, NbLayoutModule, NbListModule } from '@nebular/theme';
+import { NbCardModule, NbIconModule, NbListModule } from '@nebular/theme';
 import { DateRangePickerComponent } from '../../recap/shared/features/date-range-picker/date-range-picker.component';
 import { IDateRangePicker } from '../../recap/shared/features/date-range-picker/date-picker.interface';
 import { TimerSessionService } from './timer-session.service';
@@ -65,7 +65,6 @@ export const SYNC_CONFIG: Record<SyncStatus, { label: string; cssClass: string; 
 		NbIconModule,
 		DateRangePickerComponent,
 		TranslatePipe,
-		NbLayoutModule,
 		NbListModule
 	]
 })

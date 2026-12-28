@@ -10,6 +10,8 @@ import { RecapQuery } from '../../../+state/recap.query';
 import { RecapService } from '../../../+state/recap.service';
 import { RequestQuery } from '../../../+state/request/request.query';
 import { NoDataMessageComponent } from '../../../../time-tracker/no-data-message/no-data-message.component';
+import { DateTimePipe } from '../../../../time-tracker/pipes/date-time.pipe';
+import { DurationFormatPipe } from '../../../../time-tracker/pipes/duration-format.pipe';
 import { ProgressStatusComponent } from '../../ui/progress-status/progress-status.component';
 import { ProjectColumnViewComponent } from '../../ui/project-column-view/project-column-view.component';
 
@@ -27,7 +29,9 @@ import { ProjectColumnViewComponent } from '../../ui/project-column-view/project
 		ProgressStatusComponent,
 		ProjectColumnViewComponent,
 		AsyncPipe,
-		TranslatePipe
+		TranslatePipe,
+		DateTimePipe,
+		DurationFormatPipe
 	]
 })
 export class ActivityReportComponent implements OnInit {

@@ -24,13 +24,14 @@ export class LanguageSelectorService {
 		preferredLanguage: LanguagesEnum,
 		translateService: TranslateService
 	): void {
-		if (
-			preferredLanguage === LanguagesEnum.HEBREW ||
-			preferredLanguage === LanguagesEnum.ARABIC
-		) {
-			this._directionService.setDirection(NbLayoutDirection.RTL);
-		} else {
-			this._directionService.setDirection(NbLayoutDirection.LTR);
+		const direction =
+			preferredLanguage === LanguagesEnum.HEBREW || preferredLanguage === LanguagesEnum.ARABIC
+				? NbLayoutDirection.RTL
+				: NbLayoutDirection.LTR;
+		// Nebular passes every direction on to all overlays it ever opened, and a closed one throws
+		// "Cannot read properties of null (reading 'setAttribute')": only a real change is sent.
+		if (direction !== this._directionService.getDirection()) {
+			this._directionService.setDirection(direction);
 		}
 		translateService.use(preferredLanguage || this._osLanguage);
 	}

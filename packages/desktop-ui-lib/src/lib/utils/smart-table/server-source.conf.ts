@@ -25,6 +25,10 @@ export class ServerSourceConf {
 	finalize: any;
 	withDeleted: boolean;
 	select: IOptionsSelect<any>;
+	/** Columns that are relations, and the field of the relation to sort by, e.g. `{ taskStatus: 'order' }` */
+	sortRelations: Record<string, string>;
+	/** Columns with one order only: the second click on the header switches the sorting off */
+	sortOneWay: string[];
 
 	constructor({
 		resultMap = null,
@@ -41,7 +45,9 @@ export class ServerSourceConf {
 		join = '',
 		relations = [],
 		withDeleted = false,
-		select = {}
+		select = {},
+		sortRelations = {},
+		sortOneWay = []
 	} = {}) {
 		this.endPoint = endPoint ? endPoint : '';
 
@@ -59,5 +65,7 @@ export class ServerSourceConf {
 		this.finalize = finalize;
 		this.withDeleted = withDeleted;
 		this.select = select;
+		this.sortRelations = sortRelations;
+		this.sortOneWay = sortOneWay;
 	}
 }

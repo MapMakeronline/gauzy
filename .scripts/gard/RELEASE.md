@@ -49,6 +49,10 @@ application to a `timer-gard-v*` release.
 
 ## Versions
 
+- **0.2.7** (28.12.2026): lista zadań: sortowanie po „Stan” i „Sprint” działa (był błąd 400), domyślnie alfabetycznie.
+  Podsumowania tygodnia i miesiąca oraz Sesje działają też, gdy strefa w profilu jest zapisana z przesunięciem
+  („Europe/Warsaw (UTC +01:00)”). Po wyjściu z Sesji znowu otwierają się okna i listy („Layout not found”). Podsumowanie dnia:
+  działają widoki projektów, zadań i aktywności. Po nieudanym zapytaniu timer dalej zapisuje swój stan na dysku.
 - **0.2.6** (16.12.2026): Zespół: na liście tylko zespoły pracownika, a zapamiętany zespół, który nie jest już jego, znika z wyboru.
   Koniec z odmową dostępu (403 „updating the active task”) przy starcie z wybranym zespołem: serwer dostaje identyfikator
   członkostwa w zespole, nie pracownika (dotyczyło administratorów i kierowników zespołu). Lista zadań (pole „Zadanie” i tabela)

@@ -1,5 +1,5 @@
 /** GARD 0.2.6: with a team chosen the timer lists the employee's tasks and the team's (it listed "no tasks"). */
-import { tasksNotIn, unionOfTasks } from './task-union';
+import { sortedByColumns, tasksNotIn, unionOfTasks } from './task-union';
 
 const task = (id: string, updatedAt?: string) => ({ id, ...(updatedAt ? { updatedAt } : {}) });
 
@@ -46,5 +46,32 @@ describe('GARD: the tasks of the employee and of the team (task-union)', () => {
 		expect(tasksNotIn([task('a'), task('b'), task('c')], [task('b')]).map(({ id }) => id)).toEqual(['a', 'c']);
 		expect(tasksNotIn(null, [task('b')])).toEqual([]);
 		expect(tasksNotIn([task('a')], null).map(({ id }) => id)).toEqual(['a']);
+	});
+});
+
+describe('sortedByColumns (GARD: the lists put together keep the sorting of the table)', () => {
+	const rows = [
+		{ id: '1', title: 'Żaba', organizationSprint: { name: 'B' } },
+		{ id: '2', title: 'Łąka', organizationSprint: null },
+		{ id: '3', title: 'Lato', organizationSprint: { name: 'A' } },
+		{ id: '4', title: 'Zima', organizationSprint: { name: 'A' } }
+	];
+	const ids = (sort: any) => sortedByColumns(rows, sort).map(({ id }) => id);
+
+	it('by title, Polish letters in their place', () => {
+		expect(ids([{ field: 'title', direction: 'asc' }])).toEqual(['3', '2', '4', '1']);
+		expect(ids([{ field: 'title', direction: 'desc' }])).toEqual(['1', '4', '2', '3']);
+	});
+
+	it('by sprint, then by the column clicked before; no sprint is last ascending and first descending', () => {
+		const title = { field: 'title', direction: 'desc' };
+		expect(ids([{ field: 'organizationSprint', direction: 'asc' }, title])).toEqual(['4', '3', '1', '2']);
+		expect(ids([{ field: 'organizationSprint', direction: 'desc' }, title])).toEqual(['2', '1', '4', '3']);
+	});
+
+	it('by title when no column is sorted, and within the same sprint', () => {
+		expect(ids([{ field: 'title', direction: null }])).toEqual(['3', '2', '4', '1']);
+		expect(ids(undefined)).toEqual(['3', '2', '4', '1']);
+		expect(ids([{ field: 'organizationSprint', direction: 'asc' }])).toEqual(['3', '4', '1', '2']);
 	});
 });
