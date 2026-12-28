@@ -49,7 +49,6 @@ import { PaginationComponent } from '../../pagination/pagination.component';
 import { NoDataMessageComponent } from '../../no-data-message/no-data-message.component';
 import { AsyncPipe } from '@angular/common';
 import { withoutClosedTasks } from '../../open-tasks';
-import { sortedByStatus } from '../../task-status-order';
 import { sortedByColumns, unionOfTasks } from '../../task-union';
 
 @UntilDestroy({ checkProperties: true })
@@ -480,8 +479,7 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 			this.taskCacheService,
 			(tasks: ITask[]) => {
 				// GARD: alphabetical by title until a column is clicked
-				const open = withoutClosedTasks(tasks, this.store?.statuses);
-				return sortedByStatus(sortedByColumns(open, source.getSort()), source.getSort());
+				return sortedByColumns(withoutClosedTasks(tasks, this.store?.statuses), source.getSort());
 			},
 			ofTeam,
 			unionOfTasks
