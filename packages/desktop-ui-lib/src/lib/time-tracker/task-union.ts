@@ -52,19 +52,19 @@ const COLUMN_VALUES: Record<string, (row: any) => string | number | null | undef
 };
 
 /**
- * The rows in the order the table is sorted in. The server sorts each list, and putting the lists together loses
- * that order. Without a sorted column the rows stay as they are. A row without a value comes last ascending and
- * first descending, as Postgres has it.
+ * The rows in the order the table is sorted in, and by title, A to Z with the Polish letters in their place, where
+ * that leaves rows equal: so a table without a sorted column is alphabetical. A row without a value comes last
+ * ascending and first descending, as Postgres has it.
  */
 export function sortedByColumns<T>(rows: T[], sort: ColumnSort[] | null | undefined): T[] {
-	const columns = (sort ?? []).filter(({ field, direction }) => !!direction && !!COLUMN_VALUES[field]);
-	if (!columns.length) {
-		return rows;
-	}
+	const columns = [
+		...(sort ?? []).filter(({ field, direction }) => !!direction && !!COLUMN_VALUES[field]),
+		{ field: 'title', direction: 'asc' }
+	];
 	return [...rows].sort((a, b) => {
 		for (const { field, direction } of columns) {
 			const [x, y] = [COLUMN_VALUES[field](a) ?? null, COLUMN_VALUES[field](b) ?? null];
-			let order = 0;
+			let order: number;
 			if (x === null || y === null) {
 				order = Number(x === null) - Number(y === null);
 			} else {

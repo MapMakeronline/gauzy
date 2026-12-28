@@ -69,8 +69,9 @@ describe('sortedByColumns (GARD: the lists put together keep the sorting of the 
 		expect(ids([{ field: 'organizationSprint', direction: 'desc' }, title])).toEqual(['2', '1', '4', '3']);
 	});
 
-	it('as they came when no column is sorted', () => {
-		expect(ids([{ field: 'title', direction: null }])).toEqual(['1', '2', '3', '4']);
-		expect(ids(undefined)).toEqual(['1', '2', '3', '4']);
+	it('by title when no column is sorted, and within the same sprint', () => {
+		expect(ids([{ field: 'title', direction: null }])).toEqual(['3', '2', '4', '1']);
+		expect(ids(undefined)).toEqual(['3', '2', '4', '1']);
+		expect(ids([{ field: 'organizationSprint', direction: 'asc' }])).toEqual(['3', '4', '1', '2']);
 	});
 });

@@ -473,15 +473,18 @@ export class TaskTableComponent implements OnInit, AfterViewInit, OnDestroy {
 						user: 'members.user'
 					}
 				},
-				order: { updatedAt: 'DESC' },
 				sortRelations: { taskStatus: 'order', organizationSprint: 'name' },
 				sortOneWay: ['taskStatus'],
 				where: requestFilters
 			},
 			this.taskCacheService,
-			(tasks: ITask[]) => sortedByStatus(withoutClosedTasks(tasks, this.store?.statuses), source.getSort()),
+			(tasks: ITask[]) => {
+				// GARD: alphabetical by title until a column is clicked
+				const open = withoutClosedTasks(tasks, this.store?.statuses);
+				return sortedByStatus(sortedByColumns(open, source.getSort()), source.getSort());
+			},
 			ofTeam,
-			(lists: ITask[][]) => sortedByColumns(unionOfTasks(lists), source.getSort())
+			unionOfTasks
 		);
 
 		// Register operator to handle task responses
