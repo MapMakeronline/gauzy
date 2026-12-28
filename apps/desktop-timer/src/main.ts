@@ -30,6 +30,7 @@ import {
 	RefreshTokenInterceptor,
 	ServerConnectionService,
 	ServerErrorInterceptor,
+	stateWithoutError,
 	Store,
 	TenantInterceptor,
 	TimeoutInterceptor,
@@ -118,7 +119,9 @@ bootstrapApplication(AppComponent, {
 				// GARD: the timer's run state ("started", "restarting", dialog open) is not kept between launches.
 				// After a crash, a kill or a power cut the next launch found "started" on disk: the fields were
 				// locked with "stop the timer before changing the task" although no timer ran.
-				include: [(storeName: string) => storeName !== '_timeTracker']
+				include: [(storeName: string) => storeName !== '_timeTracker'],
+				// GARD: a failed response kept in a store cannot be saved and stopped every save after it.
+				preStorageUpdate: stateWithoutError
 			});
 		}),
 		{

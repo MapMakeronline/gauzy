@@ -6,6 +6,7 @@ export * from './error-handler.service';
 export * from './error-mapping.service';
 export * from './error-server.service';
 export * from './gauzy-storage.service';
+export * from './state-without-error';
 export * from './image-cache.service';
 export * from './language-cache.service';
 export * from './native-notification.service';
